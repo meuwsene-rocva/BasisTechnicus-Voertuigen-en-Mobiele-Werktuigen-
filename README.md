@@ -7,10 +7,11 @@ Interactieve micro-oefengames voor **MBO niveau 2 – Basistechnicus Voertuigen 
 | – | Totaalbestand met keuzemenu | `index.html` |
 | 1 | Veilig een wiel wisselen | `oefening-1-wielwissel.html` |
 | 2 | Bandencheck: meten & beslissen | `oefening-2-bandencheck.html` |
-| 3 | Vloeistoffencheck onder de motorkap | `oefening-3-vloeistoffen.html` |
-| 4 | Laadsysteem meten met de multimeter | `oefening-4-laadsysteem.html` |
-| 5 | Remblokken vervangen & remschijf meten | `oefening-5-remmen.html` |
-| 6 | Praktijkexamen: inspectieronde + werkorder (certificaat ≥ 80%) | `oefening-6-praktijkexamen.html` |
+| 3 | Band repareren: noodprop & combi-reparatie | `oefening-3-band-proppen.html` |
+| 4 | Vloeistoffencheck onder de motorkap | `oefening-4-vloeistoffen.html` |
+| 5 | Laadsysteem meten met de multimeter | `oefening-5-laadsysteem.html` |
+| 6 | Remblokken vervangen & remschijf meten | `oefening-6-remmen.html` |
+| 7 | Praktijkexamen: inspectieronde + werkorder (certificaat ≥ 80%) | `oefening-7-praktijkexamen.html` |
 
 ## Gebruik in Canvas
 Elk HTML-bestand is volledig zelfstandig (Tailwind via CDN, inline SVG en JavaScript). Je kunt ze op twee manieren gebruiken:

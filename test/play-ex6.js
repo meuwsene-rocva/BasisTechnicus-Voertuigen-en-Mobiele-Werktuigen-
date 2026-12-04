@@ -1,40 +1,41 @@
-// Uitspeelscript oefening 6 (praktijkexamen). Maakt bewust 2 fouten (OK-onderdeel aantikken, scanner aansluiten met draaiende motor)
-// en speelt daarna alles goed uit: 9/9 gebreken, OBD en werkorder -> 100 - 2x3 = 94%.
+// Uitspeelscript oefening 5 – remmen
 module.exports = async (page, t) => {
-  const c = async (act, wait = 120) => { await page.click(`[data-act="${act}"]`); await page.waitForTimeout(wait); };
-  await c('start');
-  // 1. Vooraanzicht
-  await c('p-hlR');                 // bewuste fout: koplamp rechts is in orde
-  await c('lights');
-  await c('spray', 1000);
-  await c('p-hlL'); await c('p-wipL'); await c('p-star');
-  await t.shot('voor');
-  await t.overlap('voor');
-  // 2. Achteraanzicht
-  await c('tab-rear'); await c('lights'); await c('lights'); await c('brake');
-  await c('p-tlR');
-  await t.overlap('achter');
-  await t.shot('achter');
-  // 3. Interieur + OBD
-  await c('tab-int'); await c('p-belt'); await c('p-obd');
-  await c('obd-connect');           // bewuste fout: motor draait nog
-  await c('ign-off'); await c('obd-connect'); await c('ign-on'); await c('obd-read');
-  await t.overlap('obd');
-  await t.shot('obd');
-  for (let q = 0; q < 4; q++) await c(`obd-q${q}-0`);
-  // 4. Motorruimte & onderkant
-  await c('tab-eng'); await c('p-plug3'); await c('p-hose');
-  await t.overlap('motor');
-  await t.shot('motor');
-  await c('sub-under'); await c('p-tie');
-  await c('tyre-LV'); await c('judge-ok'); await c('tyre-RV'); await c('judge-bad');
-  await t.overlap('onder');
-  await t.shot('onder');
-  // Inspectie afronden + werkorder
-  await c('finish-insp', 300);
-  for (let r = 0; r < 9; r++) {
-    await c('wo-loc-0'); await c('wo-find-0'); await c('wo-adv-0', 850);
-    if (r === 4) await t.shot('werkorder');
-  }
-  await c('wo-submit', 600);
+  const c = async (s, w = 250) => { await page.click(`[data-act="${s}"]`); await page.waitForTimeout(w); };
+  // Fase 1: bewuste fout (OK-onderdeel), daarna de 2 gebreken
+  await c('p-leiding');
+  await c('p-stofhoes');
+  await t.overlap('inspectie');
+  await c('p-slang', 1200);
+  await t.shot('inspectie');
+  // Fase 2: eerst foute meetplek, dan juist meten
+  await c('m-rand');
+  await c('m-vlak');
+  for (let i = 0; i < 8; i++) await c('c-m1', 60);
+  for (let i = 0; i < 6; i++) await c('c-m01', 60);
+  await t.shot('meten');
+  await t.overlap('meten');
+  await c('j-een');
+  await c('j-beide', 1000);
+  await c('b-75');
+  await c('b-25', 500);
+  // Fase 3: stappenplan
+  await c('t-spuit'); await c('p-reservoir', 900);
+  await c('t-ratel'); await c('p-bouten', 900);
+  await c('h-slang');
+  await c('h-haak', 1200);
+  await c('p-blokken', 1100);
+  await t.shot('klauw-opgehangen');
+  await t.overlap('fase3');
+  await c('t-perslucht'); await c('p-drager');
+  await c('t-reiniger'); await c('p-drager', 400);
+  await c('t-kopervet'); await c('p-pennen');
+  await c('t-remvet'); await c('p-pennen', 400);
+  await c('t-terug'); await c('p-klauw', 1100);
+  await t.shot('zuiger-terug');
+  await c('t-blokken'); await c('p-drager', 1100);
+  await c('t-moment'); await c('p-klauw', 1200);
+  await c('z-ja', 400);
+  await c('e-pomp', 1000);
+  await t.shot('werkorder');
+  await c('w-ok', 1500);
 };

@@ -1,46 +1,42 @@
-// Uitspeelscript oefening 3 – Vloeistoffencheck onder de motorkap
+// Uitspeelscript oefening 3 – Band repareren: noodprop & combi-reparatie
 module.exports = async (page, t) => {
-  const c = async (act, wait = 150) => { await page.click(`[data-act="${act}"]`); await page.waitForTimeout(wait); };
-  // bewuste fout: peilstok trekken vóór de meetvoorwaarden
-  await c('dipstick');
-  await c('level'); await c('key'); await c('wait', 1100);
-  // peilstokprocedure, met bewuste fout: direct aflezen
-  await c('dipstick', 700);
-  await t.shot('peilstok-vuil');
-  await t.overlap('peilstok-vuil');
-  await c('read');
-  await c('cloth', 950);
-  await c('dipstick', 650);
-  await c('dipstick', 700);
-  await c('read', 200);
-  await t.overlap('peilstok-film');
-  await t.shot('peilstok-aflezen');
-  await c('dip-justmin', 700);
-  // olieconditie
-  await c('oilcap', 600);
-  await t.overlap('vuldop');
-  await c('cond-water', 300);
-  // valstrik: dop expansievat openen
-  await c('coolcap', 300);
-  await c('cooltank', 200);
-  await t.overlap('koel');
-  await c('cool-ok', 200);
-  await c('brake', 200);
-  await t.overlap('rem');
-  await c('brake-min', 200);
-  await c('washer', 200);
-  await c('wash-winter', 300);
-  // bijvullen, met bewuste fout: koelvloeistof in remreservoir
-  await c('b-cool'); await c('brake', 200);
-  await c('b-brake'); await c('brake', 900);
-  await c('b-oil'); await c('oilcap', 500);
-  await c('pour', 300); await c('pour', 800);
-  await t.overlap('bijvullen');
-  await t.shot('bijvullen');
-  await c('pour-done', 300);
-  await c('b-wwin'); await c('washer', 900);
-  // rapportage
-  await t.overlap('rapport');
-  await t.shot('rapport');
-  for (const k of ['oil', 'cool', 'brake', 'wash']) await c(`rep-${k}-ok`, 150);
+  const c = async (a, w = 150) => { await page.click(`[data-act="${a}"]`); await page.waitForTimeout(w); };
+  // DEEL A – veiligheid (bewuste fout 1: vest vóór alarmlichten)
+  await c('vest');
+  await c('alarm'); await c('vest'); await c('deur-r'); await c('koffer');
+  await t.overlap('weg');
+  await t.shot('weg');
+  await c('d-5', 900); // bewuste fout 2: driehoek veel te dichtbij
+  await c('d-40', 1700);
+  // lek beoordelen
+  await c('schroef'); await t.overlap('zones');
+  await c('z-loopvlak', 1200);
+  await c('t-zeep', 1200);
+  await t.shot('lektest');
+  // noodprop
+  await c('t-tang', 1100); await c('t-ruimer', 1500); await c('t-veter', 700);
+  await c('t-naald'); await c('n-23', 900);
+  await t.shot('naald');
+  await c('u-recht', 700);
+  await c('t-mes'); await c('k-mm', 900);
+  await c('t-comp'); await c('p-23', 1100);
+  await c('t-zeep', 1200);
+  await t.overlap('advies');
+  await t.shot('advies');
+  await c('a-ok', 1600);
+  // DEEL B – werkplaats
+  await t.overlap('werkplaats');
+  await c('t-krijt', 800); await c('t-kern', 1000); await c('s-machine', 900);
+  await t.shot('binnenkant');
+  await c('i-ok', 300);
+  await c('t-boor', 1100); await c('t-ruw', 1100); await c('t-zuig', 900); await c('t-voor', 1000);
+  await c('t-vulk', 900); await c('t-dry', 1100); await c('t-combi', 1100);
+  await c('t-roller', 200); await c('r-mid', 1200);
+  await t.overlap('combi');
+  await t.shot('combi');
+  await c('t-mes', 900); await c('t-ventiel', 700); await c('t-machine', 900);
+  await c('t-pomp', 800); await c('t-balans', 1200); await c('t-lek', 1100);
+  await t.overlap('werkorder');
+  await c('wo-ok', 400);
+  await t.shot('werkorder');
 };

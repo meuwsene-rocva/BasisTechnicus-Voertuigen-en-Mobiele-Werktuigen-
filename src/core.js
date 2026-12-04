@@ -115,7 +115,7 @@
     main.innerHTML =
       '<section class="card p-5 sm:p-6 mb-5 flex flex-col md:flex-row gap-5 md:items-center">' +
         '<div class="flex-1"><h1 class="text-2xl font-extrabold mb-1">Welkom in de oefenwerkplaats 🔧</h1>' +
-        '<p class="text-gray-600">Oefen echte werkplaatstaken uit kerntaak <strong>B1-K1 Onderhoud</strong>. Werk de oefeningen van boven naar beneden af: ze worden steeds moeilijker. Oefening 6 is het <strong>praktijkexamen</strong>: haal je 80% of meer, dan krijg je een certificaat voor Canvas.</p></div>' +
+        '<p class="text-gray-600">Oefen echte werkplaatstaken uit kerntaak <strong>B1-K1 Onderhoud</strong>. Werk de oefeningen van boven naar beneden af: ze worden steeds moeilijker. De laatste oefening is het <strong>praktijkexamen</strong>: haal je 80% of meer, dan krijg je een certificaat voor Canvas.</p></div>' +
         '<div class="flex gap-2 text-sm"><span class="px-3 py-2 rounded-lg bg-gray-100">✅ directe feedback</span><span class="px-3 py-2 rounded-lg bg-gray-100">📋 checklist</span><span class="px-3 py-2 rounded-lg bg-gray-100">🎓 certificaat</span></div>' +
       '</section>' +
       '<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">' + cards + '</div>';

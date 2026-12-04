@@ -1,7 +1,7 @@
-/* Oefening 6 – PRAKTIJKEXAMEN: inspectieronde rondom de auto, OBD uitlezen en werkorder invullen.
+/* Oefening 7 – PRAKTIJKEXAMEN: inspectieronde rondom de auto, OBD uitlezen en werkorder invullen.
    Alle state staat in de closure van mount(); 'Opnieuw' roept mount() opnieuw aan. */
 window.EXERCISES.push({
-  order: 6,
+  order: 7,
   slug: 'praktijkexamen',
   title: 'Praktijkexamen: inspectieronde + werkorder',
   level: 'Praktijkexamen',

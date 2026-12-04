@@ -9,7 +9,7 @@ items = [("Totaalbestand – Oefenwerkplaats Onderhoud (keuzemenu)", "index.html
 for f in sorted(ROOT.glob("oefening-*.html"), key=lambda p: int(p.name.split("-")[1])):
     t = re.search(r"<title>(.*?) – MBO College Westpoort</title>", f.read_text(encoding="utf8")).group(1)
     n = f.name.split("-")[1]
-    items.append(("Oefening %s – %s" % (n, t), f.name, 1000 if n == "6" else 900))
+    items.append(("Oefening %s – %s" % (n, t), f.name, 1000 if "praktijkexamen" in f.name else 900))
 
 def code(title, fn, h):
     return ('<iframe src="%s%s?embed=true" title="%s" width="100%%" height="%d" '
@@ -25,7 +25,7 @@ for title, fn, h in items:
 doc = ['<html><head><meta charset="utf-8"><title>Canvas-embedcodes</title></head><body style="font-family:Arial">',
        "<h1>Canvas-embedcodes – Oefenwerkplaats Onderhoud</h1>",
        "<p><b>Opleiding:</b> Basistechnicus Voertuigen en Mobiele Werktuigen (KD 23441, certificaat C0229), MBO niveau 2, kerntaak B1-K1 Onderhoud. MBO College Westpoort – ROC van Amsterdam.</p>",
-       "<p><b>Zo werkt het:</b> open in Canvas een pagina of opdracht → <i>Bewerken</i> → klik op <i>HTML-editor</i> (&lt;/&gt;) → plak de code → <i>Opslaan</i>. Met <code>?embed=true</code> worden de footer en de menuknoppen automatisch verborgen. In oefening 6 (praktijkexamen) krijgt de student bij een score van 80% of hoger een certificaat met naamveld en een knop om dat te printen of als PDF op te slaan. Dat PDF-bestand levert de student in via Canvas.</p>"]
+       "<p><b>Zo werkt het:</b> open in Canvas een pagina of opdracht → <i>Bewerken</i> → klik op <i>HTML-editor</i> (&lt;/&gt;) → plak de code → <i>Opslaan</i>. Met <code>?embed=true</code> worden de footer en de menuknoppen automatisch verborgen. In oefening 7 (praktijkexamen) krijgt de student bij een score van 80% of hoger een certificaat met naamveld en een knop om dat te printen of als PDF op te slaan. Dat PDF-bestand levert de student in via Canvas.</p>"]
 for title, fn, h in items:
     doc += ["<h2>%s</h2>" % html.escape(title),
             '<p>Directe link: <a href="%s%s">%s%s</a></p>' % (BASE, fn, BASE, fn),
