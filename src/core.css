@@ -44,6 +44,15 @@ svg .done-mark{pointer-events:none}
 .chk.current{font-weight:700}
 .chk.current .box{border-color:var(--wp-red)}
 .chk.done .lbl{color:#4b5563}
+.chk.has-err{background:#FEE2E2;border-radius:.5rem;padding:.35rem .5rem;margin:.1rem -.5rem}
+.chk.has-err .lbl{color:#991B1B;font-weight:700}
+.chk .err-tag{margin-left:auto;flex:none;background:var(--wp-red);color:#fff;font-size:.7rem;font-weight:700;padding:.1rem .45rem;border-radius:999px;white-space:nowrap}
+/* resultaat: voortgangsfasen */
+.wp-phase{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.45rem .7rem;border-radius:.6rem;font-size:.875rem;line-height:1.3;margin:0}
+.wp-phase-ok{background:#F9FAFB;border:1px solid #E5E7EB;color:#374151}
+.wp-phase-ok .wp-phase-badge{color:var(--wp-ok);font-size:.75rem;font-weight:700;white-space:nowrap}
+.wp-phase-err{background:#FEE2E2;border:1.5px solid var(--wp-red);color:#991B1B;font-weight:700}
+.wp-phase-err .wp-phase-badge{background:var(--wp-red);color:#fff;font-size:.75rem;font-weight:700;padding:.15rem .5rem;border-radius:999px;white-space:nowrap}
 /* overlays */
 .wp-overlay{position:fixed;inset:0;background:rgba(27,25,24,.55);display:flex;align-items:flex-start;justify-content:center;padding:1rem;z-index:50;overflow:auto}
 .wp-overlay>*{margin:auto 0}

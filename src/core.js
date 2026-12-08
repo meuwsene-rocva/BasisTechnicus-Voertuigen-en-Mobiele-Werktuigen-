@@ -144,7 +144,7 @@
     if (!ex) return;
     if (App.cleanup) { try { App.cleanup(); } catch (e) {} App.cleanup = null; }
     closeOverlay();
-    App.current = idx; App.errors = 0; App.doneSteps = {}; App.steps = ex.steps.slice();
+    App.current = idx; App.errors = 0; App.doneSteps = {}; App.stepErrors = {}; App.activeStep = null; App.steps = ex.steps.slice();
     $('#wp-title').textContent = (App.mode === 'menu' ? (ex.order || idx + 1) + '. ' : '') + ex.title;
     document.title = ex.title + ' – Oefenwerkplaats MBO College Westpoort';
     $('#wp-menu-btn').hidden = App.mode !== 'menu';
@@ -181,13 +181,21 @@
     window.scrollTo(0, 0);
   }
 
+  function currentStepId() {
+    if (App.activeStep && App.steps.some(function (s) { return s.id === App.activeStep; })) return App.activeStep;
+    for (var i = 0; i < App.steps.length; i++) { if (!App.doneSteps[App.steps[i].id]) return App.steps[i].id; }
+    return App.steps.length ? App.steps[App.steps.length - 1].id : null;
+  }
+
   function renderChecklist() {
     var box = $('#wp-checklist'); if (!box) return;
     var firstOpen = true, n = 0;
     box.innerHTML = App.steps.map(function (s) {
       var d = !!App.doneSteps[s.id]; if (d) n++;
       var cur = !d && firstOpen; if (cur) firstOpen = false;
-      return '<div class="chk ' + (d ? 'done' : '') + (cur ? ' current' : '') + '" data-step="' + esc(s.id) + '"><span class="box"></span><span class="lbl">' + esc(s.label) + '</span></div>';
+      var se = App.stepErrors[s.id] || 0;
+      return '<div class="chk ' + (d ? 'done' : '') + (cur ? ' current' : '') + (se ? ' has-err' : '') + '" data-step="' + esc(s.id) + '"><span class="box"></span><span class="lbl">' + esc(s.label) + '</span>' +
+        (se ? '<span class="err-tag">' + se + ' ' + (se === 1 ? 'fout' : 'fouten') + '</span>' : '') + '</div>';
     }).join('');
     var pct = App.steps.length ? Math.round(n / App.steps.length * 100) : 0;
     $('#wp-prog-bar').style.width = pct + '%';
@@ -223,6 +231,20 @@
     sound.done();
     var passed = pct >= 80;
     var showCert = !!ex.exam && passed;
+    var phasesHtml = App.steps.length ? (
+      '<div id="wp-res-phases" class="text-left mb-4">' +
+        '<div class="text-xs uppercase font-bold text-gray-500 mb-2">Voortgangsfasen' + (errs ? ' (rood = fout gemaakt)' : '') + '</div>' +
+        '<div class="space-y-1.5">' +
+          App.steps.map(function (s) {
+            var se = App.stepErrors[s.id] || 0;
+            return '<p class="wp-phase ' + (se ? 'wp-phase-err' : 'wp-phase-ok') + '">' +
+              '<span>' + (se ? '⛔ ' : '✓ ') + esc(s.label) + '</span>' +
+              '<span class="wp-phase-badge">' + (se ? se + ' ' + (se === 1 ? 'fout' : 'fouten') : '0 fouten') + '</span>' +
+            '</p>';
+          }).join('') +
+        '</div>' +
+      '</div>'
+    ) : '';
     var o = overlay(
       '<div class="card max-w-lg w-full p-6 text-center" role="dialog" aria-modal="true" aria-labelledby="wp-res-title">' +
         '<div class="text-5xl mb-2">' + (ex.exam ? (passed ? '🎓' : '📚') : '🏁') + '</div>' +
@@ -230,6 +252,7 @@
         '<div class="text-3xl tracking-widest my-2" aria-label="' + stars + ' van 3 sterren">' + '★★★'.slice(0, stars) + '<span class="text-gray-300">' + '★★★'.slice(0, 3 - stars) + '</span></div>' +
         '<div class="grid grid-cols-2 gap-3 my-4"><div class="rounded-xl bg-gray-50 p-3"><div class="text-xs uppercase font-bold text-gray-500">Score</div><div id="wp-res-score" class="text-3xl font-extrabold">' + pct + '%</div></div>' +
         '<div class="rounded-xl bg-gray-50 p-3"><div class="text-xs uppercase font-bold text-gray-500">Fouten</div><div class="text-3xl font-extrabold">' + errs + '</div></div></div>' +
+        phasesHtml +
         (opts.summary ? '<div class="text-left text-sm text-gray-700 bg-gray-50 rounded-xl p-3 mb-4 leading-relaxed">' + opts.summary + '</div>' : '') +
         (ex.exam && !passed ? '<p class="text-sm text-gray-700 mb-4">Voor het certificaat heb je minimaal <strong>80%</strong> nodig. Lees de feedback nog eens goed door en probeer het opnieuw.</p>' : '') +
         '<div class="flex flex-wrap gap-2 justify-center">' +
@@ -310,14 +333,17 @@
     ok: function (title, text) { sound.ok(); feedback('ok', title, text); },
     info: function (title, text) { feedback('info', title, text); },
     warn: function (title, text) { feedback('warn', title, text); },
-    error: function (title, text, target) {
+    error: function (title, text, target, stepId) {
       App.errors++; sound.err(); feedback('err', title, text);
+      var sid = stepId || currentStepId();
+      if (sid) { App.stepErrors[sid] = (App.stepErrors[sid] || 0) + 1; renderChecklist(); }
       var e = $('#wp-errors'); if (e) { e.textContent = App.errors; e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); }
       if (target && target.classList) { target.classList.remove('shake'); void target.getBoundingClientRect(); target.classList.add('shake'); }
       var st = $('#wp-stage'); if (st && !target) { st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
     },
     get errors() { return App.errors; },
-    completeStep: function (id) { if (!App.doneSteps[id]) { App.doneSteps[id] = true; renderChecklist(); } },
+    setStep: function (id) { App.activeStep = id || null; },
+    completeStep: function (id) { if (!App.doneSteps[id]) { App.doneSteps[id] = true; if (App.activeStep === id) App.activeStep = null; renderChecklist(); } },
     isDone: function (id) { return !!App.doneSteps[id]; },
     allDone: function () { return App.steps.every(function (s) { return App.doneSteps[s.id]; }); },
     finish: finish,
