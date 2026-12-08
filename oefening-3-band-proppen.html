@@ -860,9 +860,12 @@ window.EXERCISES.push({
     stage.innerHTML =
       '<div id="p3">' +
       '<div id="p3-parts" class="flex flex-wrap gap-2 mb-2 text-sm font-bold"></div>' +
+      '<div class="relative">' +
       '<svg viewBox="0 0 960 560" class="w-full h-auto block rounded-lg" role="img" aria-label="Lekke band: langs de weg en in de werkplaats" font-family="Inter,Segoe UI,Arial,sans-serif">' +
       defs + road + tread + shop + liner + sec + colA + colB +
       '</svg>' +
+      '<div id="p3-rep" aria-live="polite" style="display:none"></div>' +
+      '</div>' +
       '<div id="p3-panel" class="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-3">' +
       '<div id="p3-q" class="font-bold text-[15px] leading-snug mb-2"></div>' +
       '<div id="p3-tiles" class="grid gap-2 grid-cols-1"></div>' +
@@ -881,6 +884,8 @@ window.EXERCISES.push({
       '#p3-tools .tool:hover{border-color:#1B1918}#p3-tools .tool:active{transform:scale(.98)}' +
       '#p3-tools .tool svg{width:46px;height:32px;flex:none}#p3-tools .tool.bad{border-color:#ED1A3B;background:#fff1f3}#p3-tools .tool.okt{border-color:#12805C;background:#ecfdf5}' +
       '#p3-tools.off{opacity:.4;pointer-events:none}' +
+      '#p3-rep{position:absolute;bottom:10px;left:10px;pointer-events:none;background:#1B1918;color:#fff;font-weight:700;font-size:14px;padding:.3rem .8rem;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap;display:flex;align-items:center;gap:.5rem}' +
+      '#p3-rep .p3-dots{display:inline-flex;gap:4px}#p3-rep .p3-dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.3)}#p3-rep .p3-dots i.on{background:#ED1A3B}' +
       '#p3-parts span{padding:.35rem .7rem;border-radius:999px;background:#e5e7eb;color:#4b5563}#p3-parts span.on{background:#1B1918;color:#fff}#p3-parts span.done{background:#ecfdf5;color:#065f46}' +
       '</style></div>';
     var svg = WP.$('svg', stage);
@@ -945,6 +950,44 @@ window.EXERCISES.push({
     function wInfo(txt, ok) { q('p3w-info').innerHTML = txt ? pill(WCX, 532, txt, ok ? OKP : {}) : ''; }
     function veterTop(y) { ['p3s-vL', 'p3s-vR'].forEach(function (id) { var n = q(id); n.setAttribute('y', y); n.setAttribute('height', 190 - y); }); }
     function chanW(w) { var n = q('p3s-ch'); n.setAttribute('x', CX - w / 2); n.setAttribute('width', w); }
+
+    /* ===== animaties 3× herhalen: SVG-toestand vastleggen, afspelen, terugzetten ===== */
+    var REPS = 3;
+    function snap() {
+      var els = [svg].concat(Array.prototype.slice.call(svg.querySelectorAll('*')));
+      return { p: S.pressure, list: els.map(function (n) {
+        var a = {}; for (var i = 0; i < n.attributes.length; i++) a[n.attributes[i].name] = n.attributes[i].value;
+        return [n, a, n.children.length === 0 ? n.textContent : null];
+      }) };
+    }
+    function restore(s) {
+      S.pressure = s.p;
+      s.list.forEach(function (r) {
+        var n = r[0], a = r[1], k, i;
+        for (i = n.attributes.length - 1; i >= 0; i--) { k = n.attributes[i].name; if (!(k in a)) n.removeAttribute(k); }
+        for (k in a) if (n.getAttribute(k) !== a[k]) n.setAttribute(k, a[k]);
+        if (r[2] !== null && n.textContent !== r[2]) n.textContent = r[2];
+      });
+    }
+    function repInd(i) {
+      var b = q('p3-rep'); if (!b) return;
+      if (!i) { b.style.display = 'none'; return; }
+      b.innerHTML = '▶ Animatie ' + i + ' van ' + REPS + ' <span class="p3-dots">' + [1, 2, 3].map(function (k) { return '<i class="' + (k <= i ? 'on' : '') + '"></i>'; }).join('') + '</span>';
+      b.style.display = '';
+    }
+    // play(cb): speelt de animatie één keer af en roept cb aan; finish(): eenmalige afronding na de laatste keer
+    function rep(play, finish) {
+      var s = snap(), i = 0;
+      S.busy = true;
+      function one() {
+        i++; repInd(i);
+        play(function () {
+          if (i < REPS) later(function () { restore(s); one(); }, 550);
+          else later(function () { repInd(0); finish(); }, 200);
+        });
+      }
+      one();
+    }
 
     var WO_OK = 'Band RV: schroef in loopvlak, noodprop verwijderd, combi-reparatie van binnenuit uitgevoerd, gebalanceerd, lekvrij, spanning 2,3 bar.';
     function renderWO(line) {
@@ -1115,45 +1158,57 @@ window.EXERCISES.push({
       { tool: 'zeep', ask: 'Controleer met <b>zeepsop</b> of de lucht echt bij de schroef ontsnapt. Kies het gereedschap uit de reparatieset.', hint: 'Eerst de lektest met zeepsop.',
         wrongs: { tang: notYetA, ruimer: notYetA, naald: notYetA, veter: notYetA, comp: 'Oppompen kan straks. Zoek eerst met zeepsop waar de lucht ontsnapt.' },
         run: function () {
-          show('p3t-mist', true); show('p3t-wet', true); show('p3s-mist', true);
-          later(function () { show('p3t-bub', true); show('p3s-bub', true); show('p3t-mist', false); show('p3s-mist', false); }, 450);
-          later(function () {
+          rep(function (cb) {
+            show('p3t-mist', true); show('p3t-wet', true); show('p3s-mist', true);
+            later(function () { show('p3t-bub', true); show('p3s-bub', true); show('p3t-mist', false); show('p3s-mist', false); }, 550);
+            later(cb, 1500);
+          }, function () {
             WP.completeStep('lek');
             done('Belletjes bij de schroef', 'Het zeepsop vormt belletjes rond de schroef: hier ontsnapt de lucht. Het lek zit in het loopvlak, dus een noodprop is mogelijk. Volgende: haal de schroef eruit.');
-          }, 950);
+          });
         } },
       { tool: 'tang', ask: 'Haal de <b>schroef</b> uit de band. Kies het gereedschap.', hint: 'Eerst moet de schroef eruit.',
         wrongs: { ruimer: 'De schroef zit nog in het gat. Haal eerst de schroef eruit, anders kun je het kanaal niet ruimen.', naald: 'De schroef zit nog in het gat. Eerst de schroef eruit.', veter: 'Eerst de schroef eruit; de veter komt later.', comp: 'Oppompen heeft nu geen zin: de schroef zit er nog in. Eerst repareren, dan op spanning brengen.' },
         run: function () {
-          show('p3s-tang', true); tr('p3s-tang', 0, -130);
-          tween(300, function (e) { tr('p3s-tang', 0, -130 + 130 * e); }, function () {
-            show('p3s-ch', true); chanW(6);
-            tween(550, function (e) { tr('p3s-tang', 0, -200 * e); tr('p3s-screw', 0, -200 * e); }, function () {
-              show('p3s-tang', false); show('p3s-screw', false); show('p3s-bub', false); show('p3t-bub', false); show('p3t-wet', false);
-              show('p3t-screw', false); show('p3t-hole', true);
-              done('Schroef eruit', 'Je trekt de schroef er met de tang recht uit. Je hoort de lucht ontsnappen: werk vlot door. Volgende: maak het steekkanaal schoon en rond.');
+          rep(function (cb) {
+            show('p3s-tang', true); tr('p3s-tang', 0, -130);
+            tween(400, function (e) { tr('p3s-tang', 0, -130 + 130 * e); }, function () {
+              show('p3s-ch', true); chanW(6);
+              tween(700, function (e) { tr('p3s-tang', 0, -200 * e); tr('p3s-screw', 0, -200 * e); }, function () {
+                show('p3s-tang', false); show('p3s-screw', false); show('p3s-bub', false); show('p3t-bub', false); show('p3t-wet', false);
+                show('p3t-screw', false); show('p3t-hole', true);
+                cb();
+              });
             });
+          }, function () {
+            done('Schroef eruit', 'Je trekt de schroef er met de tang recht uit. Je hoort de lucht ontsnappen: werk vlot door. Volgende: maak het steekkanaal schoon en rond.');
           });
         } },
       { tool: 'ruimer', ask: 'Maak het <b>steekkanaal</b> schoon en rond. Kies het gereedschap.', hint: 'Nu moet het steekkanaal geruimd worden.',
         wrongs: { naald: '<b>Ruimer overgeslagen!</b> Zonder ruimen is het kanaal ruw en vuil door de schroefdraad en roest: de naald gaat er moeilijk in en de veter dicht niet goed af. Eerst de ruimer gebruiken.', veter: 'Eerst het kanaal ruimen met de ruimer (in- en uitgaande beweging). Daarna pas de veter klaarmaken.' },
         run: function () {
-          show('p3s-ruim', true); tr('p3s-ruim', 0, -210);
-          tween(300, function (e) { tr('p3s-ruim', 0, -210 + 210 * e); }, function () {
-            chanW(8);
-            tween(700, function (e, p) { tr('p3s-ruim', 0, -40 * Math.abs(Math.sin(p * Math.PI * 3))); }, function () {
-              tween(250, function (e) { tr('p3s-ruim', 0, -210 * e); }, function () {
-                show('p3s-ruim', false); q('p3t-hole').firstChild.setAttribute('rx', 7); q('p3t-hole').firstChild.setAttribute('ry', 7);
-                done('Kanaal geruimd', 'Met de ruimer ga je een paar keer <b>in en uit</b> het steekkanaal. Zo wordt het kanaal schoon, rond en iets ruw: de veter hecht en dicht beter af. Volgende: maak de insteeknaald klaar.');
+          rep(function (cb) {
+            show('p3s-ruim', true); tr('p3s-ruim', 0, -210);
+            tween(400, function (e) { tr('p3s-ruim', 0, -210 + 210 * e); }, function () {
+              chanW(8);
+              tween(1000, function (e, p) { tr('p3s-ruim', 0, -40 * Math.abs(Math.sin(p * Math.PI * 3))); }, function () {
+                tween(350, function (e) { tr('p3s-ruim', 0, -210 * e); }, function () {
+                  show('p3s-ruim', false); q('p3t-hole').firstChild.setAttribute('rx', 7); q('p3t-hole').firstChild.setAttribute('ry', 7);
+                  cb();
+                });
               });
             });
+          }, function () {
+            done('Kanaal geruimd', 'Met de ruimer ga je een paar keer <b>in en uit</b> het steekkanaal. Zo wordt het kanaal schoon, rond en iets ruw: de veter hecht en dicht beter af. Volgende: maak de insteeknaald klaar.');
           });
         } },
       { tool: 'veter', ask: 'Maak de <b>insteeknaald</b> klaar voor gebruik. Wat pak je eerst?', hint: 'Eerst een veter half door het oog van de naald halen.',
         wrongs: { naald: 'De naald is nog leeg. Haal eerst een veter <b>half</b> door het open oog van de naald, zodat beide helften even lang zijn.' },
         run: function () {
-          show('p3s-naald', true); show('p3s-veter', true); tr('p3s-naald', 0, -320); tr('p3s-veter', 0, -320);
-          tween(450, function (e) { var y = -320 + 170 * e; tr('p3s-naald', 0, y); tr('p3s-veter', 0, y); }, function () {
+          rep(function (cb) {
+            show('p3s-naald', true); show('p3s-veter', true); tr('p3s-naald', 0, -320); tr('p3s-veter', 0, -320);
+            tween(650, function (e) { var y = -320 + 170 * e; tr('p3s-naald', 0, y); tr('p3s-veter', 0, y); }, cb);
+          }, function () {
             done('Veter in het oog', 'Je haalt de veter half door het open oog van de insteeknaald: beide helften zijn even lang. Volgende: steek de naald met de veter in het kanaal.');
           });
         } },
@@ -1166,8 +1221,9 @@ window.EXERCISES.push({
             { act: 'n-23', label: 'Ongeveer 2/3 van de veter', ok: true },
             { act: 'n-all', label: 'Helemaal, tot de T-greep op de band', msg: 'Te diep: de veter verdwijnt dan (bijna) helemaal in de band en er blijft buiten niets over om het kanaal af te dichten. Ca. <b>2/3</b> is goed.' }
           ], 3, function () {
-            S.busy = true;
-            tween(650, function (e) { var y = -150 + 150 * e; tr('p3s-naald', 0, y); tr('p3s-veter', 0, y); }, function () {
+            rep(function (cb) {
+              tween(900, function (e) { var y = -150 + 150 * e; tr('p3s-naald', 0, y); tr('p3s-veter', 0, y); }, cb);
+            }, function () {
               S.busy = false;
               WP.ok('Naald ingestoken', 'De naald zit erin tot ca. 2/3 van de veter. Volgende: haal de naald eruit – maar hoe?');
               ask('Hoe haal je de naald eruit, zodat de veter blijft zitten?', [
@@ -1175,17 +1231,21 @@ window.EXERCISES.push({
                 { act: 'u-recht', label: 'Recht en snel uittrekken, zonder te draaien', ok: true },
                 { act: 'u-wiebel', label: 'Langzaam heen en weer wiebelend uittrekken', msg: 'Door te wiebelen maak je het kanaal weer groter en neemt de naald de veter mee terug. Trek recht en in één snelle beweging.' }
               ], 3, function () {
-                S.busy = true;
-                tween(450, function (e) { tr('p3s-naald', 0, -320 * e); }, function () {
-                  show('p3s-naald', false); show('p3t-hole', false); show('p3t-tails', true);
+                rep(function (cb) {
+                  tween(550, function (e) { tr('p3s-naald', 0, -320 * e); }, function () {
+                    show('p3s-naald', false); show('p3t-hole', false); show('p3t-tails', true);
+                    cb();
+                  });
+                }, function () {
                   WP.completeStep('prop');
                   done('Veter zit erin', 'Door de naald recht en snel uit te trekken, blijft de veter in het kanaal: binnen zit de lus als een paddenstoeltje, buiten steken de uiteinden uit. Volgende: werk de uitstekende veter af.');
                 });
               }, function () {
-                S.busy = true;
-                tween(450, function (e) { tr('p3s-naald', 0, -120 * e); tr('p3s-veter', 0, -120 * e); }, function () {
-                  later(function () { tween(350, function (e) { tr('p3s-naald', 0, -120 + 120 * e); tr('p3s-veter', 0, -120 + 120 * e); }, function () { S.busy = false; }); }, 350);
-                });
+                rep(function (cb) {
+                  tween(550, function (e) { tr('p3s-naald', 0, -120 * e); tr('p3s-veter', 0, -120 * e); }, function () {
+                    later(function () { tween(400, function (e) { tr('p3s-naald', 0, -120 + 120 * e); tr('p3s-veter', 0, -120 + 120 * e); }, cb); }, 400);
+                  });
+                }, function () { S.busy = false; });
               });
             });
           });
@@ -1199,10 +1259,14 @@ window.EXERCISES.push({
             { act: 'k-mm', label: 'Afsnijden, maar een paar mm laten uitsteken', ok: true },
             { act: 'k-lang', label: 'De lange uiteinden laten zitten', msg: 'Lange uiteinden slaan tegen de weg, worden eruit getrokken en geven geklapper. Snijd ze af tot een paar mm boven het loopvlak.' }
           ], 3, function () {
-            S.busy = true; show('p3s-mes', true);
-            var cut = false;
-            tween(600, function (e) { var x = 290 - 200 * e; tr('p3s-mes', x, 46); if (!cut && x < CX + 10) { cut = true; veterTop(44); } }, function () {
-              show('p3s-mes', false); show('p3t-tails', false); show('p3t-stub', true);
+            rep(function (cb) {
+              show('p3s-mes', true);
+              var cut = false;
+              tween(800, function (e) { var x = 290 - 200 * e; tr('p3s-mes', x, 46); if (!cut && x < CX + 10) { cut = true; veterTop(44); } }, function () {
+                show('p3s-mes', false); show('p3t-tails', false); show('p3t-stub', true);
+                cb();
+              });
+            }, function () {
               done('Veter afgesneden', 'Je snijdt de uitstekende veter af en laat een paar mm staan. Volgende: breng de band op de voorgeschreven spanning.');
             });
           });
@@ -1216,18 +1280,23 @@ window.EXERCISES.push({
             { act: 'p-23', label: '2,3 bar', val: 2.3, ok: true },
             { act: 'p-35', label: '3,5 bar', val: 3.5, title: 'Te hoge spanning', msg: 'Te hoog: de band staat bol, heeft minder grip en remvermogen, en je belast de verse reparatie onnodig. Gebruik de voorgeschreven spanning van de deurstijlsticker: <b>2,3 bar</b>.' }
           ], 3, function () {
-            S.busy = true;
-            animGauge(2.3, function () { done('Op spanning: 2,3 bar', 'De voorgeschreven spanning staat op de sticker in de deurstijl (of in het tankklepje/instructieboekje). Volgende: controleer of de reparatie lekvrij is.'); });
-          }, function (t) { animGauge(t.val); });
+            rep(function (cb) { animGauge(2.3, cb); }, function () {
+              done('Op spanning: 2,3 bar', 'De voorgeschreven spanning staat op de sticker in de deurstijl (of in het tankklepje/instructieboekje). Volgende: controleer of de reparatie lekvrij is.');
+            });
+          }, function (t) {
+            rep(function (cb) { animGauge(t.val, cb); }, function () { S.busy = false; });
+          });
         } },
       { tool: 'zeep', ask: 'Controleer of de <b>reparatie lekvrij</b> is. Kies het gereedschap.', hint: 'Nu de lektest.',
         run: function () {
-          show('p3t-mist', true); show('p3t-wet', true); show('p3s-mist', true);
-          later(function () { show('p3t-mist', false); show('p3s-mist', false); show('p3t-okp', true); }, 500);
-          later(function () {
+          rep(function (cb) {
+            show('p3t-mist', true); show('p3t-wet', true); show('p3s-mist', true);
+            later(function () { show('p3t-mist', false); show('p3s-mist', false); show('p3t-okp', true); }, 600);
+            later(cb, 1300);
+          }, function () {
             WP.completeStep('pomp');
             done('Lekvrij', 'Geen belletjes bij de veter en het ventiel: de noodreparatie houdt lucht. Volgende: geef de klant advies.');
-          }, 900);
+          });
         } }
     ];
 
@@ -1260,19 +1329,23 @@ window.EXERCISES.push({
       { pal: 'B1', tool: 'krijt', ask: 'Begin met het wiel: wat doe je als eerste, vóór de lucht eruit gaat? Kies het gereedschap.', hint: 'Eerst de stand van de band t.o.v. het ventiel markeren.',
         wrongs: { machine: 'De band staat nog op spanning en is nog niet gemarkeerd. Eerst markeren en de lucht eruit, anders kun je de hielen niet losdrukken en is dat gevaarlijk.', kern: 'Markeer eerst de stand van de band ten opzichte van het ventiel. Daarna pas de lucht eruit.' },
         run: function () {
-          show('p3w-chalk', true); q('p3w-chalk').style.opacity = 0;
-          tween(500, function (e) { q('p3w-chalk').style.opacity = e; }, function () {
+          rep(function (cb) {
+            show('p3w-chalk', true); q('p3w-chalk').style.opacity = 0;
+            tween(700, function (e) { q('p3w-chalk').style.opacity = e; }, cb);
+          }, function () {
             done('Gemarkeerd', 'Met bandenkrijt zet je een streep op band én velg ter hoogte van het ventiel. Zo monteer je de band straks in dezelfde stand terug en blijft de balans zo goed mogelijk. Volgende: laat de lucht eruit.');
           });
         } },
       { tool: 'kern', ask: 'Laat de <b>lucht</b> uit de band. Kies het gereedschap.', hint: 'Nu moet de lucht eruit.',
         wrongs: { machine: 'Er zit nog lucht in de band. Laat eerst alle lucht eruit (ventielkern eruit), anders kun je de hielen niet losdrukken en kan de band met kracht van de velg schieten.' },
         run: function () {
-          show('p3w-hiss', true);
-          later(function () {
-            show('p3w-hiss', false); wInfo('0 bar – ventielkern eruit');
+          rep(function (cb) {
+            show('p3w-hiss', true);
+            later(function () { show('p3w-hiss', false); cb(); }, 1000);
+          }, function () {
+            wInfo('0 bar – ventielkern eruit');
             done('Lucht eruit', 'Met de ventielkerntrekker draai je de ventielkern eruit: de band loopt helemaal leeg. Volgende: haal de band van de velg.');
-          }, 800);
+          });
         } },
       { tool: 'machine', ask: 'Haal de band van de <b>velg</b>. Kies het gereedschap (of tik op de machine).', hint: 'Nu de band demonteren.',
         run: function () {
@@ -1292,48 +1365,58 @@ window.EXERCISES.push({
       { pal: 'B2', tool: 'boor', ask: 'Verwijder de noodprop en maak het <b>steekkanaal</b> van binnenuit op maat. Kies het gereedschap.', hint: 'Nu het kanaal uitboren.',
         wrongs: { ruw: 'Eerst het steekkanaal uitboren: de noodprop moet eruit en het kanaal moet op maat (6 mm) voor de steel van de combi-prop.' },
         run: function () {
-          show('p3s-boor', true); tr('p3s-boor', 0, 170);
-          var gone = false;
-          tween(800, function (e, p) {
-            var y = p < 0.5 ? 170 - 340 * p : 340 * (p - 0.5);
-            tr('p3s-boor', 0, y); tr('p3s-flute', 0, -((p * 1000) % 10));
-            if (!gone && p >= 0.5) { gone = true; show('p3s-veter', false); chanW(14); show('p3l-plug', false); show('p3l-hole', true); }
+          rep(function (cb) {
+            show('p3s-boor', true); tr('p3s-boor', 0, 170);
+            var gone = false;
+            tween(1100, function (e, p) {
+              var y = p < 0.5 ? 170 - 340 * p : 340 * (p - 0.5);
+              tr('p3s-boor', 0, y); tr('p3s-flute', 0, -((p * 1000) % 10));
+              if (!gone && p >= 0.5) { gone = true; show('p3s-veter', false); chanW(14); show('p3l-plug', false); show('p3l-hole', true); }
+            }, function () { show('p3s-boor', false); cb(); });
           }, function () {
-            show('p3s-boor', false);
             done('Kanaal uitgeboord: 6 mm', 'Met de hardmetalen boor op <b>lage toeren</b> boor je de noodprop eruit en maak je het kanaal schoon en rond, op de maat van de combi-prop: 6 mm. Is het gat groter dan 6 mm, dan is de band niet meer repareerbaar. Volgende: maak de binnenzijde rond het gat klaar voor de patch.');
           });
         } },
       { tool: 'ruw', ask: 'Maak de <b>inner liner</b> rond het gat klaar, zodat de patch hecht. Kies het gereedschap.', hint: 'Nu ruwen rond het gat.',
         wrongs: { zuig: 'Er is nog niets om weg te zuigen. Eerst ruwen rond het gat.', voor: 'Eerst ruwen, daarna stof weg en reinigen.' },
         run: function () {
-          show('p3s-ruw', true); tr('p3s-ruw', 0, 0);
-          tween(800, function (e, p) { tr('p3s-ruw', 46 * Math.sin(p * Math.PI * 4), 0); }, function () {
-            show('p3s-ruw', false); show('p3s-rough', true); show('p3s-dust', true); show('p3l-rough', true); show('p3l-dust', true);
+          rep(function (cb) {
+            show('p3s-ruw', true); tr('p3s-ruw', 0, 0);
+            tween(1000, function (e, p) { tr('p3s-ruw', 46 * Math.sin(p * Math.PI * 4), 0); }, function () {
+              show('p3s-ruw', false); show('p3s-rough', true); show('p3s-dust', true); show('p3l-rough', true); show('p3l-dust', true);
+              cb();
+            });
+          }, function () {
             done('Geruwd', 'Met de ruwschijf op <b>lage toeren</b> ruw je de inner liner rond het gat, iets groter dan de patch. Zo verwijder je de gladde toplaag en hecht de vulkanisatievloeistof goed. Volgende: verwijder het rubberstof.');
           });
         } },
       { tool: 'zuig', ask: 'Verwijder het <b>rubberstof</b>. Kies het gereedschap.', hint: 'Nu het losse stof weghalen.',
         wrongs: { voor: 'Eerst het losse rubberstof weg (zuigen/borstelen). Anders smeer je het stof met de reiniger uit over het vlak.' },
         run: function () {
-          later(function () {
-            show('p3s-dust', false); show('p3l-dust', false);
+          rep(function (cb) {
+            later(function () { show('p3s-dust', false); show('p3l-dust', false); }, 700);
+            later(cb, 1100);
+          }, function () {
             done('Stof verwijderd', 'Het stof zuig je weg of borstel je naar buiten, weg van het gat. Volgende: maak het geruwde vlak vetvrij.');
-          }, 600);
+          });
         } },
       { tool: 'voor', ask: 'Maak het geruwde vlak <b>schoon en vetvrij</b>. Kies het gereedschap.', hint: 'Nu reinigen.',
         run: function () {
-          show('p3l-mist', true); show('p3s-mistB', true);
-          later(function () {
-            show('p3l-mist', false); show('p3s-mistB', false);
+          rep(function (cb) {
+            show('p3l-mist', true); show('p3s-mistB', true);
+            later(function () { show('p3l-mist', false); show('p3s-mistB', false); cb(); }, 900);
+          }, function () {
             WP.completeStep('voorb');
             done('Gereinigd', 'De voorreiniger (buffer cleaner) verwijdert vet en vuil. Raak het vlak daarna niet meer aan met je vingers of een vette doek. Volgende: breng de hechtlaag aan.');
-          }, 700);
+          });
         } },
       { pal: 'B3', tool: 'vulk', ask: 'Breng de <b>hechtlaag</b> aan op het kanaal en het geruwde vlak. Kies het gereedschap.', hint: 'Nu de vulkanisatievloeistof aanbrengen.',
         wrongs: { combi: 'Zonder vulkanisatievloeistof hecht de patch niet aan de inner liner. Breng eerst de vloeistof aan.', roller: 'Er ligt nog geen patch. Eerst vulkanisatievloeistof aanbrengen.' },
         run: function () {
-          show('p3l-cem', true); q('p3l-cem').style.opacity = 0; show('p3s-cem', true);
-          tween(600, function (e) { q('p3l-cem').style.opacity = e; }, function () {
+          rep(function (cb) {
+            show('p3l-cem', true); q('p3l-cem').style.opacity = 0; show('p3s-cem', true);
+            tween(800, function (e) { q('p3l-cem').style.opacity = e; }, cb);
+          }, function () {
             done('Vloeistof aangebracht', 'Je smeert de vulkanisatievloeistof dun in het kanaal en op het geruwde vlak. Hij is nu nog nat en glanzend. Volgende: wat doe je nu?');
           });
         } },
@@ -1341,18 +1424,24 @@ window.EXERCISES.push({
         btn: { act: 't-dry', label: '⏱ Laten drogen tot hij mat is', sub: 'ca. 5–10 minuten' },
         wrongs: { combi: '<b>Direct de prop plaatsen is fout.</b> De vloeistof is nog nat en glanzend. De oplosmiddelen worden dan opgesloten onder de patch: hij hecht niet en laat later los. Wacht tot het vlak <b>mat</b> is.', roller: 'Er ligt nog geen patch om aan te rollen. Laat eerst de vloeistof drogen tot hij mat is.', vulk: 'De vloeistof zit er al op. Een extra laag op een natte laag droogt nog langer. Laat eerst drogen tot hij mat is.' },
         run: function () {
-          var c = q('p3l-cemc'), g = q('p3l-gloss');
-          tween(800, function (e) { g.setAttribute('stroke-opacity', (0.55 * (1 - e)).toFixed(2)); var v = Math.round(20 + 40 * e); c.setAttribute('fill', 'rgb(' + v + ',' + v + ',' + (v + 2) + ')'); q('p3s-cem').setAttribute('fill', 'rgb(' + v + ',' + v + ',' + v + ')'); }, function () {
-            setTiles([]);
+          setTiles([]);
+          rep(function (cb) {
+            var c = q('p3l-cemc'), g = q('p3l-gloss');
+            tween(1100, function (e) { g.setAttribute('stroke-opacity', (0.55 * (1 - e)).toFixed(2)); var v = Math.round(20 + 40 * e); c.setAttribute('fill', 'rgb(' + v + ',' + v + ',' + (v + 2) + ')'); q('p3s-cem').setAttribute('fill', 'rgb(' + v + ',' + v + ',' + v + ')'); }, cb);
+          }, function () {
             done('Mat en droog', 'De oplosmiddelen zijn verdampt: de vloeistof is mat. Pas nu hecht de patch goed. Volgende: plaats de combi-prop.');
           });
         } },
       { tool: 'combi', ask: 'Plaats de <b>combi-prop</b>: steel van binnen naar buiten door het kanaal. Kies het gereedschap.', hint: 'Nu de combi-prop doortrekken.',
         wrongs: { roller: 'Eerst de combi-prop plaatsen; daarna pas aanrollen.' },
         run: function () {
-          show('p3s-combi', true); tr('p3s-combi', 0, 95);
-          tween(800, function (e) { tr('p3s-combi', 0, 95 - 95 * e); }, function () {
-            show('p3l-hole', false); show('p3l-patch', true); show('p3l-air', true); show('p3s-air', true);
+          rep(function (cb) {
+            show('p3s-combi', true); tr('p3s-combi', 0, 95);
+            tween(1000, function (e) { tr('p3s-combi', 0, 95 - 95 * e); }, function () {
+              show('p3l-hole', false); show('p3l-patch', true); show('p3l-air', true); show('p3s-air', true);
+              cb();
+            });
+          }, function () {
             done('Combi-prop doorgetrokken', 'Je steekt de steel van binnenuit in het kanaal en trekt hem aan de buitenkant met een tang door, tot de patch vlak tegen de inner liner ligt. De steel vult het kanaal, de patch dicht de binnenkant vochtdicht af. Volgende: druk de patch goed aan.');
           });
         } },
@@ -1363,15 +1452,16 @@ window.EXERCISES.push({
             { act: 'r-rand', label: 'Van de rand naar het midden', msg: 'Dan duw je de lucht juist naar het midden en sluit je luchtbellen op onder de patch. Rol altijd <b>van het midden naar buiten</b>.' },
             { act: 'r-mid', label: 'Van het midden naar buiten', ok: true }
           ], 2, function () {
-            S.busy = true; show('p3s-roll', true); show('p3l-roll', true);
-            var P = [[0, 0], [1, 0], [0, 0], [-1, 0], [0, 0], [0, -1], [0, 0], [0, 1], [0, 0]];
-            tween(900, function (e, p) {
-              var f = p * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)), t = f - i;
-              var dx = P[i][0] + (P[i + 1][0] - P[i][0]) * t, dy = P[i][1] + (P[i + 1][1] - P[i][1]) * t;
-              tr('p3l-roll', LX + dx * 40, LY + dy * 40); tr('p3s-roll', CX + dx * 56, 200);
-              if (p > 0.3) { show('p3l-air', false); show('p3s-air', false); }
+            rep(function (cb) {
+              show('p3s-roll', true); show('p3l-roll', true);
+              var P = [[0, 0], [1, 0], [0, 0], [-1, 0], [0, 0], [0, -1], [0, 0], [0, 1], [0, 0]];
+              tween(1300, function (e, p) {
+                var f = p * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)), t = f - i;
+                var dx = P[i][0] + (P[i + 1][0] - P[i][0]) * t, dy = P[i][1] + (P[i + 1][1] - P[i][1]) * t;
+                tr('p3l-roll', LX + dx * 40, LY + dy * 40); tr('p3s-roll', CX + dx * 56, 200);
+                if (p > 0.3) { show('p3l-air', false); show('p3s-air', false); }
+              }, function () { show('p3s-roll', false); show('p3l-roll', false); cb(); });
             }, function () {
-              show('p3s-roll', false); show('p3l-roll', false);
               WP.completeStep('combi');
               done('Patch aangerold', 'Met de drukroller rol je de patch van het midden naar buiten aan: zo duw je alle lucht eronder vandaan en hecht de patch over het hele vlak. Volgende: werk de steel aan de buitenkant af.');
             });
@@ -1380,9 +1470,12 @@ window.EXERCISES.push({
       { pal: 'B4', tool: 'mes', ask: 'Werk de <b>steel</b> aan de buitenkant van de band af. Kies het gereedschap.', hint: 'Nu de steel aan de buitenkant afsnijden.',
         wrongs: { machine: 'Snijd eerst de steel aan de buitenkant af. Daarna het nieuwe ventiel en monteren.', ventiel: 'Eerst de steel aan de buitenkant afsnijden.' },
         run: function () {
-          show('p3s-mes', true); var cut = false;
-          tween(600, function (e) { var x = 290 - 200 * e; tr('p3s-mes', x, 50); if (!cut && x < CX + 10) { cut = true; var s = q('p3s-stem'); s.setAttribute('y', 50); s.setAttribute('height', 128); show('p3s-tip', false); } }, function () {
-            show('p3s-mes', false);
+          rep(function (cb) {
+            show('p3s-mes', true); var cut = false;
+            tween(800, function (e) { var x = 290 - 200 * e; tr('p3s-mes', x, 50); if (!cut && x < CX + 10) { cut = true; var s = q('p3s-stem'); s.setAttribute('y', 50); s.setAttribute('height', 128); show('p3s-tip', false); } }, function () {
+              show('p3s-mes', false); cb();
+            });
+          }, function () {
             done('Steel afgesneden', 'Aan de buitenkant snijd je de steel <b>gelijk met het loopvlak</b> af. Volgende: maak de velg klaar voor montage.');
           });
         } },
@@ -1408,20 +1501,25 @@ window.EXERCISES.push({
       { tool: 'balans', ask: 'Zorg dat het wiel <b>trillingsvrij</b> loopt. Kies het gereedschap.', hint: 'Nu balanceren.',
         run: function () {
           wInfo('');
-          tween(900, function (e) { q('p3w-spin').setAttribute('transform', 'rotate(' + (720 * e).toFixed(1) + ' ' + WCX + ' ' + WCY + ')'); }, function () {
-            q('p3w-spin').removeAttribute('transform');
+          rep(function (cb) {
+            tween(1200, function (e) { q('p3w-spin').setAttribute('transform', 'rotate(' + (720 * e).toFixed(1) + ' ' + WCX + ' ' + WCY + ')'); }, function () {
+              q('p3w-spin').removeAttribute('transform'); cb();
+            });
+          }, function () {
             wInfo('Balans: 0 g / 0 g ✓', true);
             done('Gebalanceerd', 'Door de reparatie (patch en steel) is de massaverdeling iets veranderd. Na het balanceren: 0 g binnen / 0 g buiten. Volgende: de laatste controle.');
           });
         } },
       { tool: 'lek', ask: 'Doe de <b>eindcontrole</b> op lekkage. Kies het gereedschap.', hint: 'Nu de lektest.',
         run: function () {
-          show('p3w-mist', true);
-          later(function () {
-            show('p3w-mist', false); wInfo('Lekvrij: geen belletjes ✓', true);
+          rep(function (cb) {
+            show('p3w-mist', true);
+            later(function () { show('p3w-mist', false); cb(); }, 1000);
+          }, function () {
+            wInfo('Lekvrij: geen belletjes ✓', true);
             WP.completeStep('mont');
             done('Lekvrij', 'Lekdetectiespray op reparatieplek, ventiel en hielen: geen belletjes. Het wiel is klaar. Volgende: vul de werkorder in.');
-          }, 800);
+          });
         } }
     ];
 
