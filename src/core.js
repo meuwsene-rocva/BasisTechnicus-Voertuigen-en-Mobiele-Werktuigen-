@@ -127,14 +127,61 @@
         '<div class="text-xs text-gray-500 mt-auto pt-2 border-t border-gray-100">' + esc(ex.kd) + '</div>' +
       '</button>';
     }).join('');
+    var heroHome = window.WP_HEROES && window.WP_HEROES.home;
+    var heroHtml = heroHome ? (
+      '<section class="wp-hero-home" aria-label="Oefenwerkplaats MBO College Westpoort">' +
+        '<img src="' + heroHome + '" alt="Vijf jonge automonteurs bij klassieke luxe auto\'s in een zonnige stad bij zonsondergang">' +
+        '<div class="wp-gta-title">' +
+          '<span class="wp-gta-word">oefen</span>' +
+          '<span class="wp-gta-word">werk</span>' +
+          '<span class="wp-gta-word">plaats</span>' +
+          '<span class="wp-gta-sub">MBO College Westpoort · B1-K1 Onderhoud</span>' +
+        '</div>' +
+      '</section>'
+    ) : '';
     main.innerHTML =
+      heroHtml +
       '<section class="card p-5 sm:p-6 mb-5 flex flex-col md:flex-row gap-5 md:items-center">' +
         '<div class="flex-1"><h1 class="text-2xl font-extrabold mb-1">Welkom in de oefenwerkplaats 🔧</h1>' +
         '<p class="text-gray-600">Oefen echte werkplaatstaken uit kerntaak <strong>B1-K1 Onderhoud</strong>. Werk de oefeningen van boven naar beneden af: ze worden steeds moeilijker. De laatste oefening is het <strong>praktijkexamen</strong>: haal je 80% of meer, dan krijg je een certificaat voor Canvas.</p></div>' +
         '<div class="flex gap-2 text-sm"><span class="px-3 py-2 rounded-lg bg-gray-100">✅ directe feedback</span><span class="px-3 py-2 rounded-lg bg-gray-100">📋 checklist</span><span class="px-3 py-2 rounded-lg bg-gray-100">🎓 certificaat</span></div>' +
       '</section>' +
       '<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">' + cards + '</div>';
-    $all('[data-open]', main).forEach(function (b) { b.addEventListener('click', function () { startExercise(+b.getAttribute('data-open')); }); });
+    $all('[data-open]', main).forEach(function (b) { b.addEventListener('click', function () { showIntro(+b.getAttribute('data-open')); }); });
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- Intro-pagina per opdracht (Hero + OPDRACHT + START) ---------- */
+  function showIntro(idx) {
+    var ex = window.EXERCISES[idx];
+    if (!ex) return;
+    var heroSrc = window.WP_HEROES && window.WP_HEROES[String(ex.order || (idx + 1))];
+    if (!heroSrc) { startExercise(idx); return; }
+    if (App.cleanup) { try { App.cleanup(); } catch (e) {} App.cleanup = null; }
+    closeOverlay();
+    App.current = idx;
+    var num = ex.order || (idx + 1);
+    $('#wp-title').textContent = (App.mode === 'menu' ? num + '. ' : '') + ex.title;
+    document.title = ex.title + ' – Oefenwerkplaats MBO College Westpoort';
+    $('#wp-menu-btn').hidden = App.mode !== 'menu';
+    var main = $('#wp-main');
+    main.innerHTML =
+      '<section class="wp-intro" aria-labelledby="wp-intro-h">' +
+        '<div class="wp-intro-media">' +
+          '<img src="' + heroSrc + '" alt="' + esc('Opdracht ' + num + ': ' + ex.title) + '">' +
+          '<div class="wp-intro-scrim"></div>' +
+        '</div>' +
+        '<div class="wp-intro-body">' +
+          '<div class="wp-intro-kicker"><span>Opdracht ' + num + '</span><span>·</span><span>' + esc(ex.level) + '</span></div>' +
+          '<h1 id="wp-intro-h" class="wp-intro-title">' + esc(ex.title) + '</h1>' +
+          '<div class="wp-intro-text">' + ex.intro + '</div>' +
+          '<div class="wp-intro-kd">' + esc(ex.kd) + '</div>' +
+        '</div>' +
+        '<div class="wp-intro-cta">' +
+          '<button id="wp-intro-start" type="button" class="btn btn-primary wp-intro-start">▶ START</button>' +
+        '</div>' +
+      '</section>';
+    $('#wp-intro-start', main).addEventListener('click', function () { sound.click(); startExercise(idx); });
     window.scrollTo(0, 0);
   }
 
@@ -356,12 +403,12 @@
     window.EXERCISES.sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
     renderShell();
     var single = document.body.getAttribute('data-single');
-    if (single != null && single !== '') { App.mode = 'single'; startExercise(+single); }
+    if (single != null && single !== '') { App.mode = 'single'; showIntro(+single); }
     else {
       App.mode = 'menu';
       var q = parseInt(params.get('oefening'), 10);
       var qi = -1; window.EXERCISES.forEach(function (e, i) { if (e.order === q) qi = i; });
-      if (qi >= 0) startExercise(qi); else showMenu();
+      if (qi >= 0) showIntro(qi); else showMenu();
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

@@ -45,7 +45,13 @@ async function overlapCheck(page) {
     page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
     page.on('dialog', d => d.dismiss());
     await page.goto(v.url);
-    await page.waitForSelector('#wp-stage *', { timeout: 15000 });
+    await page.waitForSelector('#wp-intro-start, #wp-stage *', { timeout: 15000 });
+    if (await page.$('#wp-intro-start')) {
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(SHOTS, `ex${N}-${v.name}-intro.png`), fullPage: true });
+      await page.click('#wp-intro-start');
+      await page.waitForSelector('#wp-stage *', { timeout: 15000 });
+    }
     await page.waitForTimeout(500);
     const ov0 = await overlapCheck(page);
     await page.screenshot({ path: path.join(SHOTS, `ex${N}-${v.name}-start.png`), fullPage: true });

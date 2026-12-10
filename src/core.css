@@ -76,3 +76,36 @@ body.embed header.wp-header{padding-top:.5rem;padding-bottom:.5rem}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .tap:focus:not(:focus-visible){outline:none}
+/* GTA-stijl homepage hero & opdracht-intropagina's */
+.wp-hero-home{position:relative;border-radius:1rem;overflow:hidden;background:#1B1918;box-shadow:0 8px 28px rgba(27,25,24,.18);margin-bottom:1.25rem;aspect-ratio:16/9;max-height:540px;width:100%}
+.wp-hero-home img{width:100%;height:100%;object-fit:cover;object-position:center 22%;display:block}
+.wp-hero-home::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,13,12,.72) 0%,rgba(15,13,12,.28) 42%,rgba(15,13,12,0) 70%);pointer-events:none}
+.wp-gta-title{position:absolute;left:clamp(1rem,4vw,2.75rem);top:50%;transform:translateY(-50%);z-index:2;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}
+.wp-gta-word{font-family:"Impact","Arial Black","Haettenschweiler","Inter",sans-serif;font-weight:900;font-size:clamp(2.4rem,6.4vw,5.2rem);line-height:.84;letter-spacing:-.02em;color:#fff;text-transform:lowercase;-webkit-text-stroke:clamp(2px,.35vw,4.5px) #111;paint-order:stroke fill;text-shadow:0 5px 0 #111,0 10px 24px rgba(0,0,0,.65)}
+.wp-gta-sub{margin-top:.75rem;background:var(--wp-red);color:#fff;font-weight:800;font-size:clamp(.72rem,1.2vw,.92rem);letter-spacing:.08em;text-transform:uppercase;padding:.35rem .8rem;border-radius:.45rem;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+/* Intro-pagina per opdracht */
+.wp-intro{border-radius:1rem;overflow:hidden;background:#fff;box-shadow:0 8px 28px rgba(27,25,24,.14);border:1px solid #e5e7eb}
+.wp-intro-media{position:relative;aspect-ratio:16/9;width:100%;background:#1B1918;overflow:hidden}
+.wp-intro-media img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
+.wp-intro-scrim{display:none}
+.wp-intro-body{padding:1.25rem;display:flex;flex-direction:column;gap:.85rem;background:#fff;color:var(--wp-dark)}
+.wp-intro-kicker{display:inline-flex;align-items:center;gap:.45rem;font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--wp-red)}
+.wp-intro-title{font-size:1.45rem;font-weight:900;line-height:1.15;margin:0}
+.wp-intro-text{font-size:.98rem;line-height:1.55;color:#374151}
+.wp-intro-text .term{border-bottom-color:var(--wp-red)}
+.wp-intro-kd{font-size:.78rem;color:#6b7280;padding-top:.6rem;border-top:1px solid #e5e7eb}
+.wp-intro-cta{display:flex;justify-content:center;padding:0 1.25rem 1.25rem;background:#fff}
+.wp-intro-start{min-width:220px;min-height:54px;font-size:1.12rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 8px 22px rgba(237,26,59,.42)}
+@media (min-width:768px){
+  .wp-intro{position:relative;background:#1B1918;border:0}
+  .wp-intro-media{aspect-ratio:16/9;min-height:480px}
+  .wp-intro-scrim{display:block;position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,13,12,0) 34%,rgba(15,13,12,.76) 62%,rgba(15,13,12,.92) 100%),linear-gradient(180deg,rgba(15,13,12,0) 68%,rgba(15,13,12,.68) 100%);pointer-events:none;z-index:1}
+  .wp-intro-body{position:absolute;top:0;right:0;bottom:4.6rem;width:min(43%,460px);padding:1.25rem 1.65rem .75rem;gap:.55rem;background:transparent;color:#fff;z-index:2;justify-content:safe center;overflow-y:auto}
+  .wp-intro-kicker{color:#fca5a5}
+  .wp-intro-title{font-size:clamp(1.25rem,2vw,1.7rem);color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+  .wp-intro-text{color:rgba(255,255,255,.94);font-size:clamp(.84rem,1.02vw,.96rem);line-height:1.45;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+  .wp-intro-text .term{color:#fff;border-bottom-color:#fca5a5}
+  .wp-intro-kd{color:rgba(255,255,255,.72);border-top-color:rgba(255,255,255,.22);padding-top:.45rem;font-size:.74rem}
+  .wp-intro-cta{position:absolute;left:0;right:0;bottom:1rem;padding:0 1.5rem;background:transparent;z-index:3}
+}
+
