@@ -1,4 +1,4 @@
-:root{--wp-red:#ED1A3B;--wp-dark:#1B1918;--wp-bg:#F4F5F7;--wp-ok:#12805C;--wp-warn:#B45309}
+:root{--wp-red:#ED7C1A;--wp-dark:#1B1918;--wp-bg:#F4F5F7;--wp-ok:#12805C;--wp-warn:#B45309}
 html,body{background:var(--wp-bg);color:var(--wp-dark)}
 body{font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 .wp-red{color:var(--wp-red)}.bg-wp-red{background:var(--wp-red)}.bg-wp-dark{background:var(--wp-dark)}
