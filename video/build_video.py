@@ -1,27 +1,25 @@
 #!/usr/bin/env python3
 """
-BTVMW Oefenwerkplaats — End-to-End 60.0s Studio Impression Video Builder (v2)
+BTVMW Oefenwerkplaats — End-to-End 60.0s Studio Impression Video Builder (v3.0)
 
 Orchestrates:
   1. Ephemeral local HTTP server for the built repo (index.html, oefening-*.html)
   2. Playwright live studio capture (video/capture.js) -> 10 modular 1920x1080 WebM clips
-     with zero-overlap studio frames, dynamic focus-zoom, mobile preview & event timestamps
-  3. Exact global timeline sync (maps per-clip click/error/success/fanfare events & xfade
-     transition whooshes to millisecond-exact global timestamps)
+     covering ALL 7 exercises with zero-clipping spotlight callouts, unclipped result modal,
+     live side-by-side Canvas ELO + Mobile interaction, and exact foley/UI event timestamps
+  3. Global timeline & millisecond-exact event sync
   4. Studio audio synthesis (video/generate_audio.py) -> Dutch neural female voice-over
-     (nl-NL-FennaNeural) + sidechain-ducked 112 BPM music + event-synced UI SFX
-  5. FFmpeg mastering: exact trim, 1920x1080 30fps yuv420p, 0.35s xfade transitions,
-     loudnorm (-16 LUFS), H.264/AAC +faststart -> media/oefenwerkplaats-impressie.mp4
+     (nl-NL-FennaNeural) + warm stereo pad/Rhodes bed + sidechain ducking + foley/UI SFX
+  5. FFmpeg 2-pass EBU R128 audio loudness normalization (-15 LUFS, TP -1.5 dBFS) and
+     1920x1080 @ 60fps H.264 High Profile 4.2 + AAC +faststart mastering -> MP4
   6. Safe cleanup of intermediate scratch files.
-
-Usage:
-  python3 video/build_video.py [--tmp-dir PATH] [--keep-tmp] [--no-vo]
 """
 
 import argparse
 import functools
 import http.server
 import json
+import re
 import shutil
 import socketserver
 import subprocess
@@ -75,7 +73,6 @@ def probe_duration(path: Path) -> float:
 
 
 def compute_timeline_and_sync_manifest(manifest_path: Path) -> tuple[dict, list[dict]]:
-    """Probes all clip WebMs, computes exact trim windows & global offsets, and populates synced SFX events."""
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     xfade_sec = float(manifest.get("xfadeSec", 0.35))
     clips = manifest["clips"]
@@ -97,10 +94,10 @@ def compute_timeline_and_sync_manifest(manifest_path: Path) -> tuple[dict, list[
             trim_start = max(0.0, actual_dur - target_dur - 0.04)
 
         global_start = 0.0 if idx == 0 else max(0.0, cum_dur - xfade_sec)
+        transition = clip.get("transition", "fade")
 
         if idx > 0:
-            # Subtle soft whoosh centered on each scene crossfade
-            synced_events.append({"type": "whoosh", "time": round(max(0.0, global_start - 0.04), 3)})
+            synced_events.append({"type": "whoosh", "time": round(max(0.0, global_start - 0.03), 3)})
 
         for ev in clip.get("events", []):
             ev_t = global_start + float(ev["dt"])
@@ -115,11 +112,12 @@ def compute_timeline_and_sync_manifest(manifest_path: Path) -> tuple[dict, list[
             "trim_start": trim_start,
             "target_dur": target_dur,
             "global_start": global_start,
+            "transition": transition,
         })
         cum_dur = global_start + target_dur
         print(
             f"[timeline] clip {idx+1:02d} ({clip['name']}): "
-            f"global={global_start:5.2f}s..{cum_dur:5.2f}s | actual={actual_dur:.2f}s, trim={trim_start:.2f}s, dur={target_dur:.2f}s"
+            f"global={global_start:5.2f}s..{cum_dur:5.2f}s | trans={transition:10s} | actual={actual_dur:.2f}s, trim={trim_start:.2f}s, dur={target_dur:.2f}s"
         )
 
     synced_events.sort(key=lambda e: e["time"])
@@ -127,6 +125,30 @@ def compute_timeline_and_sync_manifest(manifest_path: Path) -> tuple[dict, list[
     manifest["totalDuration"] = round(cum_dur, 3)
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return manifest, plan
+
+
+def measure_loudnorm_pass1(audio_wav: Path) -> str:
+    """Runs EBU R128 pass 1 on audio_master.wav and returns a linear two-pass loudnorm filter string."""
+    target = "I=-15:TP=-1.5:LRA=7"
+    res = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", str(audio_wav), "-af", f"loudnorm={target}:print_format=json", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    m = re.search(r"\{\s*\"input_i\"[\s\S]*?\}", res.stderr)
+    if not m:
+        return f"loudnorm={target}"
+    stats = json.loads(m.group(0))
+    return (
+        f"loudnorm={target}"
+        f":measured_I={stats['input_i']}"
+        f":measured_TP={stats['input_tp']}"
+        f":measured_LRA={stats['input_lra']}"
+        f":measured_thresh={stats['input_thresh']}"
+        f":offset={stats['target_offset']}"
+        f":linear=true"
+    )
 
 
 def assemble_video(manifest: dict, plan: list[dict], audio_wav: Path, output_mp4: Path) -> None:
@@ -143,7 +165,7 @@ def assemble_video(manifest: dict, plan: list[dict], audio_wav: Path, output_mp4
             f"[{idx}:v]"
             f"trim=start={item['trim_start']:.3f}:duration={item['target_dur']:.3f},"
             f"setpts=PTS-STARTPTS,"
-            f"fps=30,"
+            f"fps=60,"
             f"scale=1920:1080:flags=lanczos,"
             f"setsar=1,"
             f"format=yuv420p"
@@ -157,25 +179,26 @@ def assemble_video(manifest: dict, plan: list[dict], audio_wav: Path, output_mp4
     for item in plan[1:]:
         idx = item["idx"]
         offset = item["global_start"]
+        trans = item.get("transition", "fade")
         out_label = f"xf{idx}" if idx < len(plan) - 1 else "vout"
         filter_parts.append(
             f"[{prev_label}][v{idx}]"
-            f"xfade=transition=fade:duration={xfade_sec:.3f}:offset={offset:.3f}"
+            f"xfade=transition={trans}:duration={xfade_sec:.3f}:offset={offset:.3f}"
             f"[{out_label}]"
         )
         prev_label = out_label
 
-    # Audio mastering: crisp broadcast loudness (~-16 dB mean, TP -1.5 dBFS) + clean fades
+    ln_filter = measure_loudnorm_pass1(audio_wav)
     filter_parts.append(
         f"[{audio_idx}:a]"
-        f"loudnorm=I=-14:TP=-1.5:LRA=7,"
-        f"afade=t=in:st=0:d=0.25,"
-        f"afade=t=out:st=58.8:d=1.2"
+        f"{ln_filter},"
+        f"afade=t=in:st=0:d=0.22,"
+        f"afade=t=out:st=58.85:d=1.15"
         f"[aout]"
     )
 
     filter_complex = ";\n".join(filter_parts)
-    print(f"[assemble] Stitched duration: {manifest['totalDuration']:.2f}s -> {output_mp4}")
+    print(f"[assemble] Stitched 60fps duration: {manifest['totalDuration']:.2f}s -> {output_mp4}")
 
     cmd = [
         "ffmpeg", "-y",
@@ -187,9 +210,9 @@ def assemble_video(manifest: dict, plan: list[dict], audio_wav: Path, output_mp4
         "-preset", "medium",
         "-crf", "18",
         "-profile:v", "high",
-        "-level:v", "4.1",
+        "-level:v", "4.2",
         "-pix_fmt", "yuv420p",
-        "-r", "30",
+        "-r", "60",
         "-c:a", "aac",
         "-b:a", "192k",
         "-ac", "2",
@@ -203,7 +226,7 @@ def assemble_video(manifest: dict, plan: list[dict], audio_wav: Path, output_mp4
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build 60.0s BTVMW Dutch Studio Impression Video (v2)")
+    ap = argparse.ArgumentParser(description="Build 60.0s BTVMW Dutch Studio Impression Video (v3.0, 60fps)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Final MP4 output path")
     ap.add_argument("--tmp-dir", type=Path, default=None, help="Scratch directory outside repo")
     ap.add_argument("--keep-tmp", action="store_true", help="Keep scratch directory after build")
@@ -228,7 +251,6 @@ def main() -> None:
     print(f"[build] Local HTTP server listening at {base_url}")
 
     try:
-        # Stage 1: Live Playwright studio capture
         subprocess.run(
             [
                 "node",
@@ -239,11 +261,9 @@ def main() -> None:
             check=True,
         )
 
-        # Stage 2: Exact timeline & event sync
         manifest_path = tmp_dir / "manifest.json"
         manifest, plan = compute_timeline_and_sync_manifest(manifest_path)
 
-        # Stage 3: Studio audio synthesis (VO + ducked music + exact SFX)
         audio_wav = tmp_dir / "audio_master.wav"
         audio_cmd = [
             sys.executable,
@@ -257,7 +277,6 @@ def main() -> None:
             audio_cmd.append("--no-vo")
         subprocess.run(audio_cmd, check=True)
 
-        # Stage 4: FFmpeg assembly & mastering
         assemble_video(manifest, plan, audio_wav, args.out)
     finally:
         httpd.shutdown()
