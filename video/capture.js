@@ -589,7 +589,7 @@ function buildEmbedValueHtml(embedIframeUrl) {
         </div>
         <div class="vcard" id="vc3">
           <div class="vcard-title"><span>⚡</span> Zelfstandig &amp; open</div>
-          <div class="vcard-sub">Gratis via GitHub Pages — direct bruikbaar voor elke docent en student.</div>
+          <div class="vcard-sub">Direct online en offline bruikbaar voor elke docent en student.</div>
         </div>
       </div>
     </div>
@@ -684,10 +684,6 @@ function buildOutroCardHtml(heroWebpBase64) {
   <div class="wrap">
     <div class="logo-box">${westpoortLogoSvg('#FFFFFF')}</div>
     <h1>Probeer de <span>Oefenwerkplaats</span> zelf</h1>
-    <div class="url-pill">
-      <span class="url-dot"></span>
-      <span>meuwsene-rocva.github.io/BasisTechnicus-Voertuigen-en-Mobiele-Werktuigen-</span>
-    </div>
     <div class="tags">
       <span class="tag">7 interactieve praktijkoefeningen</span>
       <span class="tag">Directe feedback &amp; checklist</span>
