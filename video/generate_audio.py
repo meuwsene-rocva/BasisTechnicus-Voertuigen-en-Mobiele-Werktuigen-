@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
 """
-BTVMW Oefenwerkplaats — Studio Audio Master Generator (v5.0 — Dynamic Storytelling Edition)
+BTVMW Oefenwerkplaats — Studio Audio Master Generator (v6.0 — Precision Sync & Storytelling Edition)
 Synthesizes a 60.0s 44.1 kHz stereo 16-bit WAV combining:
   1. Dynamic solo Dutch storytelling voice-over (en-US-AvaMultilingualNeural via xml:lang='nl-NL' SSML):
-       - Varied sentence lengths & rhythmic contrast (short punchy hooks vs. beat-synced trio vs. warm climax)
-       - Wide scene-by-scene tempo & energy arc (-5% grounded finale up to +6% energetic montage)
+       - 100% word-for-word match between spoken Dutch and progressive on-screen subtitles
+       - 1-to-1 beat-synced 3-domain montage pacing (+2% rate aligned with Ex2 -> Ex4 -> Ex5 deck slides)
        - Phase-aligned WSOLA upward question-intonation lifts on BOTH "En maak je onderweg een foutje?"
-         (+3.1 st + 320 ms thinking pause) AND "En ben je geslaagd?" (+2.8 st + 240 ms proud pause)
+         (+3.1 st + 320 ms thinking pause) AND "En ben je geslaagd?" (+2.9 st + 250 ms proud pause)
        - Phase-aligned WSOLA word-focus prominence accents on key contrast words ("zélf", "dríé keer", "échte werk")
-       - Subtle WSOLA final-phrase ritardando (natural human slowdown on "...klaar voor het échte werk.")
+       - Pitch-invariant WSOLA final-phrase ritardando on "...klaar voor het échte werk."
        - Preserve-dynamics soft leveling, warm 165 Hz chest EQ, dynamic de-esser, and stereo booth ambience.
   2. 3-Act 112 BPM musical story arc with extra rhythmic lift in the middle montage and a rolled
      tonic Cmaj9 resolution chord at 55.88s ringing out under the final tagline.
-  3. Millisecond-exact UI & workshop foley SFX (click, hydraulic jack, tire air-leak hiss,
-     engine crank & idle, OBD-II scanner double-beep, keyboard typing ticks, certificate shimmer chime,
-     error thud, success chime, fanfare, scene whooshes) driven directly by manifest.json events.
+  3. Millisecond-exact UI & workshop foley SFX driven directly by manifest.json events.
 """
 
 import argparse
@@ -94,19 +92,19 @@ DEFAULT_VO_CUES = [
         "rate": "-1%",
         "pitch": "+0Hz",
         "gain": 1.03,
-        "text": "Lastige klussen, zoals een band proppen, zie je rustig dríé keer in doorsnede.",
+        "text": "Lastige klussen, zoals een band proppen, zie je rustig dríé keer achter elkaar in doorsnede.",
         "spoken": "Lastige klussen, zoals een band proppen, zie je rustig drie keer achter elkaar in doorsnede.",
         "focus_pct": 0.61,
         "focus_semi": 1.8,
     },
     {
         "id": "s07_broad",
-        "time": 30.55,
-        "rate": "+6%",
+        "time": 30.48,
+        "rate": "+2%",
         "pitch": "+3Hz",
         "gain": 1.05,
-        "text": "Bandenprofiel, olie bijvullen of doormeten met de multimeter — het zit er allemaal in.",
-        "spoken": "Bandenprofiel, olie bijvullen, of doormeten met de multimeter: het zit er allemaal in.",
+        "text": "Bandenprofiel meten, olie bijvullen of doormeten met de multimeter — het zit er allemaal in.",
+        "spoken": "Bandenprofiel meten, olie bijvullen, of doormeten met de multimeter: het zit er allemaal in.",
     },
     {
         "id": "s08_exam",
@@ -135,7 +133,7 @@ DEFAULT_VO_CUES = [
         "rate": "+4%",
         "pitch": "+2Hz",
         "gain": 1.04,
-        "text": "Geen installatie, geen inlog — werkt op elk scherm, ook rechtstreeks in Canvas.",
+        "text": "Geen installatie en geen inlog — het werkt op elk scherm, ook rechtstreeks in Canvas.",
         "spoken": "Geen installatie en geen inlog: het werkt op elk scherm, ook rechtstreeks in Canvas.",
     },
     {

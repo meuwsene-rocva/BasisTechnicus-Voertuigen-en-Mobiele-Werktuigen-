@@ -210,7 +210,8 @@ def assemble_video(manifest: dict, plan: list[dict], audio_wav: Path, output_mp4
         "-map", "[aout]",
         "-c:v", "libx264",
         "-preset", "medium",
-        "-crf", "18",
+        "-crf", "17",
+        "-x264-params", "aq-mode=3:aq-strength=0.90",
         "-profile:v", "high",
         "-level:v", "4.2",
         "-pix_fmt", "yuv420p",
@@ -228,7 +229,7 @@ def assemble_video(manifest: dict, plan: list[dict], audio_wav: Path, output_mp4
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build 60.0s BTVMW Dutch Studio Impression Video (v5.0, 60fps)")
+    ap = argparse.ArgumentParser(description="Build 60.0s BTVMW Dutch Studio Impression Video (v6.0, 60fps)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Final MP4 output path")
     ap.add_argument("--tmp-dir", type=Path, default=None, help="Scratch directory outside repo")
     ap.add_argument("--keep-tmp", action="store_true", help="Keep scratch directory after build")

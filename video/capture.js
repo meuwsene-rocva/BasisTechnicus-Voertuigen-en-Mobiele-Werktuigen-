@@ -83,7 +83,7 @@ const VO_CUES = [
     text: 'Geen droge theorie — meteen een echte praktijkklus.',
     spoken: 'Geen droge theorie: meteen een echte praktijkklus.',
     chunks: ['Geen droge theorie —', 'meteen een echte praktijkklus.'],
-    chunkAtMs: [680, 1960],
+    chunkAtMs: [240, 1520],
   },
   {
     id: 's04_lift',
@@ -120,23 +120,23 @@ const VO_CUES = [
     rate: '-1%',
     pitch: '+0Hz',
     gain: 1.03,
-    text: 'Lastige klussen, zoals een band proppen, zie je rustig dríé keer in doorsnede.',
+    text: 'Lastige klussen, zoals een band proppen, zie je rustig dríé keer achter elkaar in doorsnede.',
     spoken: 'Lastige klussen, zoals een band proppen, zie je rustig drie keer achter elkaar in doorsnede.',
     focus_pct: 0.61,
     focus_semi: 1.8,
-    chunks: ['Lastige klussen, zoals een band proppen,', 'zie je rustig dríé keer in doorsnede.'],
-    chunkAtMs: [320, 2550],
+    chunks: ['Lastige klussen, zoals een band proppen,', 'zie je rustig dríé keer achter elkaar in doorsnede.'],
+    chunkAtMs: [320, 2520],
   },
   {
     id: 's07_broad',
-    time: 30.55,
-    rate: '+6%',
+    time: 30.48,
+    rate: '+2%',
     pitch: '+3Hz',
     gain: 1.05,
-    text: 'Bandenprofiel, olie bijvullen of doormeten met de multimeter — het zit er allemaal in.',
-    spoken: 'Bandenprofiel, olie bijvullen, of doormeten met de multimeter: het zit er allemaal in.',
-    chunks: ['Bandenprofiel, olie bijvullen', 'of doormeten met de multimeter —', 'het zit er allemaal in.'],
-    chunkAtMs: [240, 1780, 3620],
+    text: 'Bandenprofiel meten, olie bijvullen of doormeten met de multimeter — het zit er allemaal in.',
+    spoken: 'Bandenprofiel meten, olie bijvullen, of doormeten met de multimeter: het zit er allemaal in.',
+    chunks: ['Bandenprofiel meten,', 'olie bijvullen', 'of doormeten met de multimeter —', 'het zit er allemaal in.'],
+    chunkAtMs: [180, 1640, 2820, 4730],
   },
   {
     id: 's08_exam',
@@ -169,10 +169,10 @@ const VO_CUES = [
     rate: '+4%',
     pitch: '+2Hz',
     gain: 1.04,
-    text: 'Geen installatie, geen inlog — werkt op elk scherm, ook rechtstreeks in Canvas.',
+    text: 'Geen installatie en geen inlog — het werkt op elk scherm, ook rechtstreeks in Canvas.',
     spoken: 'Geen installatie en geen inlog: het werkt op elk scherm, ook rechtstreeks in Canvas.',
-    chunks: ['Geen installatie, geen inlog —', 'werkt op elk scherm, ook rechtstreeks in Canvas.'],
-    chunkAtMs: [320, 2050],
+    chunks: ['Geen installatie en geen inlog —', 'het werkt op elk scherm, ook rechtstreeks in Canvas.'],
+    chunkAtMs: [320, 2100],
   },
   {
     id: 's11_outro',
@@ -185,11 +185,13 @@ const VO_CUES = [
     focus_pct: 0.79,
     focus_semi: 1.8,
     ritardando: true,
+    chunks: ['De Oefenwerkplaats —', 'veilig oefenen, klaar voor het échte werk.'],
+    chunkAtMs: [0, 1280],
   },
 ];
 
 // Injected inside EVERY frame: high-visibility 40px studio cursor, click ripple,
-// zero-clipping spotlight callout rings, certificate golden paper shimmer, and unclipped result-modal fit.
+// zero-clipping spotlight callout rings, certificate golden paper shimmer, and unclipped viewport fit.
 const IFRAME_INIT_SCRIPT = () => {
   if (window.__wpVidIframeInit) return;
   window.__wpVidIframeInit = true;
@@ -212,6 +214,8 @@ const IFRAME_INIT_SCRIPT = () => {
         letter-spacing: 0.01em !important;
       }
       ::-webkit-scrollbar { width: 0px; height: 0px; }
+      .wp-header > div { padding-top: 0.5rem !important; padding-bottom: 0.5rem !important; }
+      #wp-main { padding-top: 0.65rem !important; padding-bottom: 0.65rem !important; }
       #wp-vid-cursor {
         position: fixed; top: 0; left: 0;
         width: 40px; height: 44px;
@@ -901,8 +905,8 @@ function buildSplitStudioHtml(iframeUrls, opts) {
   .deck-pane.is-on { opacity: 1; transform: translateX(0); pointer-events: auto; z-index: 2; }
   .deck-pane.is-prev { opacity: 0; transform: translateX(-36px); z-index: 1; }
   .app-frame {
-    width: 1440px; height: 1052px; border: 0;
-    transform: scale(0.9195); transform-origin: top left;
+    width: 1480px; height: 1082px; border: 0;
+    transform: scale(0.8946); transform-origin: top left;
     display: block;
   }
   .side {
@@ -1157,7 +1161,7 @@ function buildSideBySideMultiDeviceHtml(embedUrl, mobileUrl, caption) {
 </body></html>`;
 }
 
-// Clip 10: Branded Studio Outro with Animated KPI Stat Cards (56.0 – 60.0s — ZERO GitHub link!)
+// Clip 10: Branded Studio Outro with Animated Counting KPI Stat Cards (56.0 – 60.0s — ZERO GitHub link!)
 function buildOutroCardHtml(heroHomeB64, caption) {
   return `<!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"/>
@@ -1168,15 +1172,19 @@ function buildOutroCardHtml(heroHomeB64, caption) {
   .bg {
     position: absolute; inset: -30px;
     background: url("data:image/webp;base64,${heroHomeB64}") center/cover no-repeat;
-    filter: blur(3.5px) brightness(0.42) contrast(1.05) saturate(1.18);
+    filter: blur(3.5px) brightness(0.45) contrast(1.06) saturate(1.18);
     transform: scale(1.02); animation: drift 4.2s ease-out forwards;
   }
   @keyframes drift { to { transform: scale(1.08); } }
   .scrim {
     position: absolute; inset: 0;
     background:
-      radial-gradient(ellipse at 50% 38%, rgba(237,124,26,0.26) 0%, rgba(20,19,18,0.86) 66%),
-      linear-gradient(180deg, rgba(16,15,14,0.45) 0%, rgba(16,15,14,0.88) 100%);
+      radial-gradient(ellipse at 50% 38%, rgba(237,124,26,0.27) 0%, rgba(20,19,18,0.85) 66%),
+      linear-gradient(180deg, rgba(16,15,14,0.42) 0%, rgba(16,15,14,0.88) 100%);
+  }
+  .grain {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0.026; z-index: 1;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   .top-rule { position: absolute; top: 0; left: 0; right: 0; height: 7px; background: linear-gradient(90deg, #ED1A3B 0%, #ED7C1A 65%, #F59E0B 100%); }
   .wrap {
@@ -1194,19 +1202,20 @@ function buildOutroCardHtml(heroHomeB64, caption) {
     font-size: 32px; font-weight: 600; color: #F3F4F6; margin-bottom: 42px;
     opacity: 0; transform: translateY(14px); animation: fadeUp 440ms ease 210ms forwards;
   }
+  ${CAPTION_PROG_CSS}
   .kpis {
     display: grid; grid-template-columns: repeat(3, 390px); gap: 24px;
   }
   .kpi {
-    background: rgba(24, 22, 20, 0.82); border: 1.5px solid rgba(237,124,26,0.48);
+    background: rgba(24, 22, 20, 0.84); border: 1.5px solid rgba(237,124,26,0.50);
     border-top: 4px solid #ED7C1A; border-radius: 18px; padding: 24px 26px;
     box-shadow: 0 18px 44px rgba(0,0,0,0.42); backdrop-filter: blur(8px);
     opacity: 0; transform: translateY(18px);
   }
-  .kpi.k1 { animation: fadeUp 440ms cubic-bezier(0.22,1,0.36,1) 280ms forwards; }
-  .kpi.k2 { animation: fadeUp 440ms cubic-bezier(0.22,1,0.36,1) 390ms forwards; }
-  .kpi.k3 { animation: fadeUp 440ms cubic-bezier(0.22,1,0.36,1) 500ms forwards; }
-  .kpi-num { font-size: 52px; font-weight: 900; color: #ED7C1A; line-height: 1; margin-bottom: 8px; letter-spacing: -0.02em; }
+  .kpi.k1 { animation: fadeUp 440ms cubic-bezier(0.22,1,0.36,1) 260ms forwards; }
+  .kpi.k2 { animation: fadeUp 440ms cubic-bezier(0.22,1,0.36,1) 370ms forwards; }
+  .kpi.k3 { animation: fadeUp 440ms cubic-bezier(0.22,1,0.36,1) 480ms forwards; }
+  .kpi-num { font-size: 52px; font-weight: 900; color: #ED7C1A; line-height: 1; margin-bottom: 8px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   .kpi-title { font-size: 20px; font-weight: 800; color: #FFFFFF; margin-bottom: 5px; }
   .kpi-sub { font-size: 15px; font-weight: 500; color: #D1D5DB; line-height: 1.35; }
   .footer {
@@ -1218,24 +1227,24 @@ function buildOutroCardHtml(heroHomeB64, caption) {
   #hb { position: fixed; right: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.01; }
   @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
 </style></head><body>
-  <div class="bg"></div><div class="scrim"></div><div class="top-rule"></div>
+  <div class="bg"></div><div class="scrim"></div><div class="grain"></div><div class="top-rule"></div>
   <div class="wrap">
     <div class="logo-box">${westpoortLogoSvg('#FFFFFF')}</div>
     <h1>Oefenwerkplaats <span>BTVMW</span></h1>
     <div class="tagline" id="studio-sub">${caption}</div>
     <div class="kpis">
       <div class="kpi k1">
-        <div class="kpi-num">7</div>
+        <div class="kpi-num" id="kn1">0</div>
         <div class="kpi-title">Praktijktaken B1-K1</div>
         <div class="kpi-sub">Van wielwissel &amp; banden tot vloeistoffen, elektra en OBD-examen</div>
       </div>
       <div class="kpi k2">
-        <div class="kpi-num">&ge; 80%</div>
+        <div class="kpi-num" id="kn2">&ge; 0%</div>
         <div class="kpi-title">Officieel PDF-certificaat</div>
         <div class="kpi-sub">Direct inzicht per voortgangsfase &amp; bewijslast voor Canvas</div>
       </div>
       <div class="kpi k3">
-        <div class="kpi-num">100%</div>
+        <div class="kpi-num" id="kn3">0%</div>
         <div class="kpi-title">Direct in elke browser</div>
         <div class="kpi-sub">Zonder installatie of inlog op laptop, tablet, mobiel &amp; ELO</div>
       </div>
@@ -1244,7 +1253,31 @@ function buildOutroCardHtml(heroHomeB64, caption) {
   <div class="footer">Basistechnicus Voertuigen en Mobiele Werktuigen · MBO niveau 2 · KD 23441 · C0229 · B1-K1 Onderhoud</div>
   <div class="prog-track"><div id="studio-prog"></div></div>
   <canvas id="hb" width="2" height="2"></canvas>
-  <script>${COMMON_HEARTBEAT_JS}</script>
+  <script>
+    ${COMMON_HEARTBEAT_JS}
+    window.__studioRunOutroCounters = () => {
+      const specs = [
+        { id: 'kn1', start: 1, target: 7, delay: 40, dur: 760, fmt: (v) => String(v) },
+        { id: 'kn2', start: 15, target: 80, delay: 150, dur: 880, fmt: (v) => '\\u2265 ' + v + '%' },
+        { id: 'kn3', start: 20, target: 100, delay: 260, dur: 960, fmt: (v) => v + '%' },
+      ];
+      specs.forEach((sp) => {
+        const el = document.getElementById(sp.id);
+        if (!el) return;
+        el.textContent = sp.fmt(sp.start);
+        setTimeout(() => {
+          const t0 = performance.now();
+          function tick(now) {
+            const u = Math.min(1, (now - t0) / sp.dur);
+            const ease = 1 - Math.pow(1 - u, 3);
+            el.textContent = sp.fmt(Math.round(sp.start + (sp.target - sp.start) * ease));
+            if (u < 1) requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+        }, sp.delay);
+      });
+    };
+  </script>
 </body></html>`;
 }
 
@@ -1460,6 +1493,16 @@ async function mountWrapper(page, baseUrl, slug, html) {
   return single;
 }
 
+function buildEx2LoupeHtml() {
+  return `
+    <div class="lp-head"><span>🔍 Detail-loep · Profieldieptemeter</span><span class="lp-tag">Hoofdgroef midden</span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#450A0A,#7F1D1D);border:1.5px solid #F87171;border-radius:11px;padding:9px 15px;margin-bottom:6px">
+      <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:30px;font-weight:900;color:#FECACA;letter-spacing:0.02em">1,40 mm</span>
+      <span style="font-size:11.5px;font-weight:800;background:#FEE2E2;color:#991B1B;padding:3px 9px;border-radius:999px">APK-AFKEUR &lt; 1,6 MM</span>
+    </div>
+    <div style="font-size:12.5px;font-weight:700;color:#F3F4F6">Midden sterker versleten · te hoge bandenspanning</div>`;
+}
+
 function buildEx3LoupeHtml(repNum) {
   const dots = [1, 2, 3]
     .map((n) => {
@@ -1479,6 +1522,18 @@ function buildEx3LoupeHtml(repNum) {
       <span style="background:#92400E;padding:4px 8px;border-radius:6px">Karkas</span>
       <span style="background:#1E3A8A;padding:4px 8px;border-radius:6px">Inner liner</span>
     </div>`;
+}
+
+function buildEx4LoupeHtml(litersText, levelOk) {
+  const bg = levelOk ? 'linear-gradient(135deg,#064E3B,#065F46)' : 'linear-gradient(135deg,#3B2308,#78350F)';
+  const border = levelOk ? '#10B981' : '#F59E0B';
+  return `
+    <div class="lp-head"><span>🔍 Detail-loep · Oliepeil 5W-30</span><span class="lp-tag">Motor 92 °C</span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:${bg};border:1.5px solid ${border};border-radius:11px;padding:9px 14px;margin-bottom:6px">
+      <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:23px;font-weight:900;color:#FEF3C7;white-space:nowrap">${litersText}</span>
+      <span style="font-size:11.5px;font-weight:800;color:#FFFFFF;white-space:nowrap">${levelOk ? '✓ PEIL IN ORDE' : 'NET BOVEN MIN'}</span>
+    </div>
+    <div style="font-size:12.5px;font-weight:700;color:#E5E7EB">Stapsgewijs bijvullen volgens fabrieksspecificatie</div>`;
 }
 
 function buildEx5LoupeHtml(volts, isCharging) {
@@ -1548,7 +1603,7 @@ async function main() {
     );
 
     // ------------------------------------------------------------------
-    // CLIP 2: Widescreen Studio — GTA-5 Hero -> Scroll ALL 7 Cards -> Opdracht 1 Intro -> START
+    // CLIP 2: Widescreen Studio — GTA-5 Hero -> Scroll ALL 7 Cards (hold #7!) -> Opdracht 1 Intro (full START visible!)
     // Global 0:02.30 – 0:13.85 -> dur 11.55s (cut at 13.50s)
     // ------------------------------------------------------------------
     manifest.clips.push(
@@ -1579,23 +1634,25 @@ async function main() {
           await h.playCaption(VO_CUES[0], 2300);
           await page.waitForTimeout(1750);
 
-          // 1.75 - 7.35s: Smooth scroll past ALL 7 cards (spotlighting #7 Praktijkexamen!)
+          // 1.75 - 7.11s: Show Card 1 ("eerste wielwissel"), then scroll & hold Card 7 ("tot het praktijkexamen")!
           await h.playCaption(VO_CUES[1]);
-          await frame.evaluate(() => window.__vidSmoothScroll(980, 2200));
-          await h.spotlight(frame, 'button[data-open="6"]', { pad: 6, durationMs: 1100 });
-          await page.waitForTimeout(1050);
-          await frame.evaluate(() => window.__vidSmoothScroll(500, 850));
-          await frame.evaluate(() => window.__vidSetCursor(940, 560, true));
-          await h.glideClick(frame, 'button[data-open="0"]', { moveMs: 460, afterMs: 260, useDomClick: false });
+          await frame.evaluate(() => window.__vidSmoothScroll(420, 650));
+          await page.waitForTimeout(450);
+          await frame.evaluate(() => window.__vidSmoothScroll(1040, 1550));
+          await h.spotlight(frame, 'button[data-open="6"]', { pad: 6, durationMs: 1550 });
+          await page.waitForTimeout(1550);
+          await frame.evaluate(() => window.__vidSmoothScroll(440, 580));
+          await frame.evaluate(() => window.__vidSetCursor(340, 420, true));
+          await h.glideClick(frame, 'button[data-open="0"]', { moveMs: 360, afterMs: 220 });
 
-          // 7.35 - 11.55s: GTA-5 Mission Briefing (OPDRACHT 1) -> click ▶ START
+          // 7.11 - 11.55s: GTA-5 Mission Briefing (OPDRACHT 1) scrolled 96px so ▶ START sits 100% in frame!
           await frame.waitForSelector('#wp-intro-start', { state: 'visible' });
-          await frame.evaluate(() => window.scrollTo(0, 0));
+          await frame.evaluate(() => window.scrollTo(0, 96));
           await h.header('02 · PRAKTIJKCASE', 'Elke opdracht start met een case');
           await h.playCaption(VO_CUES[2]);
-          await page.waitForTimeout(2150);
-          await h.spotlight(frame, '#wp-intro-start', { pad: 8, durationMs: 900 });
-          await h.glideClick(frame, '#wp-intro-start', { moveMs: 420, afterMs: 420, useDomClick: false });
+          await page.waitForTimeout(2450);
+          await h.spotlight(frame, '#wp-intro-start', { pad: 8, durationMs: 950 });
+          await h.glideClick(frame, '#wp-intro-start', { moveMs: 420, afterMs: 480 });
         },
       })
     );
@@ -1811,10 +1868,10 @@ async function main() {
         action: async (page, frame, h) => {
           await h.playCaption(VO_CUES[5]);
           h.logEvent('air_hiss');
-          await h.glideClick(frame, '[data-act="t-tang"]', { moveMs: 360, afterMs: 220, sfx: 'click', useDomClick: true });
+          await h.glideClick(frame, '[data-act="t-tang"]', { moveMs: 360, afterMs: 220, sfx: 'click' });
           await h.spotlight(frame, '#p3-rep', { pad: 6, durationMs: 5200 });
-          await h.spotlight(frame, '#p3-chan', { pad: 8, durationMs: 5200 });
-          await h.showLoupe(buildEx3LoupeHtml(1), { right: '434px', bottom: '10px', width: '408px' });
+          await h.spotlight(frame, '#p3-sec > rect', { pad: 6, durationMs: 5200 });
+          await h.showLoupe(buildEx3LoupeHtml(1), { right: '452px', bottom: '252px', width: '382px' });
           await page.waitForTimeout(1650);
           await h.updateLoupe(buildEx3LoupeHtml(2));
           await h.pill('p-sec', 'active');
@@ -1828,7 +1885,7 @@ async function main() {
     );
 
     // ------------------------------------------------------------------
-    // CLIP 6: Live 3-Domain Deck — Ex2 (1,40 mm) -> Ex4 (5W-30 bijvullen) -> Ex5 (Multimeter 14,12 V + 2x Loupe)!
+    // CLIP 6: Live 3-Domain Deck (1-to-1 Audio-Locked!) — Ex2 (1,40 mm) -> Ex4 (5W-30) -> Ex5 (14,12 V) + 3 Loupes!
     // Global 0:30.30 – 0:37.15 -> dur 6.85s (cut at 36.80s)
     // ------------------------------------------------------------------
     manifest.clips.push(
@@ -1928,33 +1985,37 @@ async function main() {
         action: async (page, frames, h) => {
           const { f2, f4, f5 } = frames;
           await h.playCaption(VO_CUES[6]);
-          // Beat 1 (0.0 - 1.6s): Ex2 Bandencheck — measure middle groove -> 1,40 mm (< 1,6 mm!)
-          await h.glideClick(f2, '[data-act="groove-2"]', { moveMs: 260, afterMs: 1020, sfx: 'success', useDomClick: true });
+          // Beat 1 ("Bandenprofiel meten,"): Ex2 Bandencheck 1,40 mm + Detail-Loep!
+          await h.showLoupe(buildEx2LoupeHtml(), { right: '452px', bottom: '16px', width: '412px' });
+          await h.glideClick(f2, '[data-act="groove-2"]', { moveMs: 210, afterMs: 740, sfx: 'success' });
           await h.pill('p-d2', 'ok');
 
-          // Beat 2 (1.6 - 3.3s): Slide to Ex4 Vloeistoffencheck — pour +0,25 L 5W-30 oil under the hood!
+          // Beat 2 ("olie bijvullen,"): Ex4 Vloeistoffencheck +0,25 L -> +0,50 L 5W-30 + Detail-Loep!
           await h.switchDeck(1);
           await h.camPulse();
           h.logEvent('whoosh');
           await h.header(undefined, undefined, undefined, 'Oefening 4 · Vloeistoffencheck onder de motorkap', 'Taak 4 / 7 · Beat 2 / 3');
           await h.pill('p-d4', 'active');
-          await page.waitForTimeout(180);
-          await h.glideClick(f4, '[data-act="pour"]', { moveMs: 260, afterMs: 1020, sfx: 'success', useDomClick: true });
+          await h.showLoupe(buildEx4LoupeHtml('Bijgevuld: +0,25 L', false), { right: '452px', bottom: '16px', width: '412px' });
+          await page.waitForTimeout(90);
+          await h.glideClick(f4, '[data-act="pour"]', { moveMs: 210, afterMs: 120, sfx: 'success' });
+          await h.updateLoupe(buildEx4LoupeHtml('Bijgevuld: +0,50 L', true));
           await h.pill('p-d4', 'ok');
+          await page.waitForTimeout(540);
 
-          // Beat 3 (3.3 - 6.85s): Slide to Ex5 Laadsysteem — 2x Multimeter Loupe 12,05 V -> crank engine -> 14,12 V!
+          // Beat 3 ("of doormeten met de multimeter — het zit er allemaal in."): Ex5 14,12 V!
           await h.switchDeck(2);
           await h.camPulse();
           h.logEvent('whoosh');
           await h.header(undefined, undefined, undefined, 'Oefening 5 · Laadsysteem meten met de multimeter', 'Taak 5 / 7 · Beat 3 / 3');
           await h.pill('p-d5', 'active');
-          await h.showLoupe(buildEx5LoupeHtml('12,21 V', false), { left: '26px', bottom: '12px', width: '456px' });
-          await page.waitForTimeout(140);
-          await h.glideClick(f5, '[data-act="key"]', { moveMs: 230, afterMs: 220, preferHit: true, useDomClick: true, sfx: 'click' });
+          await h.showLoupe(buildEx5LoupeHtml('12,21 V', false), { left: '24px', bottom: '12px', width: '372px' });
+          await page.waitForTimeout(110);
+          await h.glideClick(f5, '[data-act="key"]', { moveMs: 210, afterMs: 180, preferHit: true, sfx: 'click' });
           await h.updateLoupe(buildEx5LoupeHtml('12,05 V', false));
-          await h.glideClick(f5, '[data-act="key"]', { moveMs: 150, afterMs: 160, preferHit: true, useDomClick: true, sfx: 'engine' });
+          await h.glideClick(f5, '[data-act="key"]', { moveMs: 140, afterMs: 140, preferHit: true, sfx: 'engine' });
           await h.updateLoupe(buildEx5LoupeHtml('14,12 V', true));
-          await h.glideClick(f5, '[data-act="l-ok"]', { moveMs: 300, afterMs: 1850, preferHit: true, useDomClick: true, sfx: 'success' });
+          await h.glideClick(f5, '[data-act="l-ok"]', { moveMs: 260, afterMs: 1650, preferHit: true, sfx: 'success' });
           await h.pill('p-d5', 'ok');
         },
       })
@@ -2179,17 +2240,22 @@ async function main() {
           await page.evaluate(() => document.getElementById('vc1').classList.add('show'));
 
           // Live on Canvas ELO: close caliper last 0,2 mm -> 21,4 mm (MIN TH 22 mm) & click "Afkeuren: beide schijven..."!
-          await h.glideClick(embedFrame, '[data-act="c-m01"]', { moveMs: 240, afterMs: 140, sfx: 'click', useDomClick: true });
-          await h.glideClick(embedFrame, '[data-act="c-m01"]', { moveMs: 120, afterMs: 260, sfx: 'click', useDomClick: true });
+          await h.glideClick(embedFrame, '[data-act="c-m01"]', { moveMs: 240, afterMs: 140, sfx: 'click' });
+          await h.glideClick(embedFrame, '[data-act="c-m01"]', { moveMs: 120, afterMs: 260, sfx: 'click' });
           await page.evaluate(() => document.getElementById('vc2').classList.add('show'));
 
           // Simultaneously on Smartphone: smooth touch-scroll down mobile intro card & tap ▶ START!
-          await mobileFrame.evaluate(() => window.__vidSmoothScroll(260, 850));
-          await h.glideClick(embedFrame, '[data-act="j-beide"]', { moveMs: 360, afterMs: 350, sfx: 'success', useDomClick: true });
+          await mobileFrame.evaluate(() => window.__vidSmoothScroll(260, 800));
+          await h.glideClick(embedFrame, '[data-act="j-beide"]', { moveMs: 360, afterMs: 180, sfx: 'success' });
+          await h.spotlight(embedFrame, '#wp-feedback', { pad: 5, durationMs: 2600, kind: 'ok' });
           await page.evaluate(() => document.getElementById('vc3').classList.add('show'));
 
           await mobileFrame.evaluate(() => window.__vidSetCursor(195, 680, true));
-          await h.glideClick(mobileFrame, '#wp-intro-start', { moveMs: 320, afterMs: 2400, sfx: 'click', useDomClick: true });
+          await h.glideClick(mobileFrame, '#wp-intro-start', { moveMs: 300, afterMs: 280, sfx: 'click' });
+          await mobileFrame.waitForSelector('[data-act="level"]', { state: 'attached', timeout: 10000 });
+          await mobileFrame.evaluate(() => window.scrollTo(0, 0));
+          await h.glideClick(mobileFrame, '[data-act="level"]', { moveMs: 280, afterMs: 420, preferHit: true, sfx: 'click' });
+          await h.glideClick(mobileFrame, '[data-act="key"]', { moveMs: 260, afterMs: 1350, preferHit: true, sfx: 'success' });
         },
       })
     );
@@ -2209,7 +2275,9 @@ async function main() {
           await page.evaluate(() => (document.fonts ? document.fonts.ready : Promise.resolve())).catch(() => {});
           return null;
         },
-        action: async (page) => {
+        action: async (page, _frame, h) => {
+          await h.playCaption(VO_CUES[10]);
+          await page.evaluate(() => window.__studioRunOutroCounters && window.__studioRunOutroCounters());
           await page.waitForTimeout(4000);
         },
       })
