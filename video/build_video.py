@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """
-BTVMW Oefenwerkplaats — End-to-End 60.0s Studio Impression Video Builder (v3.0)
+BTVMW Oefenwerkplaats — End-to-End 60.0s Studio Impression Video Builder (v5.0)
 
 Orchestrates:
-  1. Ephemeral local HTTP server for the built repo (index.html, oefening-*.html)
+  1. Multi-threaded ephemeral local HTTP server for the built repo (index.html, oefening-*.html)
   2. Playwright live studio capture (video/capture.js) -> 10 modular 1920x1080 WebM clips
-     covering ALL 7 exercises with zero-clipping spotlight callouts, unclipped result modal,
-     live side-by-side Canvas ELO + Mobile interaction, and exact foley/UI event timestamps
+     covering ALL 7 exercises with 2.5D Living Camera choreography, progressive phrase-highlighted
+     subtitles, 2x Detail-Loepen, certificate golden shimmer, side-by-side Canvas ELO + Mobile,
+     and exact foley/UI event timestamps
   3. Global timeline & millisecond-exact event sync
-  4. Studio audio synthesis (video/generate_audio.py) -> Dutch neural female voice-over
-     (nl-NL-FennaNeural) + warm stereo pad/Rhodes bed + sidechain ducking + foley/UI SFX
+  4. Studio audio synthesis (video/generate_audio.py) -> dynamic Dutch conversational voice-over
+     (en-US-AvaMultilingualNeural via xml:lang='nl-NL' SSML + WSOLA question-lifts, word-focus
+     accents, and final-phrase ritardando) + 3-act musical story arc + sidechain ducking + foley SFX
   5. FFmpeg 2-pass EBU R128 audio loudness normalization (-15 LUFS, TP -1.5 dBFS) and
      1920x1080 @ 60fps H.264 High Profile 4.2 + AAC +faststart mastering -> MP4
   6. Safe cleanup of intermediate scratch files.
@@ -226,7 +228,7 @@ def assemble_video(manifest: dict, plan: list[dict], audio_wav: Path, output_mp4
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build 60.0s BTVMW Dutch Studio Impression Video (v4.0, 60fps)")
+    ap = argparse.ArgumentParser(description="Build 60.0s BTVMW Dutch Studio Impression Video (v5.0, 60fps)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Final MP4 output path")
     ap.add_argument("--tmp-dir", type=Path, default=None, help="Scratch directory outside repo")
     ap.add_argument("--keep-tmp", action="store_true", help="Keep scratch directory after build")

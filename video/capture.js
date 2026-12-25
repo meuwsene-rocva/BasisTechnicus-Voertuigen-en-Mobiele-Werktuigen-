@@ -2,21 +2,20 @@
 'use strict';
 
 /**
- * BTVMW Oefenwerkplaats — Studio Live Video Capture Pipeline (v3.0)
+ * BTVMW Oefenwerkplaats — Studio Live Video Capture Pipeline (v5.0 — Dynamic Video & Vocal Edition)
  *
- * Upgrades over v2.0:
- *   1. ZERO UI clipping anywhere: eliminates whole-iframe zoom cropping and replaces it
- *      with precision animated spotlight callout rings (#ED7C1A) + high-visibility 40px cursor.
- *   2. ALL 7 exercises shown live in action (Ex1 jack + 5-bolt mistake/recovery, Ex2 1,40 mm
- *      digital tread depth gauge, Ex3 3x repeated puncture cross-section animation, Ex4 92°C
- *      under-hood 5W-30 oil refill, Ex5 12,05 V -> 14,12 V multimeter + engine start,
- *      Ex6 Canvas ELO vernier caliper 21,4 mm brake disc rejection, Ex7 OBD P0171 + exam).
- *   3. Unclipped Ex7 Result Modal: 94% score, red/green phase breakdown AND the
- *      "🎓 Naar certificaat" button are 100% visible together before clicking into the certificate.
- *   4. True side-by-side Zero-Overlap Multi-Device showcase (live Canvas ELO ?embed=true
- *      beside a live interactive Smartphone scrolling & tapping ▶ START).
- *   5. Rich workshop & UI foley event logging (jack, engine, typing ticks, click, error,
- *      success, fanfare) + 13.7s of natural voice-over breathing room + varied transitions.
+ * Key capabilities:
+ *   1. ZERO UI clipping anywhere: precision animated spotlight callout rings (#ED7C1A),
+ *      floating 2x Detail-Loepen (Ex3 3x cross-section, Ex5 Multimeter 14,12 V, Ex7 OBD P0171),
+ *      and high-visibility 40px studio cursor.
+ *   2. Subtle 2.5D "Living Camera" (#stage-cam) choreography per scene (cam-lift, cam-focus,
+ *      cam-drift-r, cam-trio beat pulse, cam-push-in, cam-climax) + dynamic rim-glow states
+ *      (state-alert crimson on mistake, state-ok emerald on recovery, state-hero amber on certificate).
+ *   3. Certificate Hero Podium & Golden Paper Shimmer (.wp-vid-cert-shimmer on #wp-cert-print)
+ *      paired with a crystalline shimmer chime right as "Samira de Vries" completes the certificate.
+ *   4. Progressive Phrase-Highlighted Subtitles (__studioPlayCaption) lighting up clause-by-clause
+ *      in sync with Ava's Dutch storytelling voice-over without text reflow.
+ *   5. ALL 7 exercises live in action + zero-overlap side-by-side Canvas ELO & Mobile + 3 KPI outro cards.
  */
 
 const fs = require('fs');
@@ -51,114 +50,146 @@ function westpoortLogoSvg(textColor = '#FFFFFF') {
   </svg>`;
 }
 
-// Expressive v3.1 Conversational Dutch Voice-Over Script (spoken vs subtitle + per-scene prosody)
+// Dynamic v5.0 Dutch Storytelling Script (varied rhythm, wide prosody arc, focus accents & progressive caption chunks)
 const VO_CUES = [
   {
     id: 's01_open',
     time: 0.18,
-    rate: '-2%',
-    pitch: '+1Hz',
-    gain: 1.04,
+    rate: '-4%',
+    pitch: '+0Hz',
+    gain: 1.05,
     text: 'Welkom in de Oefenwerkplaats van MBO College Westpoort.',
     spoken: 'Welkom in de oefenwerkplaats van MBO Colleezje Westpoort.',
+    chunks: ['Welkom in de Oefenwerkplaats', 'van MBO College Westpoort.'],
+    chunkAtMs: [200, 1620],
   },
   {
     id: 's02_menu',
-    time: 4.10,
+    time: 4.05,
     rate: '+2%',
     pitch: '+1Hz',
     gain: 1.01,
-    text: 'Hier oefen je zeven echte werkplaatstaken — van je eerste wielwissel tot het praktijkexamen.',
-    spoken: 'Hier oefen je zeven echte werkplaatstaken: van je eerste wielwissel tot het praktijkexamen.',
+    text: 'Zeven echte werkplaatstaken — van je eerste wielwissel tot het praktijkexamen.',
+    spoken: 'Zeven echte werkplaatstaken: van je eerste wielwissel, tot het praktijkexamen.',
+    chunks: ['Zeven echte werkplaatstaken —', 'van je eerste wielwissel tot het praktijkexamen.'],
+    chunkAtMs: [0, 1850],
   },
   {
     id: 's03_case',
     time: 9.65,
-    rate: '+2%',
+    rate: '+3%',
     pitch: '+2Hz',
-    gain: 1.03,
-    text: 'Geen droge theorie, maar direct starten met een echte praktijkcase.',
-    spoken: 'Geen droge theorie, maar direct starten met een echte praktijkcase.',
+    gain: 1.06,
+    text: 'Geen droge theorie — meteen een echte praktijkklus.',
+    spoken: 'Geen droge theorie: meteen een echte praktijkklus.',
+    chunks: ['Geen droge theorie —', 'meteen een echte praktijkklus.'],
+    chunkAtMs: [680, 1960],
   },
   {
     id: 's04_lift',
     time: 13.80,
     rate: '+1%',
-    pitch: '+0Hz',
-    gain: 1.00,
-    text: 'Je pakt zelf het juiste gereedschap en voert elke stap veilig uit.',
-    spoken: 'Je pakt zelf het juiste gereedschap, en voert elke stap veilig uit.',
+    pitch: '+1Hz',
+    gain: 1.02,
+    text: 'Je kiest zélf je gereedschap en voert elke stap veilig uit.',
+    spoken: 'Je kiest zelf je gereedschap, en voert elke stap veilig uit.',
+    focus_pct: 0.21,
+    focus_semi: 1.8,
+    chunks: ['Je kiest zélf je gereedschap', 'en voert elke stap veilig uit.'],
+    chunkAtMs: [280, 1820],
   },
   {
     id: 's05_err',
-    time: 18.50,
-    rate: '+1%',
+    time: 18.45,
+    rate: '+2%',
     pitch: '+2Hz',
-    gain: 1.05,
-    text: 'En maak je onderweg een foutje? Geen probleem — je ziet meteen waarom, en herstelt het zelf.',
+    gain: 1.06,
+    text: 'En maak je onderweg een foutje? Geen probleem — je ziet meteen waarom, en lost het zélf op.',
     question_part: 'En maak je onderweg een foutje?',
-    answer_part: 'Geen probleem: je ziet meteen waarom, en herstelt het zelf.',
-    question_pause_ms: 210,
-    question_lift_semi: 3.0,
+    answer_part: 'Geen probleem: je ziet meteen waarom, en lost het zelf op.',
+    question_pause_ms: 320,
+    question_lift_semi: 3.1,
+    answer_focus_pct: 0.84,
+    answer_focus_semi: 1.7,
+    chunks: ['En maak je onderweg een foutje?', 'Geen probleem — je ziet meteen waarom,', 'en lost het zélf op.'],
+    chunkAtMs: [320, 2220, 4150],
   },
   {
     id: 's06_ex3',
     time: 24.65,
-    rate: '+0%',
+    rate: '-1%',
     pitch: '+0Hz',
-    gain: 1.02,
-    text: 'Lastige klussen, zoals een band proppen, zie je rustig drie keer achter elkaar in doorsnede.',
+    gain: 1.03,
+    text: 'Lastige klussen, zoals een band proppen, zie je rustig dríé keer in doorsnede.',
     spoken: 'Lastige klussen, zoals een band proppen, zie je rustig drie keer achter elkaar in doorsnede.',
+    focus_pct: 0.61,
+    focus_semi: 1.8,
+    chunks: ['Lastige klussen, zoals een band proppen,', 'zie je rustig dríé keer in doorsnede.'],
+    chunkAtMs: [320, 2550],
   },
   {
     id: 's07_broad',
-    time: 30.70,
-    rate: '+3%',
-    pitch: '+2Hz',
-    gain: 1.03,
-    text: 'Van profieldiepte meten en olie bijvullen tot de multimeter — alles zit erin.',
-    spoken: 'Van profieldiepte meten en olie bijvullen, tot de multimeter: alles zit erin.',
+    time: 30.55,
+    rate: '+6%',
+    pitch: '+3Hz',
+    gain: 1.05,
+    text: 'Bandenprofiel, olie bijvullen of doormeten met de multimeter — het zit er allemaal in.',
+    spoken: 'Bandenprofiel, olie bijvullen, of doormeten met de multimeter: het zit er allemaal in.',
+    chunks: ['Bandenprofiel, olie bijvullen', 'of doormeten met de multimeter —', 'het zit er allemaal in.'],
+    chunkAtMs: [240, 1780, 3620],
   },
   {
     id: 's08_exam',
-    time: 37.10,
-    rate: '+1%',
+    time: 37.05,
+    rate: '+2%',
     pitch: '+1Hz',
-    gain: 1.01,
+    gain: 1.02,
     text: 'In het praktijkexamen loop je de hele auto na en lees je zelf de OBD-foutcode uit.',
     spoken: 'In het praktijkexamen loop je de hele auto na, en lees je zelf de OBD-foutcode uit.',
+    chunks: ['In het praktijkexamen loop je de hele auto na', 'en lees je zelf de OBD-foutcode uit.'],
+    chunkAtMs: [240, 2450],
   },
   {
     id: 's09_cert',
-    time: 42.85,
-    rate: '+0%',
+    time: 42.80,
+    rate: '+1%',
     pitch: '+2Hz',
-    gain: 1.05,
-    text: 'Je ziet direct je score per onderdeel — en vanaf tachtig procent rolt je PDF-certificaat er zo uit.',
-    spoken: 'Je ziet direct je score per onderdeel, en vanaf tachtig procent rolt je PDF-certificaat er zo uit.',
+    gain: 1.06,
+    text: 'En ben je geslaagd? Mooi — je ziet direct je score, én je PDF-certificaat rolt er zo uit.',
+    question_part: 'En ben je geslaagd?',
+    answer_part: 'Mooi: je ziet direct je score, en je PDF-certificaat rolt er zo uit.',
+    question_pause_ms: 250,
+    question_lift_semi: 2.9,
+    chunks: ['En ben je geslaagd?', 'Mooi — je ziet direct je score,', 'én je PDF-certificaat rolt er zo uit.'],
+    chunkAtMs: [280, 1950, 3650],
   },
   {
     id: 's10_canvas',
-    time: 49.90,
-    rate: '+2%',
-    pitch: '+1Hz',
-    gain: 1.03,
-    text: 'Werkt zonder inloggen op laptop, tablet én telefoon — ook rechtstreeks in Canvas.',
-    spoken: 'Werkt zonder inloggen op laptop, tablet en telefoon, ook rechtstreeks in Canvas.',
+    time: 49.85,
+    rate: '+4%',
+    pitch: '+2Hz',
+    gain: 1.04,
+    text: 'Geen installatie, geen inlog — werkt op elk scherm, ook rechtstreeks in Canvas.',
+    spoken: 'Geen installatie en geen inlog: het werkt op elk scherm, ook rechtstreeks in Canvas.',
+    chunks: ['Geen installatie, geen inlog —', 'werkt op elk scherm, ook rechtstreeks in Canvas.'],
+    chunkAtMs: [320, 2050],
   },
   {
     id: 's11_outro',
-    time: 56.00,
-    rate: '-2%',
+    time: 55.90,
+    rate: '-3%',
     pitch: '-1Hz',
-    gain: 1.08,
-    text: 'De Oefenwerkplaats — veilig oefenen, klaar voor het echte werk.',
+    gain: 1.09,
+    text: 'De Oefenwerkplaats — veilig oefenen, klaar voor het échte werk.',
     spoken: 'De oefenwerkplaats: veilig oefenen, klaar voor het echte werk.',
+    focus_pct: 0.79,
+    focus_semi: 1.8,
+    ritardando: true,
   },
 ];
 
 // Injected inside EVERY frame: high-visibility 40px studio cursor, click ripple,
-// zero-clipping spotlight callout rings, and unclipped result-modal compact fit.
+// zero-clipping spotlight callout rings, certificate golden paper shimmer, and unclipped result-modal fit.
 const IFRAME_INIT_SCRIPT = () => {
   if (window.__wpVidIframeInit) return;
   window.__wpVidIframeInit = true;
@@ -230,6 +261,30 @@ const IFRAME_INIT_SCRIPT = () => {
       @keyframes wpSpotPulse {
         0%, 100% { transform: scale(1); }
         50% { transform: scale(1.016); }
+      }
+      /* Warm diagonal golden-white Paper Shimmer across the official PDF Certificate (#wp-cert-print) */
+      #wp-cert-print { position: relative !important; overflow: hidden !important; transition: box-shadow 450ms ease, transform 450ms cubic-bezier(0.22,1,0.36,1) !important; }
+      #wp-cert-print.wp-cert-glow {
+        box-shadow: 0 22px 58px rgba(237, 124, 26, 0.32), 0 0 0 3px rgba(245, 158, 11, 0.68) !important;
+        transform: scale(1.012) !important;
+      }
+      .wp-vid-cert-shimmer {
+        position: absolute; inset: -20%;
+        background: linear-gradient(
+          112deg,
+          rgba(255,255,255,0) 24%,
+          rgba(255,237,204,0.45) 45%,
+          rgba(255,255,255,0.86) 50%,
+          rgba(237,124,26,0.24) 55%,
+          rgba(255,255,255,0) 74%
+        );
+        transform: translateX(-115%);
+        pointer-events: none; z-index: 50;
+        animation: wpCertSheen 1150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      @keyframes wpCertSheen {
+        0% { transform: translateX(-115%); }
+        100% { transform: translateX(115%); }
       }
       /* Recording-only compact fit for Ex7 result modal so 94% + all 9 phases + "🎓 Naar certificaat" button fit 100% unclipped! */
       #wp-overlay { padding: 0.5rem !important; align-items: center !important; }
@@ -313,6 +368,15 @@ const IFRAME_INIT_SCRIPT = () => {
     };
     window.__vidClearSpotlights = () => {
       document.querySelectorAll('.wp-vid-spot').forEach((n) => n.remove());
+    };
+    window.__vidCertShimmer = () => {
+      const cert = document.getElementById('wp-cert-print');
+      if (!cert) return;
+      cert.classList.add('wp-cert-glow');
+      const sheen = document.createElement('div');
+      sheen.className = 'wp-vid-cert-shimmer';
+      cert.appendChild(sheen);
+      setTimeout(() => sheen.remove(), 1250);
     };
     window.__vidSmoothScroll = (targetY, durationMs = 2000) =>
       new Promise((resolve) => {
@@ -414,6 +478,79 @@ const LOUPE_CSS = `
   }
 `;
 
+const CAPTION_PROG_CSS = `
+  .cap-chunk {
+    transition: color 240ms ease, opacity 240ms ease, text-shadow 240ms ease;
+  }
+  .cap-chunk.is-dim {
+    color: rgba(255,255,255,0.36);
+  }
+  .cap-chunk.is-done {
+    color: rgba(255,255,255,0.92);
+  }
+  .cap-chunk.is-now {
+    color: #FFFFFF;
+    text-shadow: 0 0 18px rgba(237,124,26,0.45);
+    border-bottom: 2px solid rgba(237,124,26,0.75);
+    padding-bottom: 1px;
+  }
+`;
+
+const LIVING_CAM_CSS = `
+  .stage-cam {
+    position: absolute; top: 14px; left: 36px; width: 1324px; height: 1004px;
+    will-change: transform;
+    transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1), filter 500ms ease;
+  }
+  .stage-cam > .browser {
+    position: relative !important; top: 0 !important; left: 0 !important;
+    width: 100% !important; height: 100% !important;
+    transition: box-shadow 520ms ease;
+  }
+  .stage-cam.cam-lift { animation: camLift 5.2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  @keyframes camLift {
+    0% { transform: translate3d(0, 11px, 0) scale(0.982); }
+    100% { transform: translate3d(0, -2px, 0) scale(1.003); }
+  }
+  .stage-cam.cam-focus { transform: translate3d(0, 2px, 0) scale(0.990); }
+  .stage-cam.cam-drift-r { animation: camDriftR 6.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  @keyframes camDriftR {
+    0% { transform: translate3d(-10px, 5px, 0) scale(0.982); }
+    100% { transform: translate3d(4px, -1px, 0) scale(1.004); }
+  }
+  .stage-cam.cam-trio { transform: translate3d(0, 0, 0) scale(0.996); }
+  .stage-cam.cam-trio.is-pulse { animation: camTrioPop 460ms cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes camTrioPop {
+    0% { transform: translate3d(8px, 0, 0) scale(0.984); }
+    55% { transform: translate3d(-2px, -2px, 0) scale(1.006); }
+    100% { transform: translate3d(0, 0, 0) scale(0.998); }
+  }
+  .stage-cam.cam-push-in { animation: camPushIn 6.2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  @keyframes camPushIn {
+    0% { transform: translate3d(-7px, 6px, 0) scale(0.981); }
+    100% { transform: translate3d(3px, -2px, 0) scale(1.005); }
+  }
+  .stage-cam.cam-climax { transform: translate3d(0, 3px, 0) scale(0.988); }
+  .stage-cam.state-alert {
+    transform: translate3d(3px, -2px, 0) scale(1.007) !important;
+  }
+  .stage-cam.state-alert > .browser {
+    box-shadow: 0 30px 80px rgba(237,26,59,0.34), 0 0 0 2px rgba(237,26,59,0.65) !important;
+  }
+  .stage-cam.state-ok {
+    transform: translate3d(0, 0, 0) scale(1.000) !important;
+  }
+  .stage-cam.state-ok > .browser {
+    box-shadow: 0 28px 76px rgba(16,185,129,0.28), 0 0 0 2px rgba(16,185,129,0.55) !important;
+  }
+  .stage-cam.state-hero {
+    transform: translate3d(8px, -3px, 0) scale(1.011) !important;
+  }
+  .stage-cam.state-hero > .browser {
+    box-shadow: 0 34px 92px rgba(237,124,26,0.38), 0 0 0 2.5px rgba(245,158,11,0.75) !important;
+  }
+`;
+
 const COMMON_HEARTBEAT_JS = `
   const _hb = document.getElementById('hb');
   const _ctx = _hb && _hb.getContext('2d');
@@ -423,6 +560,7 @@ const COMMON_HEARTBEAT_JS = `
     if (_ctx) { _ctx.fillStyle = 'rgb('+_t+',128,128)'; _ctx.fillRect(0,0,2,2); }
     requestAnimationFrame(loop);
   })();
+  window.__capTimers = [];
   window.__studioStartProgress = (startPct, endPct, durMs) => {
     const bar = document.getElementById('studio-prog');
     if (bar) {
@@ -444,10 +582,49 @@ const COMMON_HEARTBEAT_JS = `
     }
   };
   window.__studioCaption = (text) => {
+    (window.__capTimers || []).forEach((id) => clearTimeout(id));
+    window.__capTimers = [];
     const el = document.getElementById('studio-sub');
     if (!el) return;
     el.style.opacity = '0';
-    setTimeout(() => { el.textContent = text; el.style.opacity = '1'; }, 120);
+    setTimeout(() => { el.textContent = text; el.style.opacity = '1'; }, 110);
+  };
+  window.__studioPlayCaption = (chunks, timingsMs) => {
+    (window.__capTimers || []).forEach((id) => clearTimeout(id));
+    window.__capTimers = [];
+    const el = document.getElementById('studio-sub');
+    if (!el || !Array.isArray(chunks) || !chunks.length) return;
+    el.innerHTML = chunks
+      .map((c, idx) => '<span class="cap-chunk is-dim" id="cap-c-' + idx + '">' + c + '</span>')
+      .join(' ');
+    el.style.opacity = '1';
+    chunks.forEach((_, idx) => {
+      const delay = (timingsMs && timingsMs[idx] != null) ? timingsMs[idx] : idx * 1600;
+      const tid = setTimeout(() => {
+        for (let j = 0; j < chunks.length; j++) {
+          const sp = document.getElementById('cap-c-' + j);
+          if (!sp) continue;
+          sp.classList.remove('is-dim', 'is-now', 'is-done');
+          if (j < idx) sp.classList.add('is-done');
+          else if (j === idx) sp.classList.add('is-now');
+          else sp.classList.add('is-dim');
+        }
+      }, delay);
+      window.__capTimers.push(tid);
+    });
+  };
+  window.__studioCamState = (state) => {
+    const sc = document.getElementById('stage-cam');
+    if (!sc) return;
+    sc.classList.remove('state-alert', 'state-ok', 'state-hero');
+    if (state) sc.classList.add('state-' + state);
+  };
+  window.__studioCamPulse = () => {
+    const sc = document.getElementById('stage-cam');
+    if (!sc) return;
+    sc.classList.remove('is-pulse');
+    void sc.offsetWidth;
+    sc.classList.add('is-pulse');
   };
   window.__studioHeader = (badge, titleHtml, desc, barTitle, barPill) => {
     const b = document.getElementById('st-badge');
@@ -551,6 +728,7 @@ function buildIntroCardHtml(heroHomeB64, caption) {
     font-size: 22px; font-weight: 600; color: #FFFFFF;
     opacity: 0; animation: fadeUp 360ms ease 190ms forwards;
   }
+  ${CAPTION_PROG_CSS}
   .prog-track { position: fixed; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,0.12); z-index: 9; }
   #studio-prog { height: 100%; width: 0%; background: linear-gradient(90deg, #ED7C1A, #F59E0B); }
   #hb { position: fixed; right: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.01; }
@@ -593,6 +771,11 @@ function buildWidescreenStudioHtml(iframeUrl, opts) {
     background: #F4F5F7; border-radius: 16px; overflow: hidden;
     box-shadow: 0 28px 72px rgba(0,0,0,0.62), 0 0 0 1px rgba(255,255,255,0.14);
     display: flex; flex-direction: column;
+    animation: wsArrive 11.5s cubic-bezier(0.22,1,0.36,1) forwards;
+  }
+  @keyframes wsArrive {
+    0% { transform: translate3d(0, 8px, 0) scale(0.988); }
+    100% { transform: translate3d(0, 0, 0) scale(1.002); }
   }
   .bar {
     height: 36px; background: #1F1D1B; padding: 0 18px;
@@ -627,6 +810,7 @@ function buildWidescreenStudioHtml(iframeUrl, opts) {
     flex: 1; text-align: right; font-size: 20.5px; font-weight: 600; color: #F3F4F6; line-height: 1.3;
     transition: opacity 140ms ease;
   }
+  ${CAPTION_PROG_CSS}
   ${CHAPTER_BAR_CSS}
   #hb { position: fixed; right: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.01; }
 </style></head><body>
@@ -653,7 +837,7 @@ function buildWidescreenStudioHtml(iframeUrl, opts) {
 </body></html>`;
 }
 
-// Layout B: Studio Split-Stage (Clips 3, 4, 5, 6-Deck, 7, 8 — 100% unclipped app + 2x Detail Loupe + right narrative panel!)
+// Layout B: Studio Split-Stage with Living Camera Stage (#stage-cam) + 2x Detail Loupe + Progressive Captions
 function buildSplitStudioHtml(iframeUrls, opts) {
   const urls = Array.isArray(iframeUrls) ? iframeUrls : [iframeUrls];
   const framesHtml = urls
@@ -674,6 +858,8 @@ function buildSplitStudioHtml(iframeUrls, opts) {
          </div>`
     )
     .join('');
+
+  const camClass = opts.camClass || 'cam-lift';
 
   return `<!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"/>
@@ -768,19 +954,23 @@ function buildSplitStudioHtml(iframeUrls, opts) {
     color: #FFB067; margin-bottom: 7px; display: flex; align-items: center; gap: 7px;
   }
   #studio-sub { font-size: 18.5px; font-weight: 600; line-height: 1.38; color: #FFFFFF; transition: opacity 140ms ease; }
+  ${LIVING_CAM_CSS}
+  ${CAPTION_PROG_CSS}
   ${LOUPE_CSS}
   ${CHAPTER_BAR_CSS}
   #hb { position: fixed; right: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.01; }
 </style></head><body>
-  <div class="browser">
-    <div class="bar">
-      <div class="bar-l">
-        <div class="dots"><span class="dot" style="background:#EF4444"></span><span class="dot" style="background:#F59E0B"></span><span class="dot" style="background:#10B981"></span></div>
-        <span class="bar-title" id="st-bar-title">${opts.barTitle}</span>
+  <div class="stage-cam ${camClass}" id="stage-cam">
+    <div class="browser">
+      <div class="bar">
+        <div class="bar-l">
+          <div class="dots"><span class="dot" style="background:#EF4444"></span><span class="dot" style="background:#F59E0B"></span><span class="dot" style="background:#10B981"></span></div>
+          <span class="bar-title" id="st-bar-title">${opts.barTitle}</span>
+        </div>
+        <span class="bar-pill" id="st-bar-pill">${opts.barPill || 'Live interactief'}</span>
       </div>
-      <span class="bar-pill" id="st-bar-pill">${opts.barPill || 'Live interactief'}</span>
+      <div class="viewport">${framesHtml}<div id="studio-loupe"></div></div>
     </div>
-    <div class="viewport">${framesHtml}<div id="studio-loupe"></div></div>
   </div>
   <aside class="side">
     <div class="side-top">
@@ -914,6 +1104,7 @@ function buildSideBySideMultiDeviceHtml(embedUrl, mobileUrl, caption) {
   }
   .vo-lbl { font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #FFB067; margin-bottom: 6px; }
   #studio-sub { font-size: 18.5px; font-weight: 600; line-height: 1.38; color: #FFFFFF; }
+  ${CAPTION_PROG_CSS}
   ${CHAPTER_BAR_CSS}
   #hb { position: fixed; right: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.01; }
 </style></head><body>
@@ -1086,7 +1277,7 @@ async function domTriggerClick(frame, selector) {
   }, selector);
 }
 
-async function fastClick(frame, act, waitMs = 60, useDomClick = false) {
+async function fastClick(frame, act, waitMs = 60, useDomClick = true) {
   const sel = `[data-act="${act}"]`;
   await frame.waitForSelector(sel, { state: 'attached', timeout: 15000 });
   if (useDomClick) {
@@ -1139,6 +1330,26 @@ async function recordStudioClip(browser, outDir, cfg) {
     async caption(text) {
       await page.evaluate((t) => window.__studioCaption && window.__studioCaption(t), text);
     },
+    async playCaption(cue, offsetMs = 0) {
+      if (cue && Array.isArray(cue.chunks) && cue.chunks.length) {
+        const timings = (cue.chunkAtMs || []).map((t) => Math.max(0, t - offsetMs));
+        await page.evaluate(
+          ({ c, tm }) => window.__studioPlayCaption && window.__studioPlayCaption(c, tm),
+          { c: cue.chunks, tm: timings }
+        );
+      } else if (cue && cue.text) {
+        await page.evaluate((t) => window.__studioCaption && window.__studioCaption(t), cue.text);
+      }
+    },
+    async camState(state) {
+      await page.evaluate((s) => window.__studioCamState && window.__studioCamState(s), state);
+    },
+    async camPulse() {
+      await page.evaluate(() => window.__studioCamPulse && window.__studioCamPulse());
+    },
+    async certShimmer(frame) {
+      await frame.evaluate(() => window.__vidCertShimmer && window.__vidCertShimmer());
+    },
     async header(badge, titleHtml, desc, barTitle, barPill) {
       await page.evaluate(
         ({ b, h, d, bt, bp }) => window.__studioHeader && window.__studioHeader(b, h, d, bt, bp),
@@ -1171,11 +1382,7 @@ async function recordStudioClip(browser, outDir, cfg) {
       });
       await frame.evaluate(({ x, y }) => window.__vidRipple(x, y), center);
       if (sfx) helpers.logEvent(sfx);
-      if (opts.useDomClick !== false) {
-        await domTriggerClick(frame, selector);
-      } else {
-        await frame.locator(selector).first().click({ force: true });
-      }
+      await domTriggerClick(frame, selector);
       if (afterMs > 0) await page.waitForTimeout(afterMs);
     },
     async glideHover(frame, selector, moveMs = 360) {
@@ -1329,10 +1536,12 @@ async function main() {
         globalEnd: 2.65,
         transition: 'fade',
         setup: async (page) => {
-          await page.setContent(buildIntroCardHtml(heroHomeB64, VO_CUES[0].text), { waitUntil: 'networkidle' });
+          await page.setContent(buildIntroCardHtml(heroHomeB64, VO_CUES[0].text), { waitUntil: 'load' });
+          await page.evaluate(() => (document.fonts ? document.fonts.ready : Promise.resolve())).catch(() => {});
           return null;
         },
-        action: async (page) => {
+        action: async (page, _frame, h) => {
+          await h.playCaption(VO_CUES[0]);
           await page.waitForTimeout(2650);
         },
       })
@@ -1366,11 +1575,12 @@ async function main() {
           return frame;
         },
         action: async (page, frame, h) => {
-          // 0.0 - 1.75s: Showcase GTA-5 Hero ("oefen / werk / plaats")
+          // 0.0 - 1.75s: Showcase GTA-5 Hero ("oefen / werk / plaats") continuing VO_CUES[0] seamlessly
+          await h.playCaption(VO_CUES[0], 2300);
           await page.waitForTimeout(1750);
 
           // 1.75 - 7.35s: Smooth scroll past ALL 7 cards (spotlighting #7 Praktijkexamen!)
-          await h.caption(VO_CUES[1].text);
+          await h.playCaption(VO_CUES[1]);
           await frame.evaluate(() => window.__vidSmoothScroll(980, 2200));
           await h.spotlight(frame, 'button[data-open="6"]', { pad: 6, durationMs: 1100 });
           await page.waitForTimeout(1050);
@@ -1382,7 +1592,7 @@ async function main() {
           await frame.waitForSelector('#wp-intro-start', { state: 'visible' });
           await frame.evaluate(() => window.scrollTo(0, 0));
           await h.header('02 · PRAKTIJKCASE', 'Elke opdracht start met een case');
-          await h.caption(VO_CUES[2].text);
+          await h.playCaption(VO_CUES[2]);
           await page.waitForTimeout(2150);
           await h.spotlight(frame, '#wp-intro-start', { pad: 8, durationMs: 900 });
           await h.glideClick(frame, '#wp-intro-start', { moveMs: 420, afterMs: 420, useDomClick: false });
@@ -1403,6 +1613,7 @@ async function main() {
         transition: 'smoothleft',
         setup: async (page) => {
           const html = buildSplitStudioHtml(`${baseUrl}/oefening-1-wielwissel.html`, {
+            camClass: 'cam-lift',
             barTitle: 'Oefening 1 · Veilig een wiel wisselen',
             barPill: 'Taak 1 / 7 · Basis',
             badge: '03 · DIGITALE WERKPLAATS',
@@ -1418,7 +1629,8 @@ async function main() {
             chapEnd: 100,
           });
           const frame = await mountWrapper(page, baseUrl, 'ex1lift', html);
-          await frame.locator('#wp-intro-start').click();
+          await frame.waitForSelector('#wp-intro-start', { state: 'attached', timeout: 15000 });
+          await domTriggerClick(frame, '#wp-intro-start');
           await page.waitForTimeout(160);
           await fastClick(frame, 'pbm-schoen');
           await fastClick(frame, 'pbm-handschoen');
@@ -1436,6 +1648,7 @@ async function main() {
           return frame;
         },
         action: async (page, frame, h) => {
+          await h.playCaption(VO_CUES[3]);
           await page.waitForTimeout(240);
           await h.glideClick(frame, '[data-act="krik-pomp"]', { moveMs: 360, afterMs: 850, sfx: 'jack', useDomClick: false });
           await h.pill('p-jack', 'ok');
@@ -1449,7 +1662,7 @@ async function main() {
     );
 
     // ------------------------------------------------------------------
-    // CLIP 4: Split Studio — Ex1 Mistake -> Dual Spotlight (Red Banner + Red Phase + FOUTEN 1) -> Recovery
+    // CLIP 4: Split Studio — Ex1 Mistake -> Crimson Alert Glow + Dual Spotlight -> Emerald Recovery
     // Global 0:18.10 – 0:24.65 -> dur 6.55s (cut at 24.30s)
     // ------------------------------------------------------------------
     manifest.clips.push(
@@ -1461,6 +1674,7 @@ async function main() {
         transition: 'fade',
         setup: async (page) => {
           const html = buildSplitStudioHtml(`${baseUrl}/oefening-1-wielwissel.html`, {
+            camClass: 'cam-focus',
             barTitle: 'Oefening 1 · Kruislings aandraaien',
             barPill: 'Directe vakfeedback',
             badge: '04 · VEILIG FOUTEN MAKEN',
@@ -1476,7 +1690,8 @@ async function main() {
             chapEnd: 100,
           });
           const frame = await mountWrapper(page, baseUrl, 'ex1err', html);
-          await frame.locator('#wp-intro-start').click();
+          await frame.waitForSelector('#wp-intro-start', { state: 'attached', timeout: 15000 });
+          await domTriggerClick(frame, '#wp-intro-start');
           await page.waitForTimeout(160);
           await fastClick(frame, 'pbm-schoen');
           await fastClick(frame, 'pbm-handschoen');
@@ -1506,17 +1721,20 @@ async function main() {
           return frame;
         },
         action: async (page, frame, h) => {
+          await h.playCaption(VO_CUES[4]);
           // 1. Top bolt -> OK
           await h.glideClick(frame, '[data-act="bout-0"]', { moveMs: 280, afterMs: 300, sfx: 'click', useDomClick: false });
-          // 2. Intentional mistake: adjacent bolt -> RED feedback + RED checklist phase + FOUTEN 1 (zero clipping!)
+          // 2. Intentional mistake: adjacent bolt -> RED feedback + RED checklist phase + crimson Living Camera glow!
           await h.glideClick(frame, '[data-act="bout-1"]', { moveMs: 320, afterMs: 120, sfx: 'error', useDomClick: false });
+          await h.camState('alert');
           await h.pill('p-err', 'err');
           await h.spotlight(frame, '#wp-feedback', { pad: 5, durationMs: 2450, kind: 'err' });
           await h.spotlight(frame, '.chk.has-err', { pad: 5, durationMs: 2450, kind: 'err' });
           await page.waitForTimeout(2650);
-          // 3. Recovery: diagonal bolt -> GREEN feedback!
+          // 3. Recovery: diagonal bolt -> GREEN feedback + emerald Living Camera glow!
           await h.clearSpotlights(frame);
           await h.glideClick(frame, '[data-act="bout-2"]', { moveMs: 360, afterMs: 140, sfx: 'success', useDomClick: false });
+          await h.camState('ok');
           await h.pill('p-fix', 'ok');
           await h.spotlight(frame, '#wp-feedback', { pad: 5, durationMs: 1400, kind: 'ok' });
           await page.waitForTimeout(1400);
@@ -1537,6 +1755,7 @@ async function main() {
         transition: 'smoothleft',
         setup: async (page) => {
           const html = buildSplitStudioHtml(`${baseUrl}/oefening-3-band-proppen.html`, {
+            camClass: 'cam-drift-r',
             barTitle: 'Oefening 3 · Band repareren (noodprop & combi)',
             barPill: 'Taak 3 / 7 · 3× animatie',
             badge: '05 · TECHNISCHE ANIMATIE',
@@ -1552,7 +1771,8 @@ async function main() {
             chapEnd: 48,
           });
           const frame = await mountWrapper(page, baseUrl, 'ex3', html);
-          await frame.locator('#wp-intro-start').click();
+          await frame.waitForSelector('#wp-intro-start', { state: 'attached', timeout: 15000 });
+          await domTriggerClick(frame, '#wp-intro-start');
           await page.waitForTimeout(160);
           await fastClick(frame, 'alarm', 60, true);
           await fastClick(frame, 'vest', 60, true);
@@ -1589,6 +1809,7 @@ async function main() {
           return frame;
         },
         action: async (page, frame, h) => {
+          await h.playCaption(VO_CUES[5]);
           h.logEvent('air_hiss');
           await h.glideClick(frame, '[data-act="t-tang"]', { moveMs: 360, afterMs: 220, sfx: 'click', useDomClick: true });
           await h.spotlight(frame, '#p3-rep', { pad: 6, durationMs: 5200 });
@@ -1625,8 +1846,9 @@ async function main() {
               `${baseUrl}/oefening-5-laadsysteem.html`,
             ],
             {
+              camClass: 'cam-trio',
               barTitle: 'Oefening 2 · Bandencheck: profieldiepte meten',
-              barPill: 'Taak 2, 4 & 5 / 7',
+              barPill: 'Taak 2 / 7 · Beat 1 / 3',
               badge: '06 · BREEDTE VAN HET VAK',
               titleHtml: 'Banden, motor &amp; <span>elektra</span>',
               desc: 'Alle kerndomeinen van B1-K1 Onderhoud zitten als realistische meet- en praktijkopdracht in de app.',
@@ -1705,14 +1927,16 @@ async function main() {
         },
         action: async (page, frames, h) => {
           const { f2, f4, f5 } = frames;
+          await h.playCaption(VO_CUES[6]);
           // Beat 1 (0.0 - 1.6s): Ex2 Bandencheck — measure middle groove -> 1,40 mm (< 1,6 mm!)
           await h.glideClick(f2, '[data-act="groove-2"]', { moveMs: 260, afterMs: 1020, sfx: 'success', useDomClick: true });
           await h.pill('p-d2', 'ok');
 
           // Beat 2 (1.6 - 3.3s): Slide to Ex4 Vloeistoffencheck — pour +0,25 L 5W-30 oil under the hood!
           await h.switchDeck(1);
+          await h.camPulse();
           h.logEvent('whoosh');
-          await h.header(undefined, undefined, undefined, 'Oefening 4 · Vloeistoffencheck onder de motorkap', 'Taak 4 / 7 · Motor');
+          await h.header(undefined, undefined, undefined, 'Oefening 4 · Vloeistoffencheck onder de motorkap', 'Taak 4 / 7 · Beat 2 / 3');
           await h.pill('p-d4', 'active');
           await page.waitForTimeout(180);
           await h.glideClick(f4, '[data-act="pour"]', { moveMs: 260, afterMs: 1020, sfx: 'success', useDomClick: true });
@@ -1720,8 +1944,9 @@ async function main() {
 
           // Beat 3 (3.3 - 6.85s): Slide to Ex5 Laadsysteem — 2x Multimeter Loupe 12,05 V -> crank engine -> 14,12 V!
           await h.switchDeck(2);
+          await h.camPulse();
           h.logEvent('whoosh');
-          await h.header(undefined, undefined, undefined, 'Oefening 5 · Laadsysteem meten met de multimeter', 'Taak 5 / 7 · Elektra');
+          await h.header(undefined, undefined, undefined, 'Oefening 5 · Laadsysteem meten met de multimeter', 'Taak 5 / 7 · Beat 3 / 3');
           await h.pill('p-d5', 'active');
           await h.showLoupe(buildEx5LoupeHtml('12,21 V', false), { left: '26px', bottom: '12px', width: '456px' });
           await page.waitForTimeout(140);
@@ -1748,6 +1973,7 @@ async function main() {
         transition: 'smoothleft',
         setup: async (page) => {
           const html = buildSplitStudioHtml(`${baseUrl}/oefening-7-praktijkexamen.html`, {
+            camClass: 'cam-push-in',
             barTitle: 'Oefening 7 · Praktijkexamen inspectieronde + OBD',
             barPill: 'Taak 7 / 7 · Examen',
             badge: '07 · PRAKTIJKEXAMEN',
@@ -1763,7 +1989,8 @@ async function main() {
             chapEnd: 45,
           });
           const frame = await mountWrapper(page, baseUrl, 'ex7obd', html);
-          await frame.locator('#wp-intro-start').click();
+          await frame.waitForSelector('#wp-intro-start', { state: 'attached', timeout: 15000 });
+          await domTriggerClick(frame, '#wp-intro-start');
           await page.waitForTimeout(160);
           await fastClick(frame, 'start', 90);
           await fastClick(frame, 'lights', 70);
@@ -1786,6 +2013,7 @@ async function main() {
           return frame;
         },
         action: async (page, frame, h) => {
+          await h.playCaption(VO_CUES[7]);
           await page.waitForTimeout(260);
           await h.glideClick(frame, '[data-act="obd-read"]', { moveMs: 340, afterMs: 180, sfx: 'obd_beep', useDomClick: false });
           await h.showLoupe(buildEx7LoupeHtml(), { left: '28px', top: '574px', width: '402px' });
@@ -1799,7 +2027,7 @@ async function main() {
     );
 
     // ------------------------------------------------------------------
-    // CLIP 8: Split Studio — Ex7 UNCLIPPED Geslaagd 94% Modal (with visible Cert button!) -> Official PDF Certificate
+    // CLIP 8: Split Studio — Ex7 UNCLIPPED Geslaagd 94% Modal -> Hero Podium & Shimmering PDF Certificate!
     // Global 0:42.50 – 0:49.85 -> dur 7.35s (cut at 49.50s)
     // ------------------------------------------------------------------
     manifest.clips.push(
@@ -1811,6 +2039,7 @@ async function main() {
         transition: 'fade',
         setup: async (page) => {
           const html = buildSplitStudioHtml(`${baseUrl}/oefening-7-praktijkexamen.html`, {
+            camClass: 'cam-climax',
             barTitle: 'Oefening 7 · Resultaat & Officieel PDF-Certificaat',
             barPill: 'Bewijslast Canvas',
             badge: '08 · RESULTAAT & CERTIFICAAT',
@@ -1826,7 +2055,8 @@ async function main() {
             chapEnd: 100,
           });
           const frame = await mountWrapper(page, baseUrl, 'ex7cert', html);
-          await frame.locator('#wp-intro-start').click();
+          await frame.waitForSelector('#wp-intro-start', { state: 'attached', timeout: 15000 });
+          await domTriggerClick(frame, '#wp-intro-start');
           await page.waitForTimeout(140);
           await fastClick(frame, 'start', 80);
           await fastClick(frame, 'p-hlR', 80);
@@ -1870,6 +2100,7 @@ async function main() {
           return frame;
         },
         action: async (page, frame, h) => {
+          await h.playCaption(VO_CUES[8]);
           h.logEvent('fanfare');
           await page.waitForTimeout(1350);
           await h.spotlight(frame, '#wp-res-cert', { pad: 7, durationMs: 900 });
@@ -1878,6 +2109,7 @@ async function main() {
           await h.glideClick(frame, '#wp-res-cert', { moveMs: 380, afterMs: 260, sfx: 'fanfare', useDomClick: false });
 
           await frame.waitForSelector('#wp-cert-name-in', { state: 'visible' });
+          await h.camState('hero');
           await h.pill('p-cert', 'active');
           await h.glideClick(frame, '#wp-cert-name-in', { moveMs: 280, afterMs: 80, sfx: 'click', useDomClick: false });
           await frame.fill('#wp-cert-name-in', '');
@@ -1888,6 +2120,8 @@ async function main() {
             await page.waitForTimeout(46);
           }
           await h.pill('p-cert', 'ok');
+          h.logEvent('shimmer');
+          await h.certShimmer(frame);
           await h.spotlight(frame, '#wp-cert-print-btn', { pad: 7, durationMs: 1700, kind: 'ok' });
           await h.glideHover(frame, '#wp-cert-print-btn', 360);
           await page.waitForTimeout(1850);
@@ -1941,6 +2175,7 @@ async function main() {
         },
         action: async (page, frames, h) => {
           const { embedFrame, mobileFrame } = frames;
+          await h.playCaption(VO_CUES[9]);
           await page.evaluate(() => document.getElementById('vc1').classList.add('show'));
 
           // Live on Canvas ELO: close caliper last 0,2 mm -> 21,4 mm (MIN TH 22 mm) & click "Afkeuren: beide schijven..."!
