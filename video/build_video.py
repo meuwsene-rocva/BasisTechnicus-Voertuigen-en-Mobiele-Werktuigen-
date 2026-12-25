@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """
-BTVMW Oefenwerkplaats — End-to-End 60.0s Studio Impression Video Builder (v5.0)
+BTVMW Oefenwerkplaats — End-to-End 60.0s Studio Impression Video Builder (v7.0)
 
 Orchestrates:
   1. Multi-threaded ephemeral local HTTP server for the built repo (index.html, oefening-*.html)
   2. Playwright live studio capture (video/capture.js) -> 10 modular 1920x1080 WebM clips
-     covering ALL 7 exercises with 2.5D Living Camera choreography, progressive phrase-highlighted
-     subtitles, 2x Detail-Loepen, certificate golden shimmer, side-by-side Canvas ELO + Mobile,
-     and exact foley/UI event timestamps
+     covering ALL 7 exercises with focal-point 2.5D Living Camera choreography, live reactive
+     4-bar voice-waveform visualizer, progressive phrase-highlighted subtitles, 2x Detail-Loepen,
+     certificate golden shimmer, active-device focus in Canvas ELO + Mobile, and exact foley timestamps
   3. Global timeline & millisecond-exact event sync
-  4. Studio audio synthesis (video/generate_audio.py) -> dynamic Dutch conversational voice-over
-     (en-US-AvaMultilingualNeural via xml:lang='nl-NL' SSML + WSOLA question-lifts, word-focus
-     accents, and final-phrase ritardando) + 3-act musical story arc + sidechain ducking + foley SFX
+  4. Studio audio synthesis (video/generate_audio.py) -> ultra-natural Dutch voice-over
+     (en-US-AvaMultilingualNeural via xml:lang='nl-NL' SSML + subtle -28 dB studio intake breaths,
+     WSOLA list stair-step arc, question-lifts, word-focus accents, sentence-final declination, and
+     tail ritardando) + 3-act musical story arc with Multiband Vocal-Pocket Ducking + foley SFX
   5. FFmpeg 2-pass EBU R128 audio loudness normalization (-15 LUFS, TP -1.5 dBFS) and
-     1920x1080 @ 60fps H.264 High Profile 4.2 + AAC +faststart mastering -> MP4
+     1920x1080 @ 60fps H.264 High Profile 4.2 (aq-mode=3) + AAC +faststart mastering -> MP4
   6. Safe cleanup of intermediate scratch files.
 """
 
