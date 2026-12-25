@@ -37,10 +37,10 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def start_local_server(directory: Path) -> tuple[socketserver.TCPServer, int]:
+def start_local_server(directory: Path) -> tuple[http.server.ThreadingHTTPServer, int]:
     handler = functools.partial(QuietHandler, directory=str(directory))
-    socketserver.TCPServer.allow_reuse_address = True
-    httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
+    http.server.ThreadingHTTPServer.allow_reuse_address = True
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     port = httpd.server_address[1]
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
@@ -226,7 +226,7 @@ def assemble_video(manifest: dict, plan: list[dict], audio_wav: Path, output_mp4
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build 60.0s BTVMW Dutch Studio Impression Video (v3.1, 60fps)")
+    ap = argparse.ArgumentParser(description="Build 60.0s BTVMW Dutch Studio Impression Video (v4.0, 60fps)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Final MP4 output path")
     ap.add_argument("--tmp-dir", type=Path, default=None, help="Scratch directory outside repo")
     ap.add_argument("--keep-tmp", action="store_true", help="Keep scratch directory after build")

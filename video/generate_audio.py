@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """
-BTVMW Oefenwerkplaats — Studio Audio Master Generator (v3.1 — Expressive Voice Edition)
+BTVMW Oefenwerkplaats — Studio Audio Master Generator (v4.0 — Finishing Touch Edition)
 Synthesizes a 60.0s 44.1 kHz stereo 16-bit WAV combining:
-  1. Expressive conversational Dutch voice-over using Microsoft's Copilot Multilingual
-     Conversational model (en-US-AvaMultilingualNeural driven via native xml:lang='nl-NL' SSML),
-     spoken-Dutch script with phonetic tuning, per-scene prosody variation (rate, pitch, gain),
-     preserve-dynamics soft leveling, warm 165 Hz chest EQ, dynamic de-esser, and subtle
-     stereo studio-booth early reflections.
-  2. Rich 112 BPM studio music bed (warm stereo pads + Rhodes electric piano +
-     round sub-bass + light brushed groove + melodic plucks) with smooth automatic
-     sidechain ducking around the voice-over.
-  3. Millisecond-exact UI & workshop foley SFX (click, hydraulic jack, engine start,
-     keyboard typing ticks, error thud, success chime, fanfare, scene whooshes)
-     driven directly by manifest.json events.
+  1. Solo conversational Dutch voice-over (en-US-AvaMultilingualNeural via native xml:lang='nl-NL' SSML)
+     with spoken-Dutch phrasing, phonetic tuning ("Colleezje"), per-scene prosody variation,
+     phase-aligned WSOLA upward question-intonation contour on "En maak je onderweg een foutje?",
+     preserve-dynamics soft leveling, warm 165 Hz EQ, dynamic de-esser, and stereo booth ambience.
+  2. 3-Act 112 BPM musical story arc:
+       - Act 1 (0.0–13.5s): Atmospheric warm pad + Rhodes opening, brushed percussion enters at 4.3s
+       - Act 2 (13.5–55.6s): Full workshop groove with extra melodic sparkle on the 3-domain showcase
+       - Act 3 Finale (55.98–60.0s): Clean percussion stop + rolled stereo Cmaj9 resolution chord
+         ringing out naturally underneath the final spoken tagline.
+  3. Millisecond-exact UI & workshop foley SFX (click, hydraulic jack, tire air-leak hiss,
+     engine crank & idle, OBD-II scanner double-beep, keyboard typing ticks, error thud,
+     success chime, certificate fanfare, scene whooshes) driven directly by manifest.json events.
 """
 
 import argparse
@@ -77,7 +78,10 @@ DEFAULT_VO_CUES = [
         "pitch": "+2Hz",
         "gain": 1.05,
         "text": "En maak je onderweg een foutje? Geen probleem — je ziet meteen waarom, en herstelt het zelf.",
-        "spoken": "En maak je onderweg een foutje? Geen probleem: je ziet meteen waarom, en herstelt het zelf.",
+        "question_part": "En maak je onderweg een foutje?",
+        "answer_part": "Geen probleem: je ziet meteen waarom, en herstelt het zelf.",
+        "question_pause_ms": 210,
+        "question_lift_semi": 3.0,
     },
     {
         "id": "s06_ex3",
@@ -129,7 +133,7 @@ DEFAULT_VO_CUES = [
         "time": 56.00,
         "rate": "-2%",
         "pitch": "-1Hz",
-        "gain": 1.07,
+        "gain": 1.08,
         "text": "De Oefenwerkplaats — veilig oefenen, klaar voor het echte werk.",
         "spoken": "De oefenwerkplaats: veilig oefenen, klaar voor het echte werk.",
     },
@@ -190,6 +194,58 @@ def soft_deesser(x: np.ndarray, sr: int = SR) -> np.ndarray:
     return x - sib * (1.0 - red)
 
 
+def apply_question_lift(x: np.ndarray, tail_sec: float = 0.40, max_semitones: float = 3.0, sr: int = SR) -> np.ndarray:
+    """Phase-aligned time-preserving WSOLA upward pitch contour on the final syllable(s) of a Dutch question."""
+    n = len(x)
+    n_tail = min(int(tail_sec * sr), int(n * 0.46))
+    if n_tail < 400:
+        return x
+    head = x[:-n_tail]
+    tail = x[-n_tail:]
+    u = np.linspace(0.0, 1.0, n_tail)
+    semi_curve = max_semitones * (np.sin(0.5 * math.pi * np.minimum(1.0, u / 0.84)) ** 1.65)
+    ratio = 2.0 ** (semi_curve / 12.0)
+
+    win_len = int(0.028 * sr)
+    hop = win_len // 4
+    win = np.hanning(win_len)
+    y = np.zeros(n_tail + win_len, dtype=np.float64)
+    norm = np.zeros(n_tail + win_len, dtype=np.float64)
+    padded = np.pad(tail, (0, win_len * 2))
+
+    for pos in range(0, n_tail - hop, hop):
+        r = float(ratio[min(pos + win_len // 2, n_tail - 1)])
+        best_s = 0
+        if pos > 0:
+            ov = win_len - hop
+            ref = y[pos : pos + ov]
+            if float(np.max(np.abs(ref))) > 1e-4:
+                max_shift = min(int(0.0045 * sr), pos)
+                best_c = -1e18
+                for sh in range(-max_shift, max_shift + 1, 4):
+                    idx_s = np.clip((pos + sh) + np.arange(ov, dtype=np.float64) * r, 0, len(padded) - 2)
+                    ii = idx_s.astype(np.int64)
+                    fr = idx_s - ii
+                    g_try = padded[ii] * (1.0 - fr) + padded[ii + 1] * fr
+                    c = float(np.dot(ref, g_try))
+                    if c > best_c:
+                        best_c = c
+                        best_s = sh
+        idx = np.clip((pos + best_s) + np.arange(win_len, dtype=np.float64) * r, 0, len(padded) - 2)
+        idx_i = idx.astype(np.int64)
+        frac = idx - idx_i
+        grain = (padded[idx_i] * (1.0 - frac) + padded[idx_i + 1] * frac) * win
+        y[pos : pos + win_len] += grain
+        norm[pos : pos + win_len] += win ** 2
+
+    y_out = y[:n_tail] / np.maximum(norm[:n_tail], 1e-4)
+    xf = min(int(0.022 * sr), len(head), len(y_out))
+    if xf > 0:
+        a = np.linspace(0.0, 1.0, xf)
+        y_out[:xf] = tail[:xf] * (1.0 - a) + y_out[:xf] * a
+    return np.concatenate([head, y_out])
+
+
 def add_studio_booth_ambience(vo_dry: np.ndarray, sr: int = SR) -> tuple[np.ndarray, np.ndarray]:
     """Adds subtle, warm damped early reflections (-23 dB) so the voice sits in a real studio booth."""
     damped = fft_filter(vo_dry, low_cut=140.0, high_cut=3600.0, sr=sr)
@@ -225,12 +281,12 @@ def add_stereo(buf_l: np.ndarray, buf_r: np.ndarray, sig_l: np.ndarray, sig_r: n
 
 # -------------------- Music Instruments --------------------
 
-def synth_warm_pad(freqs: list[float], dur: float, vel: float = 0.045) -> tuple[np.ndarray, np.ndarray]:
+def synth_warm_pad(freqs: list[float], dur: float, vel: float = 0.045, release_s: float = 0.45) -> tuple[np.ndarray, np.ndarray]:
     """Silky detuned stereo warm pad that fills the harmonic bed gently."""
     n = int(dur * SR)
     t = np.arange(n, dtype=np.float64) / SR
     attack = np.minimum(1.0, t / 0.35)
-    release = np.minimum(1.0, np.maximum(0.0, (dur - t) / 0.45))
+    release = np.minimum(1.0, np.maximum(0.0, (dur - t) / max(0.08, release_s)))
     env = attack * release
     l_sig = np.zeros(n, dtype=np.float64)
     r_sig = np.zeros(n, dtype=np.float64)
@@ -244,12 +300,12 @@ def synth_warm_pad(freqs: list[float], dur: float, vel: float = 0.045) -> tuple[
     return l_sig * env * scale, r_sig * env * scale
 
 
-def synth_rhodes_note(freq: float, dur: float, vel: float = 0.2, pan: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
+def synth_rhodes_note(freq: float, dur: float, vel: float = 0.2, pan: float = 0.0, decay_rate: float = 1.45) -> tuple[np.ndarray, np.ndarray]:
     n = int(dur * SR)
     t = np.arange(n, dtype=np.float64) / SR
     attack = np.minimum(1.0, t / 0.016)
-    decay = np.exp(-t * 1.45)
-    release = np.minimum(1.0, np.maximum(0.0, (dur - t) / 0.08))
+    decay = np.exp(-t * decay_rate)
+    release = np.minimum(1.0, np.maximum(0.0, (dur - t) / 0.12))
     env = attack * decay * release
     tine_env = np.exp(-t * 16.0)
     w = 2.0 * math.pi * freq * t
@@ -271,12 +327,12 @@ def synth_rhodes_note(freq: float, dur: float, vel: float = 0.2, pan: float = 0.
     return l_sig * env * pl, r_sig * env * pr
 
 
-def synth_bass_note(freq: float, dur: float, vel: float = 0.26) -> tuple[np.ndarray, np.ndarray]:
+def synth_bass_note(freq: float, dur: float, vel: float = 0.26, decay_rate: float = 2.0) -> tuple[np.ndarray, np.ndarray]:
     n = int(dur * SR)
     t = np.arange(n, dtype=np.float64) / SR
     attack = np.minimum(1.0, t / 0.018)
-    decay = np.exp(-t * 2.0)
-    release = np.minimum(1.0, np.maximum(0.0, (dur - t) / 0.05))
+    decay = np.exp(-t * decay_rate)
+    release = np.minimum(1.0, np.maximum(0.0, (dur - t) / 0.08))
     env = attack * decay * release
     w = 2.0 * math.pi * freq * t
     sig = (np.sin(w) + 0.18 * np.sin(2.0 * w) * np.exp(-t * 3.8)) * env * vel
@@ -369,6 +425,38 @@ def synth_hydraulic_jack(rng: np.random.Generator, vel: float = 0.14) -> tuple[n
     return sig, sig
 
 
+def synth_air_hiss(rng: np.random.Generator, vel: float = 0.085) -> tuple[np.ndarray, np.ndarray]:
+    """Subtle tire-puncture escaping air whisper + micro soap-bubble fizz for Ex3."""
+    dur = 0.62
+    n = int(dur * SR)
+    t = np.arange(n, dtype=np.float64) / SR
+    hiss = fft_filter(rng.standard_normal(n), low_cut=1850.0, high_cut=6800.0)
+    hiss = hiss / max(float(np.max(np.abs(hiss))), 1e-6)
+    env = np.minimum(1.0, t / 0.06) * np.exp(-t * 3.4)
+    # Tiny soapy bubble pops
+    bubbles = np.zeros(n, dtype=np.float64)
+    for bt, bf in [(0.08, 1950.0), (0.19, 2320.0), (0.31, 2100.0), (0.44, 2480.0)]:
+        bi = int(bt * SR)
+        bn = min(int(0.022 * SR), n - bi)
+        if bn > 0:
+            tb = np.arange(bn, dtype=np.float64) / SR
+            bubbles[bi : bi + bn] += np.sin(2.0 * math.pi * (bf + 600.0 * tb / 0.022) * tb) * np.exp(-tb * 150.0) * 0.35
+    sig = (hiss * env * 0.72 + bubbles) * vel
+    return sig * 1.04, sig * 0.96
+
+
+def synth_obd_beep(vel: float = 0.105) -> tuple[np.ndarray, np.ndarray]:
+    """Authentic handheld OBD-II diagnostic scanner readout double-chirp (P0171)."""
+    dur = 0.20
+    n = int(dur * SR)
+    t = np.arange(n, dtype=np.float64) / SR
+    b1 = np.sin(2.0 * math.pi * 2420.0 * t) * np.minimum(1.0, t / 0.004) * np.exp(-t * 42.0) * (t < 0.055)
+    t2 = np.maximum(0.0, t - 0.072)
+    b2 = np.sin(2.0 * math.pi * 2920.0 * t2) * np.minimum(1.0, t2 / 0.004) * np.exp(-t2 * 30.0) * (t >= 0.072)
+    sig = (b1 + b2) * vel
+    return sig * 0.94, sig * 1.06
+
+
 def synth_engine_start(rng: np.random.Generator, vel: float = 0.12) -> tuple[np.ndarray, np.ndarray]:
     """Subtle starter crank -> smooth warm idle purr for Ex5 alternator test."""
     dur = 1.35
@@ -459,45 +547,61 @@ async def _tts_save_nl(spoken_text: str, out_mp3: Path, voice: str, rate: str, p
         edge_comm.mkssml = orig_mkssml
 
 
+def _decode_and_trim_mp3(mp3_path: Path) -> np.ndarray:
+    wav_path = mp3_path.with_suffix(".wav")
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", str(mp3_path), "-ar", str(SR), "-ac", "1", str(wav_path), "-loglevel", "error"],
+        check=True,
+    )
+    with wave.open(str(wav_path), "rb") as wf:
+        raw = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float64) / 32768.0
+    nz = np.where(np.abs(raw) > 0.006)[0]
+    if len(nz) > 0:
+        i0 = max(0, nz[0] - int(0.025 * SR))
+        i1 = min(len(raw), nz[-1] + int(0.055 * SR))
+        raw = raw[i0:i1]
+    fade = min(int(0.015 * SR), len(raw) // 4)
+    if fade > 0:
+        raw[:fade] *= np.linspace(0.0, 1.0, fade)
+        raw[-fade:] *= np.linspace(1.0, 0.0, fade)
+    return raw
+
+
 def render_vo_track(vo_cues: list[dict], duration: float, voice: str, default_rate: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     n_samples = int(round(duration * SR))
     vo_dry = np.zeros(n_samples, dtype=np.float64)
     speech_mask = np.zeros(n_samples, dtype=np.float64)
 
-    with tempfile.TemporaryDirectory(prefix="btvmw_vo31_") as td:
+    with tempfile.TemporaryDirectory(prefix="btvmw_vo40_") as td:
         td_path = Path(td)
 
         async def synth_all():
             for idx, cue in enumerate(vo_cues):
-                mp3 = td_path / f"vo_{idx:02d}.mp3"
-                spoken = cue.get("spoken") or cue["text"]
                 cue_rate = cue.get("rate", default_rate)
                 cue_pitch = cue.get("pitch", "+0Hz")
-                await _tts_save_nl(spoken, mp3, voice, cue_rate, cue_pitch)
+                if cue.get("question_part") and cue.get("answer_part"):
+                    await _tts_save_nl(cue["question_part"], td_path / f"vo_{idx:02d}_q.mp3", voice, "+0%", cue_pitch)
+                    await _tts_save_nl(cue["answer_part"], td_path / f"vo_{idx:02d}_a.mp3", voice, cue_rate, "+1Hz")
+                else:
+                    spoken = cue.get("spoken") or cue["text"]
+                    await _tts_save_nl(spoken, td_path / f"vo_{idx:02d}.mp3", voice, cue_rate, cue_pitch)
 
         asyncio.run(synth_all())
 
         cursor_end = 0.0
         for idx, cue in enumerate(vo_cues):
-            mp3 = td_path / f"vo_{idx:02d}.mp3"
-            wav = td_path / f"vo_{idx:02d}.wav"
-            subprocess.run(
-                ["ffmpeg", "-y", "-i", str(mp3), "-ar", str(SR), "-ac", "1", str(wav), "-loglevel", "error"],
-                check=True,
-            )
-            with wave.open(str(wav), "rb") as wf:
-                raw = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float64) / 32768.0
-
-            nz = np.where(np.abs(raw) > 0.006)[0]
-            if len(nz) > 0:
-                i0 = max(0, nz[0] - int(0.025 * SR))
-                i1 = min(len(raw), nz[-1] + int(0.055 * SR))
-                raw = raw[i0:i1]
-
-            fade = min(int(0.015 * SR), len(raw) // 4)
-            if fade > 0:
-                raw[:fade] *= np.linspace(0.0, 1.0, fade)
-                raw[-fade:] *= np.linspace(1.0, 0.0, fade)
+            if cue.get("question_part") and cue.get("answer_part"):
+                q_raw = _decode_and_trim_mp3(td_path / f"vo_{idx:02d}_q.mp3")
+                q_raw = apply_question_lift(
+                    q_raw,
+                    tail_sec=0.40,
+                    max_semitones=float(cue.get("question_lift_semi", 3.0)),
+                )
+                a_raw = _decode_and_trim_mp3(td_path / f"vo_{idx:02d}_a.mp3")
+                pause_samples = int(round(SR * float(cue.get("question_pause_ms", 210)) / 1000.0))
+                raw = np.concatenate([q_raw, np.zeros(pause_samples, dtype=np.float64), a_raw])
+            else:
+                raw = _decode_and_trim_mp3(td_path / f"vo_{idx:02d}.mp3")
 
             # Warm broadcast mic EQ: 75 Hz rumble filter + 165 Hz chest warmth + smooth 2.85 kHz clarity + de-esser
             raw = fft_filter(
@@ -511,7 +615,7 @@ def render_vo_track(vo_cues: list[dict], duration: float, voice: str, default_ra
             )
             raw = soft_deesser(raw)
 
-            # Soft-knee vocal leveling that preserves 30% natural phrase dynamics + intentional per-scene emphasis
+            # Soft-knee vocal leveling preserving 30% natural phrase dynamics + intentional per-scene emphasis
             rms = float(np.sqrt(np.mean(raw ** 2))) if len(raw) else 1.0
             cue_gain = float(cue.get("gain", 1.0))
             if rms > 1e-4:
@@ -520,8 +624,8 @@ def render_vo_track(vo_cues: list[dict], duration: float, voice: str, default_ra
 
             start_s = max(float(cue["time"]), cursor_end + 0.25)
             seg_dur = len(raw) / SR
-            if start_s + seg_dur > duration - 0.22:
-                start_s = max(cursor_end + 0.12, duration - 0.22 - seg_dur)
+            if start_s + seg_dur > duration - 0.20:
+                start_s = max(cursor_end + 0.12, duration - 0.20 - seg_dur)
             cursor_end = start_s + seg_dur
 
             s0 = int(round(start_s * SR))
@@ -535,7 +639,6 @@ def render_vo_track(vo_cues: list[dict], duration: float, voice: str, default_ra
 
     vo_l, vo_r = add_studio_booth_ambience(vo_dry)
 
-    # Smooth ducking envelope: music swells gently to 100% in breathing pauses and dips to 27% under speech
     win_n = int(0.28 * SR)
     kernel = np.hanning(win_n)
     kernel /= np.sum(kernel)
@@ -544,7 +647,7 @@ def render_vo_track(vo_cues: list[dict], duration: float, voice: str, default_ra
     return vo_l, vo_r, duck_gain
 
 
-# -------------------- Main Master Generator --------------------
+# -------------------- Main Master Generator (3-Act Musical Arc + Finale Resolution) --------------------
 
 def generate_audio(
     out_path: str,
@@ -554,7 +657,7 @@ def generate_audio(
     rate: str = DEFAULT_RATE,
     no_vo: bool = False,
 ) -> None:
-    rng = np.random.default_rng(20261225)
+    rng = np.random.default_rng(20261226)
     n_samples = int(round(duration * SR))
     music_l = np.zeros(n_samples, dtype=np.float64)
     music_r = np.zeros(n_samples, dtype=np.float64)
@@ -567,14 +670,14 @@ def generate_audio(
 
     bpm = 112.0
     beat = 60.0 / bpm
-    bar = 4.0 * beat
-    total_bars = int(math.ceil(duration / bar))
+    bar = 4.0 * beat  # 2.142857s per bar; Bar 26 starts right at 55.71s!
+    finale_start = 55.88  # True tonic Cmaj9 finale resolution right at Clip 10 Outro!
 
     chords = [
         (48, [60, 64, 67, 71, 74]),  # Cmaj9
         (45, [57, 60, 64, 67, 71]),  # Am9
         (41, [53, 57, 60, 64, 67]),  # Fmaj9
-        (43, [55, 59, 62, 64, 69]),  # G6/9
+        (43, [55, 59, 62, 64, 69]),  # G6/9 (dominant leading smoothly into Cmaj9!)
     ]
     melody_patterns = [
         [(0.0, 76), (1.5, 79), (2.5, 81), (3.5, 79)],
@@ -583,57 +686,85 @@ def generate_audio(
         [(0.5, 79), (1.5, 76), (2.5, 74)],
     ]
 
-    for b in range(total_bars):
+    # Bars 0..25 (0.00s -> 55.71s), with Bar 25 set to G6/9 dominant leading directly into Cmaj9 finale!
+    for b in range(26):
         bar_t = b * bar
-        if bar_t >= duration:
-            break
-        root_midi, chord_notes = chords[b % 4]
-        is_intro = b < 1
-        is_outro = b >= 26
+        root_midi, chord_notes = chords[3] if b == 25 else chords[b % 4]
+        is_atm_intro = b < 2          # Act 1a (0.0 - 4.3s): warm atmospheric pad + Rhodes only
+        is_soft_intro = 2 <= b < 6    # Act 1b (4.3 - 12.9s): light brushed groove builds in
+        is_trio_energy = 14 <= b <= 17  # Act 2 highlight (30.0 - 38.5s): 3-domain trio extra sparkle
+        bar_dur = min(bar, max(0.4, finale_start - bar_t))
 
         pad_freqs = [midi_to_hz(m) for m in chord_notes[:4]]
-        pad_l, pad_r = synth_warm_pad(pad_freqs, bar * 1.04, vel=0.055 if not is_outro else 0.065)
+        pad_l, pad_r = synth_warm_pad(pad_freqs, bar_dur * 1.03, vel=0.056)
         add_stereo(music_l, music_r, pad_l, pad_r, bar_t)
 
-        chord_vel = 0.082 if is_intro else (0.078 if is_outro else 0.090)
+        chord_vel = 0.080 if is_atm_intro else (0.096 if is_trio_energy else 0.088)
         for idx, m in enumerate(chord_notes):
             pan = -0.35 + 0.175 * idx
-            sl, sr_ = synth_rhodes_note(midi_to_hz(m), bar * 0.96, vel=chord_vel, pan=pan)
-            add_stereo(music_l, music_r, sl, sr_, bar_t + idx * 0.014)
+            sl, sr_ = synth_rhodes_note(midi_to_hz(m), bar_dur * 0.96, vel=chord_vel, pan=pan)
+            add_stereo(music_l, music_r, sl, sr_, bar_t + idx * 0.016)
 
-        if not is_intro and not is_outro:
+        if not is_atm_intro and bar_t + 2.6 * beat < finale_start:
             for idx, m in enumerate(chord_notes[1:]):
-                sl, sr_ = synth_rhodes_note(midi_to_hz(m), beat * 1.4, vel=0.048, pan=0.25 - 0.15 * idx)
+                sl, sr_ = synth_rhodes_note(midi_to_hz(m), beat * 1.35, vel=0.048, pan=0.25 - 0.15 * idx)
                 add_stereo(music_l, music_r, sl, sr_, bar_t + 2.5 * beat + idx * 0.01)
 
-        bass_vel = 0.17 if is_intro else (0.15 if is_outro else 0.22)
-        bl, br = synth_bass_note(midi_to_hz(root_midi - 12), beat * 1.9, vel=bass_vel)
+        bass_vel = 0.16 if is_atm_intro else (0.19 if is_soft_intro else 0.225)
+        bl, br = synth_bass_note(midi_to_hz(root_midi - 12), min(beat * 1.9, bar_dur), vel=bass_vel)
         add_stereo(music_l, music_r, bl, br, bar_t)
-        if not is_intro and not is_outro:
-            bl2, br2 = synth_bass_note(midi_to_hz(root_midi - 12), beat * 1.3, vel=bass_vel * 0.8)
+        if not is_atm_intro and bar_t + 2.6 * beat < finale_start:
+            bl2, br2 = synth_bass_note(midi_to_hz(root_midi - 12), beat * 1.25, vel=bass_vel * 0.8)
             add_stereo(music_l, music_r, bl2, br2, bar_t + 2.5 * beat)
 
-        if not is_intro and not is_outro:
+        if not is_atm_intro:
+            perc_scale = 0.68 if is_soft_intro else (1.08 if is_trio_energy else 0.96)
             for kb in (0.0, 2.0):
-                kl, kr = synth_kick(vel=0.21)
-                add_stereo(music_l, music_r, kl, kr, bar_t + kb * beat)
-            for rb in (1.0, 3.0):
-                rl, rr = synth_rim(rng, vel=0.058)
-                add_stereo(music_l, music_r, rl, rr, bar_t + rb * beat)
+                if bar_t + kb * beat < finale_start - 0.12:
+                    kl, kr = synth_kick(vel=0.21 * perc_scale)
+                    add_stereo(music_l, music_r, kl, kr, bar_t + kb * beat)
+            if not is_soft_intro:
+                for rb in (1.0, 3.0):
+                    if bar_t + rb * beat < finale_start - 0.12:
+                        rl, rr = synth_rim(rng, vel=0.058 * perc_scale)
+                        add_stereo(music_l, music_r, rl, rr, bar_t + rb * beat)
             for eighth in range(8):
-                vel = 0.032 if eighth % 2 == 0 else 0.019
-                sh_l, sh_r = synth_shaker(rng, vel=vel, pan=0.22 if eighth % 2 == 0 else -0.18)
-                add_stereo(music_l, music_r, sh_l, sh_r, bar_t + eighth * 0.5 * beat)
+                if bar_t + eighth * 0.5 * beat < finale_start - 0.10:
+                    vel = (0.032 if eighth % 2 == 0 else 0.019) * perc_scale
+                    sh_l, sh_r = synth_shaker(rng, vel=vel, pan=0.22 if eighth % 2 == 0 else -0.18)
+                    add_stereo(music_l, music_r, sh_l, sh_r, bar_t + eighth * 0.5 * beat)
 
-        if 2 <= b <= 25:
+        if 3 <= b <= 24:
+            mel_vel = 0.072 if is_trio_energy else 0.058
             for step_b, note_m in melody_patterns[b % 4]:
                 t_note = bar_t + step_b * beat
-                pl_l, pl_r = synth_pluck(midi_to_hz(note_m), 0.55, vel=0.062, pan=0.18)
-                add_stereo(music_l, music_r, pl_l, pl_r, t_note)
-                add_stereo(music_l, music_r, pl_r * 0.28, pl_l * 0.28, t_note + 0.5 * beat)
+                if t_note < finale_start - 0.2:
+                    pl_l, pl_r = synth_pluck(midi_to_hz(note_m), 0.55, vel=mel_vel, pan=0.18)
+                    add_stereo(music_l, music_r, pl_l, pl_r, t_note)
+                    add_stereo(music_l, music_r, pl_r * 0.28, pl_l * 0.28, t_note + 0.5 * beat)
 
-    music_l = fft_filter(music_l, high_cut=4300.0)
-    music_r = fft_filter(music_r, high_cut=4300.0)
+    # Act 3 Finale Resolution (55.88s -> 59.95s): Rolled Tonic Cmaj9 Sustained Studio Cadence!
+    fin_dur = max(1.5, duration - finale_start - 0.04)
+    fin_pad_notes = [midi_to_hz(m) for m in (60, 64, 67, 71, 74)]
+    fpad_l, fpad_r = synth_warm_pad(fin_pad_notes, fin_dur, vel=0.074, release_s=1.45)
+    add_stereo(music_l, music_r, fpad_l, fpad_r, finale_start)
+
+    fbass_l, fbass_r = synth_bass_note(midi_to_hz(36), fin_dur * 0.95, vel=0.23, decay_rate=0.72)
+    add_stereo(music_l, music_r, fbass_l, fbass_r, finale_start)
+
+    fin_rhodes = [60, 64, 67, 71, 74, 79]
+    for idx, m in enumerate(fin_rhodes):
+        pan = -0.45 + 0.18 * idx
+        rl, rr = synth_rhodes_note(midi_to_hz(m), fin_dur - idx * 0.03, vel=0.092, pan=pan, decay_rate=0.68)
+        add_stereo(music_l, music_r, rl, rr, finale_start + idx * 0.034)
+
+    # Delicate upper Cmaj9 bell harmonic sparkle at 56.12s
+    for idx, m in enumerate((83, 86)):
+        bl_s, br_s = synth_pluck(midi_to_hz(m), 1.4, vel=0.052, pan=-0.2 + 0.4 * idx)
+        add_stereo(music_l, music_r, bl_s, br_s, finale_start + 0.24 + idx * 0.09)
+
+    music_l = fft_filter(music_l, high_cut=4600.0)
+    music_r = fft_filter(music_r, high_cut=4600.0)
 
     vo_l = np.zeros(n_samples, dtype=np.float64)
     vo_r = np.zeros(n_samples, dtype=np.float64)
@@ -656,6 +787,12 @@ def generate_audio(
             elif kind == "jack":
                 sl, sr_ = synth_hydraulic_jack(rng, vel=0.14)
                 add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
+            elif kind == "air_hiss":
+                sl, sr_ = synth_air_hiss(rng, vel=0.09)
+                add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
+            elif kind == "obd_beep":
+                sl, sr_ = synth_obd_beep(vel=0.105)
+                add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
             elif kind == "engine":
                 sl, sr_ = synth_engine_start(rng, vel=0.12)
                 add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
@@ -674,15 +811,14 @@ def generate_audio(
         print(f"[audio/sfx] Placed {len(manifest['events'])} exact event-synced UI & foley SFX")
 
     t_all = np.arange(n_samples, dtype=np.float64) / SR
-    # Fade music smoothly over last 1.25s while keeping voice 100% present until the final 0.25s
-    music_env = np.minimum(1.0, t_all / 0.30) * np.minimum(1.0, np.maximum(0.0, (duration - t_all) / 1.25))
+    music_env = np.minimum(1.0, t_all / 0.30) * np.minimum(1.0, np.maximum(0.0, (duration - t_all) / 0.95))
     music_l *= music_env
     music_r *= music_env
 
     mix_l = music_l * 0.62 + sfx_l * 0.88 + vo_l * 1.18
     mix_r = music_r * 0.62 + sfx_r * 0.88 + vo_r * 1.18
 
-    master_tail = np.minimum(1.0, t_all / 0.15) * np.minimum(1.0, np.maximum(0.0, (duration - t_all) / 0.25))
+    master_tail = np.minimum(1.0, t_all / 0.15) * np.minimum(1.0, np.maximum(0.0, (duration - t_all) / 0.22))
     mix_l *= master_tail
     mix_r *= master_tail
 
@@ -707,7 +843,7 @@ def generate_audio(
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Generate BTVMW 60s Studio Audio Master v3.1")
+    ap = argparse.ArgumentParser(description="Generate BTVMW 60s Studio Audio Master v4.0")
     ap.add_argument("--out", required=True, help="Output WAV file path")
     ap.add_argument("--manifest", default=None, help="Path to capture manifest.json")
     ap.add_argument("--duration", type=float, default=60.0, help="Duration in seconds")
