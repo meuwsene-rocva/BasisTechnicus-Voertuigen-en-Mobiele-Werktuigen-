@@ -192,8 +192,8 @@ def assemble_video(manifest: dict, plan: list[dict], audio_wav: Path, output_mp4
     filter_parts.append(
         f"[{audio_idx}:a]"
         f"{ln_filter},"
-        f"afade=t=in:st=0:d=0.22,"
-        f"afade=t=out:st=58.85:d=1.15"
+        f"afade=t=in:st=0:d=0.18,"
+        f"afade=t=out:st=59.70:d=0.30"
         f"[aout]"
     )
 
@@ -226,12 +226,12 @@ def assemble_video(manifest: dict, plan: list[dict], audio_wav: Path, output_mp4
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build 60.0s BTVMW Dutch Studio Impression Video (v3.0, 60fps)")
+    ap = argparse.ArgumentParser(description="Build 60.0s BTVMW Dutch Studio Impression Video (v3.1, 60fps)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Final MP4 output path")
     ap.add_argument("--tmp-dir", type=Path, default=None, help="Scratch directory outside repo")
     ap.add_argument("--keep-tmp", action="store_true", help="Keep scratch directory after build")
     ap.add_argument("--no-vo", action="store_true", help="Build without Dutch voice-over")
-    ap.add_argument("--voice", default="nl-NL-FennaNeural", help="Dutch Edge-TTS voice name")
+    ap.add_argument("--voice", default="en-US-AvaMultilingualNeural", help="Conversational Dutch TTS voice name")
     args = ap.parse_args()
 
     if args.tmp_dir is not None:
