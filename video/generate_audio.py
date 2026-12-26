@@ -1,19 +1,16 @@
 #!/usr/bin/env python3
 """
-BTVMW Oefenwerkplaats — Studio Audio Master Generator (v7.0 — Human Breath, Stair-Step Prosody & Vocal-Pocket Edition)
-Synthesizes a 60.0s 44.1 kHz stereo 16-bit WAV combining:
+BTVMW Oefenwerkplaats — Studio Audio Master & 60fps Timeline Generator (v8.0 — Unified Sculta 3D & YouTube Series Edition)
+Synthesizes a 60.0s 44.1 kHz stereo 16-bit WAV + `audio_timeline.json` combining:
   1. Ultra-natural Dutch storytelling voice-over (en-US-AvaMultilingualNeural via xml:lang='nl-NL' SSML):
-       - Subtle organic -28 dB studio intake breaths (~140 ms formant-shaped airflow) before major chapter transitions
-       - Continuous WSOLA list stair-step intonation contour (↗ +1.7 st -> ↗ +2.1 st -> ↗ +2.6 st -> ↘ -1.4 st)
-         on the 3-domain enumeration ("Bandenprofiel meten ↗, olie bijvullen ↗, of doormeten met de multimeter ↗ — het zit er allemaal in ↘")
-       - Phase-aligned WSOLA upward question-intonation lifts on BOTH yes/no questions (+3.1 st & +2.9 st + thinking pauses)
-       - Phase-aligned WSOLA word-focus prominence accents + natural declarative sentence-final declination (↘)
-       - Pitch-invariant WSOLA final-phrase ritardando on "...klaar voor het échte werk."
-       - Studio condenser EQ (165 Hz chest warmth, 355 Hz de-boxiness cut, 3.05 kHz presence, 9.5 kHz air) + dynamic de-esser + booth reflections.
-  2. 3-Act 112 BPM musical story arc with Multiband Vocal-Pocket Sidechain Ducking (carving a deep -14.4 dB pocket
-     in 260 Hz – 3.6 kHz during speech while keeping the < 260 Hz warm bass/kick groove alive and blooming in breath gaps),
-     resolving into a rolled tonic Cmaj9 cadence at 55.88s.
-  3. Millisecond-exact UI & workshop foley SFX driven directly by manifest.json events.
+       - Energetic YouTube-explainer cold-open hook + organic -28 dB studio intake breaths
+       - Continuous WSOLA list stair-step intonation contour (↗ +1.75 st -> ↗ +2.15 st -> ↗ +2.65 st -> ↘ -1.4 st)
+       - Phase-aligned WSOLA upward question-intonation lifts (+3.1 st & +2.9 st + thinking pauses)
+       - Word-focus prominence accents + declarative sentence-final declination + tail ritardando
+       - Studio condenser EQ + dynamic de-esser + booth reflections + 60fps 4-band speech RMS `waveEnv`
+  2. Bar-1 112 BPM musical story arc with Multiband Vocal-Pocket Sidechain Ducking + Cmaj9 finale cadence.
+  3. YouTube-Explainer Stingers (`synth_intro_slam`, stereo Doppler `synth_whoosh`, 2-note `synth_phase_stinger`)
+     + millisecond-exact live UI & workshop foley SFX driven by `manifest.json`.
 """
 
 import argparse
@@ -31,35 +28,159 @@ import edge_tts.communicate as edge_comm
 import numpy as np
 
 SR = 44100
+FPS = 60
 DEFAULT_VOICE = "en-US-AvaMultilingualNeural"
 DEFAULT_RATE = "+0%"
+
+PHASES_SPEC = [
+    {"id": "F1", "num": "1", "title": "7 Taken & Case", "sub": "Keuzemenu · Praktijkbriefing", "startSec": 0.00, "endSec": 13.65},
+    {"id": "F2", "num": "2", "title": "Veilig & Feedback", "sub": "Zelf uitvoeren · Foutopsporing", "startSec": 13.65, "endSec": 24.50},
+    {"id": "F3", "num": "3", "title": "Alle Domeinen", "sub": "3× Doorsnede · Motor · Elektra", "startSec": 24.50, "endSec": 36.95},
+    {"id": "F4", "num": "4", "title": "Examen & Canvas", "sub": "OBD · PDF-certificaat · Mobiel", "startSec": 36.95, "endSec": 60.00},
+]
+
+SCENES_SPEC = [
+    {
+        "scene": 1,
+        "startSec": 0.00,
+        "endSec": 4.00,
+        "phaseId": "F1",
+        "partBadge": "INTRO · OEFENWERKPLAATS",
+        "sceneTitle": "Digitale Oefenwerkplaats · Basistechnicus Voertuigen & Mobiele Werktuigen",
+        "livePill": "<strong>7 Praktijktaken</strong>",
+    },
+    {
+        "scene": 2,
+        "startSec": 4.00,
+        "endSec": 13.65,
+        "phaseId": "F1",
+        "partBadge": "FASE 1 · OVERZICHT & CASE",
+        "sceneTitle": "Keuzemenu (1 t/m 7) & Praktijkgerichte Opdrachtbriefing",
+        "livePill": "<strong>Taak 1 t/m 7</strong>",
+        "clipZeroSec": 3.68,
+    },
+    {
+        "scene": 3,
+        "startSec": 13.65,
+        "endSec": 18.30,
+        "phaseId": "F2",
+        "partBadge": "FASE 2 · TAAK 1 WIELWISSEL",
+        "sceneTitle": "Veilig werken aan het onderstel · Krikpunt & Assteun",
+        "livePill": "<strong>Arbo-borging</strong>",
+        "clipZeroSec": 13.33,
+    },
+    {
+        "scene": 4,
+        "startSec": 18.30,
+        "endSec": 24.50,
+        "phaseId": "F2",
+        "partBadge": "FASE 2 · DIRECTE VAKFEEDBACK",
+        "sceneTitle": "Veilig fouten maken · Rode voortgangsfase & kruislings herstel",
+        "livePill": "<strong>5-Bouts Sterpatroon</strong>",
+        "clipZeroSec": 18.08,
+    },
+    {
+        "scene": 5,
+        "startSec": 24.50,
+        "endSec": 30.35,
+        "phaseId": "F3",
+        "partBadge": "FASE 3 · TAAK 3 BAND PROPPEN",
+        "sceneTitle": "Technische doorsnede-animatie · 3× rustig herhaald",
+        "livePill": "<strong>3× Doorsnede</strong>",
+        "clipZeroSec": 24.18,
+    },
+    {
+        "scene": 6,
+        "startSec": 30.35,
+        "endSec": 36.95,
+        "phaseId": "F3",
+        "partBadge": "FASE 3 · BREEDTE VAN B1-K1",
+        "sceneTitle": "Bandencheck (1,40 mm) · Vloeistoffen (5W-30) · Laadsysteem (14,12 V)",
+        "livePill": "<strong>Band · Motor · Elektra</strong>",
+        "clipZeroSec": 30.13,
+    },
+    {
+        "scene": 7,
+        "startSec": 36.95,
+        "endSec": 42.65,
+        "phaseId": "F4",
+        "partBadge": "FASE 4 · TAAK 7 PRAKTIJKEXAMEN",
+        "sceneTitle": "Volledige voertuiginspectie & OBD-II foutcode-diagnose (P0171)",
+        "livePill": "<strong>OBD-II · P0171</strong>",
+        "clipZeroSec": 36.63,
+    },
+    {
+        "scene": 8,
+        "startSec": 42.65,
+        "endSec": 49.65,
+        "phaseId": "F4",
+        "partBadge": "FASE 4 · SCORE & CERTIFICAAT",
+        "sceneTitle": "Score-overzicht per fase & officieel PDF-certificaat (≥ 80%)",
+        "livePill": "<strong>Score: 94% · PDF</strong>",
+        "clipZeroSec": 42.43,
+    },
+    {
+        "scene": 9,
+        "startSec": 49.65,
+        "endSec": 55.80,
+        "phaseId": "F4",
+        "partBadge": "FASE 4 · CANVAS ELO & MOBIEL",
+        "sceneTitle": "Direct inzetbaar zonder inlog · Laptop, tablet, smartphone & Canvas",
+        "livePill": "<strong>?embed=true · Mobiel</strong>",
+        "clipZeroSec": 49.43,
+    },
+    {
+        "scene": 10,
+        "startSec": 55.80,
+        "endSec": 60.00,
+        "phaseId": "F4",
+        "partBadge": "SAMENVATTING · BTVMW",
+        "sceneTitle": "MBO College Westpoort · Veilig oefenen, klaar voor het échte werk",
+        "livePill": "<strong>100% Klaar voor de les</strong>",
+    },
+]
 
 DEFAULT_VO_CUES = [
     {
         "id": "s01_open",
-        "time": 0.18,
-        "rate": "-4%",
-        "pitch": "+0Hz",
-        "gain": 1.05,
-        "declination_semi": -1.1,
-        "text": "Welkom in de Oefenwerkplaats van MBO College Westpoort.",
-        "spoken": "Welkom in de oefenwerkplaats van MBO Colleezje Westpoort.",
+        "scene": 1,
+        "phaseId": "F1",
+        "stepTag": "INTRO · WESTPOORT",
+        "time": 0.22,
+        "rate": "+3%",
+        "pitch": "+2Hz",
+        "gain": 1.06,
+        "focus_pct": 0.42,
+        "focus_semi": 1.85,
+        "declination_semi": -1.0,
+        "text": "Welkom in de Oefenwerkplaats van MBO College Westpoort!",
+        "spoken": "Welkom in de oefenwerkplaats van MBO Colleezje Westpoort!",
+        "displayChunks": ["Welkom in de Oefenwerkplaats", "van MBO College Westpoort!"],
+        "chunkRatios": [0.48],
     },
     {
         "id": "s02_menu",
-        "time": 4.05,
+        "scene": 2,
+        "phaseId": "F1",
+        "stepTag": "7 PRAKTIJKTAKEN",
+        "time": 4.22,
         "rate": "+2%",
         "pitch": "+1Hz",
-        "gain": 1.01,
+        "gain": 1.02,
         "focus_pct": 0.12,
         "focus_semi": 1.5,
         "declination_semi": -1.0,
         "text": "Zeven echte werkplaatstaken — van je eerste wielwissel tot het praktijkexamen.",
         "spoken": "Zeven echte werkplaatstaken: van je eerste wielwissel, tot het praktijkexamen.",
+        "displayChunks": ["Zeven echte werkplaatstaken —", "van je eerste wielwissel tot het praktijkexamen."],
+        "chunkRatios": [0.39],
     },
     {
         "id": "s03_case",
-        "time": 9.65,
+        "scene": 2,
+        "phaseId": "F1",
+        "stepTag": "PRAKTIJKCASE",
+        "time": 9.75,
         "rate": "+3%",
         "pitch": "+2Hz",
         "gain": 1.06,
@@ -69,22 +190,32 @@ DEFAULT_VO_CUES = [
         "declination_semi": -1.1,
         "text": "Geen droge theorie — meteen een echte praktijkklus.",
         "spoken": "Geen droge theorie: meteen een echte praktijkklus.",
+        "displayChunks": ["Geen droge theorie —", "meteen een echte praktijkklus."],
+        "chunkRatios": [0.43],
     },
     {
         "id": "s04_lift",
-        "time": 13.80,
+        "scene": 3,
+        "phaseId": "F2",
+        "stepTag": "TAAK 1 · KRIK & STEUN",
+        "time": 13.92,
         "rate": "+1%",
         "pitch": "+1Hz",
-        "gain": 1.02,
+        "gain": 1.03,
         "text": "Je kiest zélf je gereedschap en voert elke stap veilig uit.",
         "spoken": "Je kiest zelf je gereedschap, en voert elke stap veilig uit.",
         "focus_pct": 0.21,
         "focus_semi": 1.8,
         "declination_semi": -1.0,
+        "displayChunks": ["Je kiest zélf je gereedschap", "en voert elke stap veilig uit."],
+        "chunkRatios": [0.46],
     },
     {
         "id": "s05_err",
-        "time": 18.45,
+        "scene": 4,
+        "phaseId": "F2",
+        "stepTag": "DIRECTE FEEDBACK",
+        "time": 18.50,
         "rate": "+2%",
         "pitch": "+2Hz",
         "gain": 1.06,
@@ -97,10 +228,15 @@ DEFAULT_VO_CUES = [
         "answer_focus_pct": 0.84,
         "answer_focus_semi": 1.7,
         "declination_semi": -1.1,
+        "displayChunks": ["En maak je onderweg een foutje?", "Geen probleem — je ziet meteen waarom,", "en lost het zélf op."],
+        "answerSplitRatio": 0.58,
     },
     {
         "id": "s06_ex3",
-        "time": 24.65,
+        "scene": 5,
+        "phaseId": "F3",
+        "stepTag": "TAAK 3 · 3× DOORSNEDE",
+        "time": 24.78,
         "rate": "-1%",
         "pitch": "+0Hz",
         "gain": 1.03,
@@ -110,10 +246,15 @@ DEFAULT_VO_CUES = [
         "focus_pct": 0.61,
         "focus_semi": 1.8,
         "declination_semi": -1.2,
+        "displayChunks": ["Lastige klussen, zoals een band proppen,", "zie je rustig dríé keer achter elkaar in doorsnede."],
+        "chunkRatios": [0.43],
     },
     {
         "id": "s07_broad",
-        "time": 30.48,
+        "scene": 6,
+        "phaseId": "F3",
+        "stepTag": "BAND · MOTOR · ELEKTRA",
+        "time": 30.52,
         "rate": "+2%",
         "pitch": "+2Hz",
         "gain": 1.05,
@@ -121,23 +262,32 @@ DEFAULT_VO_CUES = [
         "declination_semi": -1.4,
         "text": "Bandenprofiel meten, olie bijvullen of doormeten met de multimeter — het zit er allemaal in.",
         "spoken": "Bandenprofiel meten, olie bijvullen, of doormeten met de multimeter: het zit er allemaal in.",
+        "displayChunks": ["Bandenprofiel meten,", "olie bijvullen", "of doormeten met de multimeter —", "het zit er allemaal in."],
     },
     {
         "id": "s08_exam",
-        "time": 37.05,
+        "scene": 7,
+        "phaseId": "F4",
+        "stepTag": "TAAK 7 · OBD-II",
+        "time": 37.20,
         "rate": "+2%",
         "pitch": "+1Hz",
-        "gain": 1.02,
+        "gain": 1.03,
         "breath": True,
         "focus_pct": 0.78,
         "focus_semi": 1.5,
         "declination_semi": -1.0,
         "text": "In het praktijkexamen loop je de hele auto na en lees je zelf de OBD-foutcode uit.",
         "spoken": "In het praktijkexamen loop je de hele auto na, en lees je zelf de OBD-foutcode uit.",
+        "displayChunks": ["In het praktijkexamen loop je de hele auto na", "en lees je zelf de OBD-foutcode uit."],
+        "chunkRatios": [0.48],
     },
     {
         "id": "s09_cert",
-        "time": 42.80,
+        "scene": 8,
+        "phaseId": "F4",
+        "stepTag": "SCORE & CERTIFICAAT",
+        "time": 42.85,
         "rate": "+1%",
         "pitch": "+2Hz",
         "gain": 1.06,
@@ -150,10 +300,15 @@ DEFAULT_VO_CUES = [
         "answer_focus_pct": 0.62,
         "answer_focus_semi": 1.6,
         "declination_semi": -1.15,
+        "displayChunks": ["En ben je geslaagd?", "Mooi — je ziet direct je score,", "én je PDF-certificaat rolt er zo uit."],
+        "answerSplitRatio": 0.44,
     },
     {
         "id": "s10_canvas",
-        "time": 49.85,
+        "scene": 9,
+        "phaseId": "F4",
+        "stepTag": "CANVAS & MOBIEL",
+        "time": 49.90,
         "rate": "+4%",
         "pitch": "+2Hz",
         "gain": 1.04,
@@ -162,11 +317,16 @@ DEFAULT_VO_CUES = [
         "declination_semi": -1.2,
         "text": "Geen installatie en geen inlog — het werkt op elk scherm, ook rechtstreeks in Canvas.",
         "spoken": "Geen installatie en geen inlog: het werkt op elk scherm, ook rechtstreeks in Canvas.",
+        "displayChunks": ["Geen installatie en geen inlog —", "het werkt op elk scherm, ook rechtstreeks in Canvas."],
+        "chunkRatios": [0.38],
     },
     {
         "id": "s11_outro",
-        "time": 55.90,
-        "rate": "-3%",
+        "scene": 10,
+        "phaseId": "F4",
+        "stepTag": "KLAAR VOOR DE PRAKTIJK",
+        "time": 55.98,
+        "rate": "-2%",
         "pitch": "-1Hz",
         "gain": 1.09,
         "breath": True,
@@ -176,8 +336,11 @@ DEFAULT_VO_CUES = [
         "focus_semi": 1.8,
         "declination_semi": -1.5,
         "ritardando": True,
+        "displayChunks": ["De Oefenwerkplaats —", "veilig oefenen, klaar voor het échte werk."],
+        "chunkRatios": [0.34],
     },
 ]
+
 
 
 def midi_to_hz(m: float) -> float:
@@ -825,17 +988,50 @@ def synth_fanfare(vel: float = 0.15) -> tuple[np.ndarray, np.ndarray]:
     return out_l, out_r
 
 
-def synth_whoosh(rng: np.random.Generator, vel: float = 0.06) -> tuple[np.ndarray, np.ndarray]:
-    dur = 0.34
+def synth_whoosh(rng: np.random.Generator, vel: float = 0.064, dur: float = 0.34) -> tuple[np.ndarray, np.ndarray]:
     n = int(dur * SR)
     t = np.arange(n, dtype=np.float64) / SR
     noise = rng.standard_normal(n)
-    filtered = fft_filter(noise, low_cut=280.0, high_cut=1700.0)
-    env = np.sin(math.pi * t / dur) ** 2
-    sig = filtered / max(float(np.max(np.abs(filtered))), 1e-6) * env * vel
-    pan_l = np.linspace(1.0, 0.72, n)
-    pan_r = np.linspace(0.72, 1.0, n)
+    filtered = fft_filter(noise, low_cut=210.0, high_cut=2400.0, body_hz=580.0, body_db=3.5)
+    sweep_freq = 160.0 + 340.0 * np.sin(math.pi * t / dur)
+    doppler = np.sin(2.0 * math.pi * np.cumsum(sweep_freq) / SR) * 0.24
+    env = np.sin(math.pi * t / dur) ** 1.85
+    base = filtered / max(float(np.max(np.abs(filtered))), 1e-6) + doppler
+    sig = base / max(float(np.max(np.abs(base))), 1e-6) * env * vel
+    pan_l = np.linspace(1.08, 0.52, n)
+    pan_r = np.linspace(0.52, 1.08, n)
     return sig * pan_l, sig * pan_r
+
+
+def synth_intro_slam(rng: np.random.Generator, vel: float = 0.145) -> tuple[np.ndarray, np.ndarray]:
+    dur = 0.58
+    n = int(dur * SR)
+    t = np.arange(n, dtype=np.float64) / SR
+    sub_f = 42.0 + 78.0 * np.exp(-t * 22.0)
+    sub = np.sin(2.0 * math.pi * np.cumsum(sub_f) / SR) * np.minimum(1.0, t / 0.005) * np.exp(-t * 7.5)
+    air = fft_filter(rng.standard_normal(n), low_cut=320.0, high_cut=3200.0)
+    air = air / max(float(np.max(np.abs(air))), 1e-6) * np.minimum(1.0, t / 0.02) * np.exp(-t * 9.0) * 0.36
+    sig = (sub + air) * vel
+    pl1, pr1 = synth_pluck(midi_to_hz(72), 0.42, vel=vel * 0.32, pan=-0.22)
+    pl2, pr2 = synth_pluck(midi_to_hz(79), 0.48, vel=vel * 0.34, pan=0.24)
+    out_l = sig * 1.02
+    out_r = sig * 0.98
+    add_stereo(out_l, out_r, pl1, pr1, 0.02)
+    add_stereo(out_l, out_r, pl2, pr2, 0.08)
+    return out_l, out_r
+
+
+def synth_phase_stinger(rng: np.random.Generator, vel: float = 0.088, emerald: bool = False) -> tuple[np.ndarray, np.ndarray]:
+    dur = 0.52
+    out_l, out_r = synth_whoosh(rng, vel=vel, dur=dur)
+    kl, kr = synth_kick(vel=vel * 0.85)
+    add_stereo(out_l, out_r, kl, kr, 0.16)
+    n1, n2 = (76, 83) if emerald else (74, 79)
+    p1l, p1r = synth_pluck(midi_to_hz(n1), 0.30, vel=vel * 0.28, pan=-0.20)
+    p2l, p2r = synth_pluck(midi_to_hz(n2), 0.34, vel=vel * 0.30, pan=0.22)
+    add_stereo(out_l, out_r, p1l, p1r, 0.15)
+    add_stereo(out_l, out_r, p2l, p2r, 0.22)
+    return out_l, out_r
 
 
 # -------------------- Expressive Voice-Over Synthesis & Ducking --------------------
@@ -889,12 +1085,6 @@ def apply_multiband_vocal_pocket_ducking(
     smooth_speech: np.ndarray,
     sr: int = SR,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """
-    Zero-phase 3-band complementary FFT crossover ducking:
-      - Low Groove (< 260 Hz, warm bass & kick pulse): gentle -3.7 dB duck (factor 0.65) -> groove stays alive!
-      - Vocal Presence Pocket (260 Hz – 3600 Hz, competing mids): deep -14.4 dB duck (factor 0.19) -> crystal-clear speech!
-      - Top Shimmer (> 3600 Hz, soft shaker air): moderate -7.5 dB duck (factor 0.42).
-    """
     n = len(music_l)
     if n == 0:
         return music_l, music_r
@@ -922,19 +1112,12 @@ def apply_multiband_vocal_pocket_ducking(
 
 
 def _build_speech_pocket_envelope(vo_dry: np.ndarray, sr: int = SR) -> np.ndarray:
-    """
-    Tracks active voiced speech energy rather than flat block masks so the warm Rhodes harmony
-    naturally blooms upward during inter-sentence breath transitions (> 0.35s) and rhetorical pauses,
-    while holding steady across brief (< 0.19s) intra-sentence consonant closures.
-    """
     n = len(vo_dry)
     rms_win = max(1, int(0.030 * sr))
     env = np.sqrt(np.convolve(vo_dry ** 2, np.ones(rms_win) / rms_win, mode="same") + 1e-12)
     active = (env > 0.016).astype(np.float64)
-    # Bridge short consonant closures up to ~190 ms using max-hold convolution
     bridge_win = max(1, int(0.19 * sr))
     bridged = (np.convolve(active, np.ones(bridge_win), mode="same") > 0.5).astype(np.float64)
-    # Slight 85 ms look-ahead shift so pocket opens right before consonant onset
     lead = int(0.055 * sr)
     if lead > 0 and lead < n:
         bridged = np.concatenate([bridged[lead:], np.zeros(lead, dtype=np.float64)])
@@ -944,12 +1127,75 @@ def _build_speech_pocket_envelope(vo_dry: np.ndarray, sr: int = SR) -> np.ndarra
     return np.clip(np.convolve(bridged, kernel, mode="same"), 0.0, 1.0)
 
 
-def render_vo_track(vo_cues: list[dict], duration: float, voice: str, default_rate: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def compute_wave_bars_60fps(
+    vo_dry: np.ndarray,
+    total_frames: int,
+    cues_meta: list[dict],
+    sr: int = SR,
+) -> list[list[float]]:
+    bands = [
+        (110.0, 380.0),
+        (380.0, 1100.0),
+        (1100.0, 2800.0),
+        (2800.0, 6000.0),
+    ]
+    n = len(vo_dry)
+    half_win = int(round(0.016 * sr))
+    raw_bars = np.zeros((total_frames, 4), dtype=np.float64)
+
+    for b_idx, (lo, hi) in enumerate(bands):
+        sub = fft_filter(vo_dry, low_cut=lo, high_cut=hi, sr=sr)
+        sq = sub ** 2
+        csum = np.concatenate([[0.0], np.cumsum(sq)])
+        for f in range(total_frames):
+            center = int(round(((f + 0.5) / FPS) * sr))
+            i0 = max(0, center - half_win)
+            i1 = min(n, center + half_win)
+            if i1 > i0:
+                raw_bars[f, b_idx] = math.sqrt(max(0.0, (csum[i1] - csum[i0]) / (i1 - i0)))
+
+    voiced_mask = np.zeros(total_frames, dtype=bool)
+    for cm in cues_meta:
+        f0 = max(0, int(math.floor(cm["startSec"] * FPS)))
+        f1 = min(total_frames, int(math.ceil(cm["endSec"] * FPS)))
+        voiced_mask[f0:f1] = True
+        pw = cm.get("pauseWinSec")
+        if pw and len(pw) == 2:
+            pf0 = max(0, int(math.floor(pw[0] * FPS)) + 1)
+            pf1 = min(total_frames, int(math.ceil(pw[1] * FPS)) - 1)
+            if pf1 > pf0:
+                voiced_mask[pf0:pf1] = False
+
+    out_bars = np.zeros((total_frames, 4), dtype=np.float64)
+    for b_idx in range(4):
+        col = raw_bars[:, b_idx]
+        active_vals = col[voiced_mask]
+        ref = float(np.percentile(active_vals, 98.5)) if len(active_vals) > 10 else float(np.max(col))
+        ref = max(ref, 1e-5)
+        norm = np.clip((col / ref - 0.045) / 0.955, 0.0, 1.0) ** 0.72
+        norm = np.where(voiced_mask, norm, 0.0)
+        ema = 0.0
+        for f in range(total_frames):
+            target = float(norm[f])
+            alpha = 0.58 if target > ema else 0.28
+            ema = ema + alpha * (target - ema)
+            out_bars[f, b_idx] = round(float(np.clip(ema, 0.0, 1.0)), 3)
+
+    return out_bars.tolist()
+
+
+def render_vo_track(
+    vo_cues: list[dict],
+    duration: float,
+    voice: str,
+    default_rate: str,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, list[dict]]:
     n_samples = int(round(duration * SR))
     vo_dry = np.zeros(n_samples, dtype=np.float64)
-    breath_rng = np.random.default_rng(20261270)
+    breath_rng = np.random.default_rng(20261280)
+    cues_meta: list[dict] = []
 
-    with tempfile.TemporaryDirectory(prefix="btvmw_vo70_") as td:
+    with tempfile.TemporaryDirectory(prefix="btvmw_vo80_") as td:
         td_path = Path(td)
 
         async def synth_all():
@@ -968,6 +1214,9 @@ def render_vo_track(vo_cues: list[dict], duration: float, voice: str, default_ra
         cursor_end = 0.0
         for idx, cue in enumerate(vo_cues):
             prev_end = cursor_end
+            rel_splits: list[float] = []
+            rel_pause: tuple[float, float] | None = None
+
             if cue.get("question_part") and cue.get("answer_part"):
                 q_raw = _decode_and_trim_mp3(td_path / f"vo_{idx:02d}_q.mp3")
                 q_raw = apply_question_lift(
@@ -988,13 +1237,24 @@ def render_vo_track(vo_cues: list[dict], duration: float, voice: str, default_ra
                         tail_sec=0.42,
                         drop_semitones=float(cue["declination_semi"]),
                     )
-                pause_samples = int(round(SR * float(cue.get("question_pause_ms", 260)) / 1000.0))
+                pause_sec = float(cue.get("question_pause_ms", 260)) / 1000.0
+                pause_samples = int(round(SR * pause_sec))
+                q_dur = len(q_raw) / SR
+                a_dur = len(a_raw) / SR
+                rel_pause = (q_dur, q_dur + pause_sec)
+                rel_splits.append(q_dur + pause_sec)
+                if len(cue.get("displayChunks", [])) == 3:
+                    ans_split = float(cue.get("answerSplitRatio", 0.50))
+                    rel_splits.append(q_dur + pause_sec + ans_split * a_dur)
                 raw = np.concatenate([q_raw, np.zeros(pause_samples, dtype=np.float64), a_raw])
             else:
                 raw = _decode_and_trim_mp3(td_path / f"vo_{idx:02d}.mp3")
+                valley_ms: list[int] = []
                 if cue.get("stairstep_list"):
                     raw, valley_ms = apply_list_stairstep_arc(raw)
                     print(f"[audio/list] {cue.get('id', idx)} stair-step valleys at {valley_ms} ms")
+                    if len(valley_ms) == 3:
+                        rel_splits = [v / 1000.0 for v in valley_ms]
                 if cue.get("focus_pct") is not None:
                     raw = apply_focus_accent(
                         raw,
@@ -1031,13 +1291,12 @@ def render_vo_track(vo_cues: list[dict], duration: float, voice: str, default_ra
                 target_rms = 0.172 * ((rms / 0.172) ** 0.34)
                 raw = raw * (target_rms / rms) * cue_gain
 
-            start_s = max(float(cue["time"]), cursor_end + 0.25)
+            start_s = max(float(cue["time"]), cursor_end + 0.24)
             seg_dur = len(raw) / SR
             if start_s + seg_dur > duration - 0.12:
                 start_s = max(cursor_end + 0.12, duration - 0.12 - seg_dur)
             cursor_end = start_s + seg_dur
 
-            # Place organic -28 dB studio intake breath right before chapter-transition cues
             if cue.get("breath") and (start_s - prev_end) >= 0.24:
                 breath_dur = float(breath_rng.uniform(0.132, 0.152))
                 breath_gap = 0.042
@@ -1053,11 +1312,38 @@ def render_vo_track(vo_cues: list[dict], duration: float, voice: str, default_ra
             n = min(len(raw), n_samples - s0)
             if n > 0 and s0 >= 0:
                 vo_dry[s0 : s0 + n] += raw[:n]
+
+            d_chunks = cue.get("displayChunks") or [cue["text"]]
+            if not rel_splits and len(d_chunks) > 1:
+                ratios = cue.get("chunkRatios") or [k / len(d_chunks) for k in range(1, len(d_chunks))]
+                rel_splits = [float(r) * seg_dur for r in ratios]
+
+            bounds = [0.0] + [max(0.04, min(seg_dur - 0.04, s)) for s in rel_splits] + [seg_dur]
+            chunks_out = []
+            for c_idx, c_txt in enumerate(d_chunks):
+                chunks_out.append({
+                    "index": c_idx,
+                    "text": c_txt,
+                    "startSec": round(start_s + bounds[c_idx], 3),
+                    "endSec": round(start_s + bounds[min(c_idx + 1, len(bounds) - 1)], 3),
+                })
+
+            cues_meta.append({
+                "id": cue["id"],
+                "scene": cue.get("scene", 1),
+                "phaseId": cue.get("phaseId", "F1"),
+                "stepTag": cue.get("stepTag", "BTVMW"),
+                "text": cue["text"],
+                "startSec": round(start_s, 3),
+                "endSec": round(cursor_end, 3),
+                "pauseWinSec": [round(start_s + rel_pause[0], 3), round(start_s + rel_pause[1], 3)] if rel_pause else None,
+                "chunks": chunks_out,
+            })
             print(f"[audio/vo] {cue.get('id', idx):11s} {start_s:5.2f}s -> {cursor_end:5.2f}s ({seg_dur:4.2f}s)")
 
     smooth_speech = _build_speech_pocket_envelope(vo_dry)
     vo_l, vo_r = add_studio_booth_ambience(vo_dry)
-    return vo_l, vo_r, smooth_speech
+    return vo_l, vo_r, vo_dry, smooth_speech, cues_meta
 
 
 # -------------------- Main Master Generator --------------------
@@ -1066,6 +1352,7 @@ def generate_audio(
     out_path: str,
     duration: float = 60.0,
     manifest_path: str | None = None,
+    timeline_out: str | None = None,
     voice: str = DEFAULT_VOICE,
     rate: str = DEFAULT_RATE,
     no_vo: bool = False,
@@ -1102,8 +1389,7 @@ def generate_audio(
     for b in range(26):
         bar_t = b * bar
         root_midi, chord_notes = chords[3] if b == 25 else chords[b % 4]
-        is_atm_intro = b < 2
-        is_soft_intro = 2 <= b < 6
+        is_soft_intro = b < 4
         is_trio_energy = 14 <= b <= 17
         bar_dur = min(bar, max(0.4, finale_start - bar_t))
 
@@ -1111,42 +1397,41 @@ def generate_audio(
         pad_l, pad_r = synth_warm_pad(pad_freqs, bar_dur * 1.03, vel=0.056)
         add_stereo(music_l, music_r, pad_l, pad_r, bar_t)
 
-        chord_vel = 0.080 if is_atm_intro else (0.098 if is_trio_energy else 0.088)
+        chord_vel = 0.084 if is_soft_intro else (0.098 if is_trio_energy else 0.088)
         for idx, m in enumerate(chord_notes):
             pan = -0.35 + 0.175 * idx
             sl, sr_ = synth_rhodes_note(midi_to_hz(m), bar_dur * 0.96, vel=chord_vel, pan=pan)
             add_stereo(music_l, music_r, sl, sr_, bar_t + idx * 0.016)
 
-        if not is_atm_intro and bar_t + 2.6 * beat < finale_start:
+        if bar_t + 2.6 * beat < finale_start:
             for idx, m in enumerate(chord_notes[1:]):
                 sl, sr_ = synth_rhodes_note(midi_to_hz(m), beat * 1.35, vel=0.048, pan=0.25 - 0.15 * idx)
                 add_stereo(music_l, music_r, sl, sr_, bar_t + 2.5 * beat + idx * 0.01)
 
-        bass_vel = 0.16 if is_atm_intro else (0.19 if is_soft_intro else 0.225)
+        bass_vel = 0.185 if is_soft_intro else 0.225
         bl, br = synth_bass_note(midi_to_hz(root_midi - 12), min(beat * 1.9, bar_dur), vel=bass_vel)
         add_stereo(music_l, music_r, bl, br, bar_t)
-        if not is_atm_intro and bar_t + 2.6 * beat < finale_start:
+        if bar_t + 2.6 * beat < finale_start:
             bl2, br2 = synth_bass_note(midi_to_hz(root_midi - 12), beat * 1.25, vel=bass_vel * 0.8)
             add_stereo(music_l, music_r, bl2, br2, bar_t + 2.5 * beat)
 
-        if not is_atm_intro:
-            perc_scale = 0.68 if is_soft_intro else (1.12 if is_trio_energy else 0.96)
-            for kb in (0.0, 2.0):
-                if bar_t + kb * beat < finale_start - 0.12:
-                    kl, kr = synth_kick(vel=0.21 * perc_scale)
-                    add_stereo(music_l, music_r, kl, kr, bar_t + kb * beat)
-            if not is_soft_intro:
-                for rb in (1.0, 3.0):
-                    if bar_t + rb * beat < finale_start - 0.12:
-                        rl, rr = synth_rim(rng, vel=0.058 * perc_scale)
-                        add_stereo(music_l, music_r, rl, rr, bar_t + rb * beat)
-            for eighth in range(8):
-                if bar_t + eighth * 0.5 * beat < finale_start - 0.10:
-                    vel = (0.032 if eighth % 2 == 0 else 0.019) * perc_scale
-                    sh_l, sh_r = synth_shaker(rng, vel=vel, pan=0.22 if eighth % 2 == 0 else -0.18)
-                    add_stereo(music_l, music_r, sh_l, sh_r, bar_t + eighth * 0.5 * beat)
+        perc_scale = 0.72 if is_soft_intro else (1.12 if is_trio_energy else 0.96)
+        for kb in (0.0, 2.0):
+            if bar_t + kb * beat < finale_start - 0.12:
+                kl, kr = synth_kick(vel=0.21 * perc_scale)
+                add_stereo(music_l, music_r, kl, kr, bar_t + kb * beat)
+        if not is_soft_intro:
+            for rb in (1.0, 3.0):
+                if bar_t + rb * beat < finale_start - 0.12:
+                    rl, rr = synth_rim(rng, vel=0.058 * perc_scale)
+                    add_stereo(music_l, music_r, rl, rr, bar_t + rb * beat)
+        for eighth in range(8):
+            if bar_t + eighth * 0.5 * beat < finale_start - 0.10:
+                vel = (0.032 if eighth % 2 == 0 else 0.019) * perc_scale
+                sh_l, sh_r = synth_shaker(rng, vel=vel, pan=0.22 if eighth % 2 == 0 else -0.18)
+                add_stereo(music_l, music_r, sh_l, sh_r, bar_t + eighth * 0.5 * beat)
 
-        if 3 <= b <= 24:
+        if 2 <= b <= 24:
             mel_vel = 0.074 if is_trio_energy else 0.058
             for step_b, note_m in melody_patterns[b % 4]:
                 t_note = bar_t + step_b * beat
@@ -1179,11 +1464,28 @@ def generate_audio(
 
     vo_l = np.zeros(n_samples, dtype=np.float64)
     vo_r = np.zeros(n_samples, dtype=np.float64)
+    vo_dry = np.zeros(n_samples, dtype=np.float64)
+    cues_meta: list[dict] = []
     if not no_vo:
-        vo_cues = (manifest.get("voCues") if manifest else None) or DEFAULT_VO_CUES
-        vo_l, vo_r, smooth_speech = render_vo_track(vo_cues, duration, voice, rate)
+        vo_cues = DEFAULT_VO_CUES
+        vo_l, vo_r, vo_dry, smooth_speech, cues_meta = render_vo_track(vo_cues, duration, voice, rate)
         music_l, music_r = apply_multiband_vocal_pocket_ducking(music_l, music_r, smooth_speech)
 
+    # 1. YouTube Cold-Open Intro Slam (t = 0.04s)
+    isl, isr = synth_intro_slam(rng, vel=0.145)
+    add_stereo(sfx_l, sfx_r, isl, isr, 0.04)
+
+    # 2. YouTube 14-deg Diagonal Speed-Slash Phase Stingers (major cuts: 4.00s, 13.65s, 24.50s, 36.95s, 55.80s)
+    for t_slash, is_emr in [(4.00, False), (13.65, False), (24.50, True), (36.95, True), (55.80, False)]:
+        psl, psr = synth_phase_stinger(rng, vel=0.088, emerald=is_emr)
+        add_stereo(sfx_l, sfx_r, psl, psr, max(0.0, t_slash - 0.18))
+
+    # 3. Internal Dolly / Whip-Pan Stereo Doppler Whooshes (18.30s, 30.35s, 42.65s, 49.65s)
+    for t_whip in (18.30, 30.35, 42.65, 49.65):
+        wl, wr = synth_whoosh(rng, vel=0.062)
+        add_stereo(sfx_l, sfx_r, wl, wr, max(0.0, t_whip - 0.15))
+
+    # 4. Live UI & Workshop Foley SFX from capture manifest
     if manifest and manifest.get("events"):
         for ev in manifest["events"]:
             t_ev = float(ev["time"])
@@ -1219,19 +1521,19 @@ def generate_audio(
                 sl, sr_ = synth_fanfare(vel=0.12)
                 add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
             elif kind == "whoosh":
-                sl, sr_ = synth_whoosh(rng, vel=0.052)
+                sl, sr_ = synth_whoosh(rng, vel=0.062)
                 add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
-        print(f"[audio/sfx] Placed {len(manifest['events'])} exact event-synced UI & foley SFX")
+        print(f"[audio/sfx] Placed {len(manifest['events'])} exact event-synced UI & foley SFX + 10 YouTube stingers")
 
     t_all = np.arange(n_samples, dtype=np.float64) / SR
-    music_env = np.minimum(1.0, t_all / 0.30) * np.minimum(1.0, np.maximum(0.0, (duration - t_all) / 0.95))
+    music_env = np.minimum(1.0, t_all / 0.22) * np.minimum(1.0, np.maximum(0.0, (duration - t_all) / 0.95))
     music_l *= music_env
     music_r *= music_env
 
     mix_l = music_l * 0.62 + sfx_l * 0.88 + vo_l * 1.18
     mix_r = music_r * 0.62 + sfx_r * 0.88 + vo_r * 1.18
 
-    master_tail = np.minimum(1.0, t_all / 0.15) * np.minimum(1.0, np.maximum(0.0, (duration - t_all) / 0.20))
+    master_tail = np.minimum(1.0, t_all / 0.12) * np.minimum(1.0, np.maximum(0.0, (duration - t_all) / 0.20))
     mix_l *= master_tail
     mix_r *= master_tail
 
@@ -1252,19 +1554,41 @@ def generate_audio(
         wf.setframerate(SR)
         wf.writeframes(interleaved.tobytes())
 
+    total_frames = int(round(duration * FPS))
+    wave_bars = compute_wave_bars_60fps(vo_dry, total_frames, cues_meta)
+    if timeline_out:
+        scenes_out = [dict(s) for s in SCENES_SPEC]
+        if manifest and manifest.get("clips"):
+            fc_by_sc = {int(c["scene"]): int(c.get("frameCount", 0)) for c in manifest["clips"]}
+            for s in scenes_out:
+                if s["scene"] in fc_by_sc:
+                    s["frameCount"] = fc_by_sc[s["scene"]]
+        tl_obj = {
+            "fps": FPS,
+            "totalFrames": total_frames,
+            "totalDurationSec": round(duration, 3),
+            "phases": PHASES_SPEC,
+            "scenes": scenes_out,
+            "cues": cues_meta,
+            "waveEnv": wave_bars,
+        }
+        Path(timeline_out).write_text(json.dumps(tl_obj, indent=2), encoding="utf-8")
+        print(f"[audio] Exported 60fps timeline -> {timeline_out} ({total_frames} frames, {len(cues_meta)} cues)")
+
     print(f"[audio] Mastered {out_path} ({duration:.2f}s, {SR}Hz stereo, voice={'off' if no_vo else voice})")
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Generate BTVMW 60s Studio Audio Master v5.0")
+    ap = argparse.ArgumentParser(description="Generate BTVMW 60s Studio Audio Master & Timeline v8.0")
     ap.add_argument("--out", required=True, help="Output WAV file path")
     ap.add_argument("--manifest", default=None, help="Path to capture manifest.json")
+    ap.add_argument("--timeline-out", default=None, help="Path to output audio_timeline.json")
     ap.add_argument("--duration", type=float, default=60.0, help="Duration in seconds")
     ap.add_argument("--voice", default=DEFAULT_VOICE, help="Multilingual/Dutch TTS voice")
     ap.add_argument("--rate", default=DEFAULT_RATE, help="Default speech rate")
     ap.add_argument("--no-vo", action="store_true", help="Disable voice-over")
     args = ap.parse_args()
-    generate_audio(args.out, args.duration, args.manifest, args.voice, args.rate, args.no_vo)
+    generate_audio(args.out, args.duration, args.manifest, args.timeline_out, args.voice, args.rate, args.no_vo)
 
 
 if __name__ == "__main__":

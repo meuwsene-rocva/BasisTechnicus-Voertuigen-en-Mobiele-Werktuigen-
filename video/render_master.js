@@ -1,0 +1,414 @@
+#!/usr/bin/env node
+'use strict';
+
+/**
+ * BTVMW Oefenwerkplaats — Impressievideo v8.0 Deterministic 60/1 fps Virtual-Clock Compositor
+ *
+ * Combines:
+ *   - Unified 4-Band Fullscreen Cinema Shell (100% identical to Band Proppen v4.0)
+ *   - Live 60fps Sculta 3D Cold-Open Intro (#sc-1) & Sculta 3D + KPIs + CTA Outro (#sc-10)
+ *   - Decoded 60fps 1824x810 live Playwright interactive web-app frames (#sc-2 .. #sc-9)
+ *   - YouTube 14-deg Diagonal Speed-Slash + Chapter Stingers, Dolly Zooms & Horizontal Whip-Pans
+ *   - Automated 360+ keyframe DOM Safe-Zone & Zero-URL Audit
+ */
+
+const fs = require('fs');
+const path = require('path');
+const { spawn, spawnSync } = require('child_process');
+const { chromium } = require('/tmp/pw/node_modules/playwright');
+const { buildImpressieStageHtml } = require('./impressie_shell');
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+const HERO_PATH = path.join(REPO_ROOT, 'src', 'assets', 'hero-home.webp');
+
+function parseArgs(argv) {
+  const opts = {
+    timeline: null,
+    stageFramesDir: null,
+    outDir: null,
+    shardsList: null,
+    workers: 4,
+    auditOnly: false,
+    previewDir: null,
+  };
+  for (let i = 2; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--timeline') opts.timeline = path.resolve(argv[++i]);
+    else if (a === '--stage-frames-dir') opts.stageFramesDir = path.resolve(argv[++i]);
+    else if (a === '--out-dir') opts.outDir = path.resolve(argv[++i]);
+    else if (a === '--shards-list') opts.shardsList = path.resolve(argv[++i]);
+    else if (a === '--workers') opts.workers = Math.max(1, parseInt(argv[++i], 10) || 4);
+    else if (a === '--audit-only') opts.auditOnly = true;
+    else if (a === '--preview-dir') opts.previewDir = path.resolve(argv[++i]);
+  }
+  if (!opts.timeline || !opts.stageFramesDir) {
+    throw new Error('Missing required --timeline <path> or --stage-frames-dir <dir>');
+  }
+  return opts;
+}
+
+function writeChunk(stream, buf) {
+  return new Promise((resolve, reject) => {
+    const ok = stream.write(buf, (err) => {
+      if (err) reject(err);
+    });
+    if (ok) resolve();
+    else stream.once('drain', resolve);
+  });
+}
+
+async function runDomSafeZoneAudit(page, timeline, previewDir) {
+  const rawPoints = [];
+  const totalDur = timeline.totalDurationSec;
+  const sceneForT = (tVal) => {
+    for (const sc of timeline.scenes) {
+      if (tVal >= sc.startSec && tVal < sc.endSec) return sc.scene;
+    }
+    return timeline.scenes[timeline.scenes.length - 1].scene;
+  };
+
+  for (let t = 0.0; t <= totalDur + 1e-6; t += 0.18) {
+    const tc = Math.min(totalDur, t);
+    rawPoints.push({ label: `grid_${tc.toFixed(3)}s`, t: tc, scene: sceneForT(tc) });
+  }
+  for (const sc of timeline.scenes) {
+    rawPoints.push({ label: `sc${sc.scene}_start`, t: sc.startSec, scene: sc.scene });
+    rawPoints.push({ label: `sc${sc.scene}_mid`, t: 0.5 * (sc.startSec + sc.endSec), scene: sc.scene });
+    rawPoints.push({ label: `sc${sc.scene}_end`, t: Math.max(sc.startSec, sc.endSec - 0.02), scene: sc.scene });
+  }
+  for (const c of timeline.cues) {
+    rawPoints.push({ label: `${c.id}_on`, t: c.startSec + 0.05, scene: c.scene });
+    rawPoints.push({ label: `${c.id}_end`, t: Math.max(c.startSec, c.endSec - 0.06), scene: c.scene });
+  }
+
+  rawPoints.sort((a, b) => a.t - b.t);
+  const samplePoints = [];
+  for (const pt of rawPoints) {
+    if (!samplePoints.length || Math.abs(pt.t - samplePoints[samplePoints.length - 1].t) >= 0.005) {
+      const fi = Math.min(timeline.totalFrames - 1, Math.max(0, Math.round(pt.t * timeline.fps)));
+      samplePoints.push({ ...pt, fi });
+    }
+  }
+
+  const failure = await page.evaluate(async (pts) => {
+    const selectors = [
+      '#top-bar',
+      '#main-stage',
+      '#studio-sub',
+      '#sub-text',
+      '#chap-bar',
+      '.scene-pane',
+      '.stage-full',
+      '.chap-seg',
+      '.sc1-tele-box',
+      '.sc10-kpi',
+      '.sc10-domains',
+      '.sc10-3d-pod',
+      '.sc10-cta',
+    ];
+
+    for (const sp of pts) {
+      await window.renderAtAsync(sp.t, sp.fi);
+      const errs = [];
+
+      const bodyText = document.body.innerText || '';
+      if (/github|https?:\/\/|\.github\.io|\.io\b/i.test(bodyText)) {
+        errs.push(`Forbidden URL/GitHub text detected: ${bodyText.match(/github|https?:\/\/|\.github\.io|\.io\b/i)[0]}`);
+      }
+
+      const r = (id) => {
+        const n = document.getElementById(id);
+        return n ? n.getBoundingClientRect() : null;
+      };
+      const topAcc = r('top-accent');
+      const topBar = r('top-bar');
+      const mainSt = r('main-stage');
+      const subBar = r('studio-sub');
+      const chapBar = r('chap-bar');
+      const globPr = r('global-prog');
+
+      if (topAcc.bottom > topBar.top + 0.6) errs.push(`top-accent overlaps top-bar`);
+      if (topBar.bottom > mainSt.top + 0.6) errs.push(`top-bar overlaps main-stage`);
+      if (mainSt.bottom > subBar.top + 0.6) errs.push(`main-stage overlaps studio-sub`);
+      if (subBar.bottom > chapBar.top + 0.6) errs.push(`studio-sub overlaps chap-bar`);
+      if (chapBar.bottom > globPr.top + 0.6) errs.push(`chap-bar overlaps global-prog`);
+      if (globPr.bottom > 1080.6) errs.push(`global-prog exceeds 1080px`);
+
+      const visPanes = [];
+      for (let s = 1; s <= 10; s++) {
+        const pane = document.getElementById('sc-' + s);
+        if (pane && window.getComputedStyle(pane).display !== 'none') {
+          visPanes.push({ s, pane });
+        }
+      }
+      const inTransition = visPanes.length > 1;
+
+      for (const vp of visPanes) {
+        if (vp.s >= 2 && vp.s <= 9) {
+          const img = document.getElementById('live-img-' + vp.s);
+          if (!img || img.naturalWidth !== 1824 || img.naturalHeight !== 810) {
+            errs.push(`sc-${vp.s} live image invalid dimensions: ${img ? img.naturalWidth + 'x' + img.naturalHeight : 'missing'}`);
+          }
+        }
+      }
+
+      for (const sel of selectors) {
+        for (const node of document.querySelectorAll(sel)) {
+          const st = window.getComputedStyle(node);
+          if (st.display === 'none' || st.visibility === 'hidden') continue;
+          const rect = node.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) continue;
+          if (inTransition && (sel === '#main-stage' || sel === '.scene-pane')) continue;
+          if (node.scrollHeight > node.clientHeight + 1) {
+            errs.push(`Vertical overflow on ${sel}#${node.id || ''}: ${node.scrollHeight} > ${node.clientHeight}`);
+          }
+          if (node.scrollWidth > node.clientWidth + 1) {
+            errs.push(`Horizontal overflow on ${sel}#${node.id || ''}: ${node.scrollWidth} > ${node.clientWidth}`);
+          }
+        }
+      }
+
+      if (errs.length > 0) {
+        return { point: sp, errs };
+      }
+    }
+    return null;
+  }, samplePoints);
+
+  if (failure) {
+    throw new Error(
+      `[audit] FAILED at t=${failure.point.t.toFixed(3)}s (${failure.point.label}):\n  - ${failure.errs.join('\n  - ')}`
+    );
+  }
+  console.log(`[audit] PASS: ${samplePoints.length} keyframes verified across all 10 scenes (0 overflows, 0 overlaps, 0 URLs)`);
+
+  if (previewDir) {
+    fs.mkdirSync(previewDir, { recursive: true });
+    const snaps = [
+      { name: '01_sculta3d_intro.png', t: 1.45 },
+      { name: '02_slash_fase1.png', t: 4.00 },
+      { name: '03_ex1_mistake.png', t: 21.10 },
+      { name: '04_slash_fase3.png', t: 24.50 },
+      { name: '05_ex7_cert.png', t: 47.60 },
+      { name: '06_sculta3d_outro.png', t: 57.50 },
+    ];
+    for (const sn of snaps) {
+      const fi = Math.min(timeline.totalFrames - 1, Math.round(sn.t * timeline.fps));
+      await page.evaluate(({ t, f }) => window.renderAtAsync(t, f), { t: sn.t, f: fi });
+      await page.screenshot({ path: path.join(previewDir, sn.name) });
+    }
+    console.log(`[audit] Saved ${snaps.length} QA preview PNGs -> ${previewDir}`);
+  }
+}
+
+async function renderShard(workerIdx, page, context, startFrame, endFrame, fps, shardPath) {
+  const cdp = await context.newCDPSession(page);
+  const ff = spawn(
+    'ffmpeg',
+    [
+      '-y',
+      '-hide_banner',
+      '-loglevel', 'error',
+      '-f', 'image2pipe',
+      '-vcodec', 'mjpeg',
+      '-framerate', String(fps),
+      '-i', 'pipe:0',
+      '-c:v', 'copy',
+      shardPath,
+    ],
+    { stdio: ['pipe', 'ignore', 'pipe'] }
+  );
+
+  let stderrText = '';
+  ff.stderr.on('data', (d) => { stderrText += d.toString(); });
+  const ffDone = new Promise((resolve, reject) => {
+    ff.on('error', reject);
+    ff.on('close', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`FFmpeg shard ${workerIdx} exited with code ${code}: ${stderrText}`));
+    });
+  });
+
+  const count = endFrame - startFrame;
+  const t0 = Date.now();
+  for (let f = startFrame; f < endFrame; f++) {
+    const tSec = f / fps;
+    await cdp.send('Runtime.evaluate', {
+      expression: `window.renderAtAsync(${tSec},${f})`,
+      returnByValue: false,
+      awaitPromise: true,
+    });
+    const { data } = await cdp.send('Page.captureScreenshot', {
+      format: 'jpeg',
+      quality: 95,
+      optimizeForSpeed: true,
+    });
+    await writeChunk(ff.stdin, Buffer.from(data, 'base64'));
+
+    const done = f - startFrame + 1;
+    if (done % 300 === 0 || done === count) {
+      const elapsed = Math.max(0.001, (Date.now() - t0) / 1000);
+      console.log(
+        `[render/w${workerIdx}] ${done}/${count} frames (global ${f + 1}, ${(done / elapsed).toFixed(1)} fps)`
+      );
+    }
+  }
+
+  ff.stdin.end();
+  await ffDone;
+  await cdp.detach().catch(() => {});
+}
+
+async function main() {
+  const opts = parseArgs(process.argv);
+  const timeline = JSON.parse(fs.readFileSync(opts.timeline, 'utf-8'));
+
+  if (!fs.existsSync(HERO_PATH)) {
+    throw new Error(`Required hero asset missing: ${HERO_PATH}`);
+  }
+  const heroDataUri = `data:image/webp;base64,${fs.readFileSync(HERO_PATH).toString('base64')}`;
+  const html = buildImpressieStageHtml(timeline, heroDataUri);
+
+  const scultaCache = new Map();
+  const runtimePath = path.join(__dirname, 'band_proppen', 'sculta', 'three_sculta_runtime.min.js');
+  scultaCache.set('three_sculta_runtime.min.js', fs.readFileSync(runtimePath));
+  for (const fn of ['wheel_btvmw.glb', 'tool_momentsleutel.glb', 'tool_multimeter_obd.glb']) {
+    const fp = path.join(__dirname, 'sculta', fn);
+    if (!fs.existsSync(fp)) throw new Error(`Missing required Sculta 3D asset: ${fp}`);
+    scultaCache.set(fn, fs.readFileSync(fp));
+  }
+
+  const numWorkers = opts.auditOnly ? 1 : opts.workers;
+  const br = await chromium.launch({
+    headless: true,
+    args: [
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+      '--disable-gpu',
+      '--disable-extensions',
+      '--disable-background-networking',
+      '--disable-sync',
+      '--mute-audio',
+      '--hide-scrollbars',
+      '--font-render-hinting=none',
+    ],
+  });
+  const ctx = await br.newContext({
+    viewport: { width: 1920, height: 1080 },
+    deviceScaleFactor: 1,
+  });
+
+  await ctx.route('https://local.sculta/**', async (route) => {
+    const urlObj = new URL(route.request().url());
+    const base = path.basename(urlObj.pathname);
+    const body = scultaCache.get(base);
+    if (!body) { await route.abort(); return; }
+    const ctype = base.endsWith('.js') ? 'application/javascript' : 'model/gltf-binary';
+    await route.fulfill({
+      status: 200,
+      contentType: ctype,
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body,
+    });
+  });
+
+  await ctx.route('https://local.stage/**', async (route) => {
+    const urlObj = new URL(route.request().url());
+    const rel = urlObj.pathname.replace(/^\/+/, '');
+    const fp = path.join(opts.stageFramesDir, rel);
+    if (!fs.existsSync(fp)) {
+      await route.abort();
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'image/jpeg',
+      headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=3600' },
+      body: fs.readFileSync(fp),
+    });
+  });
+
+  const pgs = await Promise.all(
+    Array.from({ length: numWorkers }, async (_, w) => {
+      const p = await ctx.newPage();
+      await p.setContent(html, { waitUntil: 'networkidle', timeout: 45000 });
+      const fontCheck = await p.evaluate(() => window.initStage());
+      const allFontsOk = Object.values(fontCheck).every((v) => v === true);
+      if (!allFontsOk) {
+        throw new Error(`Google Fonts explicit weight check failed on tab ${w}: ${JSON.stringify(fontCheck)}`);
+      }
+      if (w === 0) {
+        console.log(`[render/fonts] Verified loaded font weights & Sculta 3D stage:`, JSON.stringify(fontCheck));
+      }
+      return p;
+    })
+  );
+
+  try {
+    await runDomSafeZoneAudit(pgs[0], timeline, opts.previewDir);
+    if (opts.auditOnly) return;
+
+    if (!opts.outDir || !opts.shardsList) {
+      throw new Error('Full render requires --out-dir <dir> and --shards-list <file>');
+    }
+    fs.mkdirSync(opts.outDir, { recursive: true });
+
+    const totalFrames = timeline.totalFrames;
+    const fps = timeline.fps;
+    const numShards = Math.max(numWorkers, Math.min(8, Math.ceil(totalFrames / 450)));
+    const baseChunk = Math.floor(totalFrames / numShards);
+    const ranges = [];
+    let cursor = 0;
+    for (let s = 0; s < numShards; s++) {
+      const next = s === numShards - 1 ? totalFrames : cursor + baseChunk;
+      const shardPath = path.join(opts.outDir, `shard_${String(s).padStart(2, '0')}.mkv`);
+      ranges.push({ shardIdx: s, startFrame: cursor, endFrame: next, shardPath });
+      cursor = next;
+    }
+
+    const isShardIntact = (shardPath, expectedFrames) => {
+      if (!fs.existsSync(shardPath) || fs.statSync(shardPath).size < 4096) return false;
+      const pr = spawnSync('ffprobe', [
+        '-v', 'error', '-select_streams', 'v:0',
+        '-count_packets', '-show_entries', 'stream=nb_read_packets',
+        '-of', 'csv=p=0', shardPath,
+      ], { encoding: 'utf-8' });
+      if (pr.status !== 0) return false;
+      return parseInt((pr.stdout || '').trim(), 10) === expectedFrames;
+    };
+
+    console.log(`[render] Starting ${totalFrames} frames @ ${fps}/1 fps (${numShards} shards across ${numWorkers} tabs)...`);
+    const tStart = Date.now();
+    let nextQueueIdx = 0;
+
+    await Promise.all(
+      pgs.map(async (pg, wIdx) => {
+        while (true) {
+          const qIdx = nextQueueIdx++;
+          if (qIdx >= ranges.length) break;
+          const r = ranges[qIdx];
+          const expFrames = r.endFrame - r.startFrame;
+          if (isShardIntact(r.shardPath, expFrames)) {
+            console.log(`[render/w${wIdx}] Reusing verified intact shard_${String(r.shardIdx).padStart(2, '0')}.mkv (${expFrames} frames)`);
+            continue;
+          }
+          await renderShard(wIdx, pg, ctx, r.startFrame, r.endFrame, fps, r.shardPath);
+        }
+      })
+    );
+
+    const totalSec = ((Date.now() - tStart) / 1000).toFixed(1);
+    const effFps = (totalFrames / Math.max(0.1, (Date.now() - tStart) / 1000)).toFixed(1);
+    console.log(`[render] Completed ${totalFrames} unique frames in ${totalSec}s (effective ${effFps} fps)`);
+
+    const concatLines = ranges.map((r) => `file '${r.shardPath.replace(/'/g, "'\\''")}'`).join('\n') + '\n';
+    fs.writeFileSync(opts.shardsList, concatLines, 'utf-8');
+  } finally {
+    await br.close();
+  }
+}
+
+main().catch((err) => {
+  console.error('[render] FATAL:', err);
+  process.exit(1);
+});

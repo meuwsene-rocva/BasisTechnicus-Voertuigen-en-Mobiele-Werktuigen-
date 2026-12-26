@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
 """
-BTVMW Oefenwerkplaats — End-to-End 60.0s Studio Impression Video Builder (v7.0)
+BTVMW Oefenwerkplaats — End-to-End 60.0s Studio Impression Video Builder (v8.0 — Unified Sculta 3D & YouTube Series Edition)
 
 Orchestrates:
-  1. Multi-threaded ephemeral local HTTP server for the built repo (index.html, oefening-*.html)
-  2. Playwright live studio capture (video/capture.js) -> 10 modular 1920x1080 WebM clips
-     covering ALL 7 exercises with focal-point 2.5D Living Camera choreography, live reactive
-     4-bar voice-waveform visualizer, progressive phrase-highlighted subtitles, 2x Detail-Loepen,
-     certificate golden shimmer, active-device focus in Canvas ELO + Mobile, and exact foley timestamps
-  3. Global timeline & millisecond-exact event sync
-  4. Studio audio synthesis (video/generate_audio.py) -> ultra-natural Dutch voice-over
-     (en-US-AvaMultilingualNeural via xml:lang='nl-NL' SSML + subtle -28 dB studio intake breaths,
-     WSOLA list stair-step arc, question-lifts, word-focus accents, sentence-final declination, and
-     tail ritardando) + 3-act musical story arc with Multiband Vocal-Pocket Ducking + foley SFX
-  5. FFmpeg 2-pass EBU R128 audio loudness normalization (-15 LUFS, TP -1.5 dBFS) and
-     1920x1080 @ 60fps H.264 High Profile 4.2 (aq-mode=3) + AAC +faststart mastering -> MP4
-  6. Safe cleanup of intermediate scratch files.
+  1. Ephemeral local HTTP server for the built repo (index.html, oefening-*.html)
+  2. Playwright live stage capture (video/capture.js) -> 8 modular 1824x810 WebM live web-app clips (Scenes 2..9)
+     covering ALL 7 exercises with Band-Proppen-matched Visual Telemetry & 2x Detail-Loep Dock and Horizontal Whip-Pans
+  3. FFmpeg 60fps frame extraction of live clips + millisecond-exact global event sync
+  4. Studio audio & 60fps timeline synthesis (video/generate_audio.py) -> Ava Dutch voice-over + Bar-1 112 BPM groove
+     + YouTube stingers (synth_intro_slam, stereo Doppler synth_whoosh, synth_phase_stinger) + live foley + 60fps waveEnv
+  5. Deterministic 60/1 fps Virtual-Clock Master Compositor (video/render_master.js):
+     - Shared 4-Band Cinema Shell from `video/band_proppen/scene_shell.js` (100% identical look & feel!)
+     - Live 60fps Sculta 3D Cold-Open Intro (Scene 1) & Sculta 3D + KPIs + Westpoort CTA Outro (Scene 10)
+     - 14-deg Diagonal Speed-Slash + Chapter Stinger transitions, Dolly Zooms & Horizontal Whip-Pans
+     - Automated 360+ keyframe DOM Safe-Zone & Zero-URL Audit
+  6. FFmpeg 2-pass EBU R128 (-15.0 LUFS, TP -1.5 dBFS) + 1920x1080 @ 60/1 fps H.264 High@L4.2 +faststart mastering.
 """
 
 import argparse
@@ -24,7 +23,6 @@ import http.server
 import json
 import re
 import shutil
-import socketserver
 import subprocess
 import sys
 import tempfile
@@ -75,63 +73,62 @@ def probe_duration(path: Path) -> float:
     return float(out)
 
 
-def compute_timeline_and_sync_manifest(manifest_path: Path) -> tuple[dict, list[dict]]:
+def extract_60fps_stage_frames_and_sync_events(manifest_path: Path, stage_frames_dir: Path) -> dict:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    xfade_sec = float(manifest.get("xfadeSec", 0.35))
-    clips = manifest["clips"]
+    clips = manifest.get("clips") or []
     if not clips:
-        raise RuntimeError("Manifest has no clips")
+        raise RuntimeError("Manifest has no live clips")
 
-    plan: list[dict] = []
     synced_events: list[dict] = []
-    cum_dur = 0.0
+    stage_frames_dir.mkdir(parents=True, exist_ok=True)
 
-    for idx, clip in enumerate(clips):
+    for clip in clips:
+        sc = int(clip["scene"])
         clip_path = Path(clip["file"])
+        clip_zero = float(clip["clipZeroSec"])
         target_dur = float(clip["targetDuration"])
         tail_window = float(clip["tailWindowSec"])
         actual_dur = probe_duration(clip_path)
 
         trim_start = max(0.0, actual_dur - tail_window)
-        if trim_start + target_dur > actual_dur - 0.04:
-            trim_start = max(0.0, actual_dur - target_dur - 0.04)
+        if trim_start + target_dur > actual_dur - 0.03:
+            trim_start = max(0.0, actual_dur - target_dur - 0.03)
 
-        global_start = 0.0 if idx == 0 else max(0.0, cum_dur - xfade_sec)
-        transition = clip.get("transition", "fade")
-
-        if idx > 0:
-            synced_events.append({"type": "whoosh", "time": round(max(0.0, global_start - 0.03), 3)})
+        sc_dir = stage_frames_dir / f"sc{sc}"
+        sc_dir.mkdir(parents=True, exist_ok=True)
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                "-ss", f"{trim_start:.3f}",
+                "-t", f"{target_dur:.3f}",
+                "-i", str(clip_path),
+                "-vf", "fps=60,scale=1824:810:flags=lanczos",
+                "-q:v", "2",
+                str(sc_dir / "%05d.jpg"),
+            ],
+            check=True,
+        )
+        jpgs = sorted(sc_dir.glob("*.jpg"))
+        clip["frameCount"] = len(jpgs)
+        clip["trimStart"] = round(trim_start, 3)
 
         for ev in clip.get("events", []):
-            ev_t = global_start + float(ev["dt"])
+            ev_t = clip_zero + float(ev["dt"])
             if 0.0 <= ev_t <= 59.6:
                 synced_events.append({"type": ev["type"], "time": round(ev_t, 3)})
 
-        plan.append({
-            "idx": idx,
-            "name": clip["name"],
-            "file": clip_path,
-            "actual_dur": actual_dur,
-            "trim_start": trim_start,
-            "target_dur": target_dur,
-            "global_start": global_start,
-            "transition": transition,
-        })
-        cum_dur = global_start + target_dur
         print(
-            f"[timeline] clip {idx+1:02d} ({clip['name']}): "
-            f"global={global_start:5.2f}s..{cum_dur:5.2f}s | trans={transition:10s} | actual={actual_dur:.2f}s, trim={trim_start:.2f}s, dur={target_dur:.2f}s"
+            f"[stage] sc{sc:02d} ({clip['name']}): zero={clip_zero:5.2f}s, dur={target_dur:5.2f}s, "
+            f"actual={actual_dur:5.2f}s, trim={trim_start:5.2f}s -> {len(jpgs)} frames @ 60fps"
         )
 
     synced_events.sort(key=lambda e: e["time"])
     manifest["events"] = synced_events
-    manifest["totalDuration"] = round(cum_dur, 3)
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    return manifest, plan
+    return manifest
 
 
 def measure_loudnorm_pass1(audio_wav: Path) -> str:
-    """Runs EBU R128 pass 1 on audio_master.wav and returns a linear two-pass loudnorm filter string."""
     target = "I=-15:TP=-1.5:LRA=7"
     res = subprocess.run(
         ["ffmpeg", "-hide_banner", "-i", str(audio_wav), "-af", f"loudnorm={target}:print_format=json", "-f", "null", "-"],
@@ -154,61 +151,17 @@ def measure_loudnorm_pass1(audio_wav: Path) -> str:
     )
 
 
-def assemble_video(manifest: dict, plan: list[dict], audio_wav: Path, output_mp4: Path) -> None:
-    xfade_sec = float(manifest.get("xfadeSec", 0.35))
+def master_final_mp4(shards_list: Path, audio_wav: Path, output_mp4: Path) -> None:
     output_mp4.parent.mkdir(parents=True, exist_ok=True)
-
-    ffmpeg_inputs: list[str] = []
-    filter_parts: list[str] = []
-
-    for item in plan:
-        idx = item["idx"]
-        ffmpeg_inputs.extend(["-i", str(item["file"])])
-        filter_parts.append(
-            f"[{idx}:v]"
-            f"trim=start={item['trim_start']:.3f}:duration={item['target_dur']:.3f},"
-            f"setpts=PTS-STARTPTS,"
-            f"fps=60,"
-            f"scale=1920:1080:flags=lanczos,"
-            f"setsar=1,"
-            f"format=yuv420p"
-            f"[v{idx}]"
-        )
-
-    audio_idx = len(plan)
-    ffmpeg_inputs.extend(["-i", str(audio_wav)])
-
-    prev_label = "v0"
-    for item in plan[1:]:
-        idx = item["idx"]
-        offset = item["global_start"]
-        trans = item.get("transition", "fade")
-        out_label = f"xf{idx}" if idx < len(plan) - 1 else "vout"
-        filter_parts.append(
-            f"[{prev_label}][v{idx}]"
-            f"xfade=transition={trans}:duration={xfade_sec:.3f}:offset={offset:.3f}"
-            f"[{out_label}]"
-        )
-        prev_label = out_label
-
+    tmp_mp4 = output_mp4.with_suffix(".tmp.mp4")
     ln_filter = measure_loudnorm_pass1(audio_wav)
-    filter_parts.append(
-        f"[{audio_idx}:a]"
-        f"{ln_filter},"
-        f"afade=t=in:st=0:d=0.18,"
-        f"afade=t=out:st=59.70:d=0.30"
-        f"[aout]"
-    )
-
-    filter_complex = ";\n".join(filter_parts)
-    print(f"[assemble] Stitched 60fps duration: {manifest['totalDuration']:.2f}s -> {output_mp4}")
+    af_chain = f"{ln_filter},afade=t=in:st=0:d=0.14,afade=t=out:st=59.70:d=0.30"
 
     cmd = [
-        "ffmpeg", "-y",
-        *ffmpeg_inputs,
-        "-filter_complex", filter_complex,
-        "-map", "[vout]",
-        "-map", "[aout]",
+        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+        "-f", "concat", "-safe", "0", "-i", str(shards_list),
+        "-i", str(audio_wav),
+        "-af", af_chain,
         "-c:v", "libx264",
         "-preset", "medium",
         "-crf", "17",
@@ -217,23 +170,27 @@ def assemble_video(manifest: dict, plan: list[dict], audio_wav: Path, output_mp4
         "-level:v", "4.2",
         "-pix_fmt", "yuv420p",
         "-r", "60",
+        "-vsync", "cfr",
         "-c:a", "aac",
         "-b:a", "192k",
         "-ac", "2",
         "-ar", "44100",
         "-movflags", "+faststart",
         "-t", "60.0",
-        str(output_mp4),
+        str(tmp_mp4),
     ]
     subprocess.run(cmd, check=True)
-    print(f"[assemble] Mastered {output_mp4} ({output_mp4.stat().st_size / (1024*1024):.2f} MB)")
+    tmp_mp4.replace(output_mp4)
+    print(f"[master] Mastered {output_mp4} ({output_mp4.stat().st_size / (1024*1024):.2f} MB)")
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build 60.0s BTVMW Dutch Studio Impression Video (v6.0, 60fps)")
+    ap = argparse.ArgumentParser(description="Build 60.0s BTVMW Dutch Studio Impression Video (v8.0, 60fps)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Final MP4 output path")
     ap.add_argument("--tmp-dir", type=Path, default=None, help="Scratch directory outside repo")
     ap.add_argument("--keep-tmp", action="store_true", help="Keep scratch directory after build")
+    ap.add_argument("--preview-dir", type=Path, default=None, help="Optional QA preview PNG directory")
+    ap.add_argument("--workers", type=int, default=4, help="Parallel 60fps compositor worker tabs")
     ap.add_argument("--no-vo", action="store_true", help="Build without Dutch voice-over")
     ap.add_argument("--voice", default="en-US-AvaMultilingualNeural", help="Conversational Dutch TTS voice name")
     args = ap.parse_args()
@@ -243,7 +200,7 @@ def main() -> None:
         tmp_dir.mkdir(parents=True, exist_ok=True)
         owns_tmp = False
     else:
-        tmp_dir = Path(tempfile.mkdtemp(prefix="btvmw_video_build_"))
+        tmp_dir = Path(tempfile.mkdtemp(prefix="btvmw_impressie_v8_"))
         owns_tmp = True
 
     print(f"[build] Repo root : {REPO_ROOT}")
@@ -255,48 +212,59 @@ def main() -> None:
     print(f"[build] Local HTTP server listening at {base_url}")
 
     try:
-        subprocess.run(
-            [
-                "node",
-                str(REPO_ROOT / "video" / "capture.js"),
-                "--base-url", base_url,
-                "--out-dir", str(tmp_dir),
-            ],
-            check=True,
-        )
-
         manifest_path = tmp_dir / "manifest.json"
-        manifest, plan = compute_timeline_and_sync_manifest(manifest_path)
+        if not manifest_path.exists():
+            subprocess.run(
+                [
+                    "node",
+                    str(REPO_ROOT / "video" / "capture.js"),
+                    "--base-url", base_url,
+                    "--out-dir", str(tmp_dir),
+                ],
+                check=True,
+            )
+
+        stage_frames_dir = tmp_dir / "stage_frames"
+        if not (stage_frames_dir / "sc9" / "00001.jpg").exists():
+            extract_60fps_stage_frames_and_sync_events(manifest_path, stage_frames_dir)
 
         audio_wav = tmp_dir / "audio_master.wav"
-        audio_cmd = [
-            sys.executable,
-            str(REPO_ROOT / "video" / "generate_audio.py"),
-            "--out", str(audio_wav),
-            "--manifest", str(manifest_path),
-            "--duration", "60.0",
-            "--voice", args.voice,
-        ]
-        if args.no_vo:
-            audio_cmd.append("--no-vo")
-        subprocess.run(audio_cmd, check=True)
+        timeline_json = tmp_dir / "audio_timeline.json"
+        if not (audio_wav.exists() and timeline_json.exists()):
+            audio_cmd = [
+                sys.executable,
+                str(REPO_ROOT / "video" / "generate_audio.py"),
+                "--out", str(audio_wav),
+                "--manifest", str(manifest_path),
+                "--timeline-out", str(timeline_json),
+                "--duration", "60.0",
+                "--voice", args.voice,
+            ]
+            if args.no_vo:
+                audio_cmd.append("--no-vo")
+            subprocess.run(audio_cmd, check=True)
 
-        assemble_video(manifest, plan, audio_wav, args.out)
+        shards_dir = tmp_dir / "shards"
+        shards_list = tmp_dir / "shards.txt"
+        render_cmd = [
+            "node",
+            str(REPO_ROOT / "video" / "render_master.js"),
+            "--timeline", str(timeline_json),
+            "--stage-frames-dir", str(stage_frames_dir),
+            "--out-dir", str(shards_dir),
+            "--shards-list", str(shards_list),
+            "--workers", str(args.workers),
+        ]
+        if args.preview_dir:
+            render_cmd.extend(["--preview-dir", str(args.preview_dir)])
+        subprocess.run(render_cmd, check=True)
+
+        master_final_mp4(shards_list, audio_wav, args.out)
     finally:
         httpd.shutdown()
         httpd.server_close()
-        if not args.keep_tmp:
-            if owns_tmp:
-                shutil.rmtree(tmp_dir, ignore_errors=True)
-            else:
-                for known in ("raw", "manifest.json", "audio_master.wav"):
-                    p = tmp_dir / known
-                    if p.is_dir():
-                        shutil.rmtree(p, ignore_errors=True)
-                    elif p.exists():
-                        p.unlink(missing_ok=True)
-                for webm in tmp_dir.glob("clip*.webm"):
-                    webm.unlink(missing_ok=True)
+        if not args.keep_tmp and owns_tmp:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
             print(f"[build] Cleaned up scratch files in {tmp_dir}")
 
 

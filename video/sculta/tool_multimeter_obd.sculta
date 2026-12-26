@@ -1,0 +1,85 @@
+# BTVMW Oefenwerkplaats — 3D Digital Multimeter & OBD-II Scanner (WP-MM 20 / 14,12 V)
+# Modeled upright along Sculta +Z (Three.js +Y) with front LCD, dial & jacks on Sculta -Y (Three.js +Z).
+# Note: rot(90, 0, 0) maps (x, y_2d, z_ext) -> (x, -z_ext, y_2d), so positive z_ext maps to -Y (front!).
+
+# 1. Rugged Westpoort-Orange Protective Rubber Holster Bumper
+_holster_outer = (
+  rect2d(0.116, 0.194)
+  | fillet2d(0.020, segs=8)
+  | extrude2d(-0.021, 0.021)
+  | rot(90, 0, 0)
+  | bevel(all, 0.0017)
+)
+_front_pocket = (
+  rect2d(0.096, 0.172)
+  | fillet2d(0.014, segs=6)
+  | extrude2d(0.013, 0.026)
+  | rot(90, 0, 0)
+)
+_top_boot = cyl(0.011, 0.022, segs=24, z0=0.092) | bevel(top_rim, 0.0025)
+
+meter_holster = (
+  _holster_outer
+  | cut(_front_pocket)
+  | add(_top_boot)
+  | smooth(32)
+  | mat("holster_orange", color=(0.93, 0.49, 0.10), metallic=0.18, roughness=0.36, emissive=(0.10, 0.04, 0.0))
+)
+
+# 2. Precision Charcoal Instrument Faceplate (front face at y = -0.016)
+meter_chassis = (
+  rect2d(0.098, 0.174)
+  | fillet2d(0.014, segs=6)
+  | extrude2d(-0.014, 0.016)
+  | rot(90, 0, 0)
+  | bevel(all, 0.0015)
+  | smooth(30)
+  | mat("chassis_dark", color=(0.14, 0.15, 0.18), metallic=0.30, roughness=0.42)
+)
+
+# 3. Screen Bezel + Glowing Emerald Diagnostic LCD Readout on -Y Front Face (y = -0.0195 .. -0.014)
+meter_bezel = (
+  rect2d(0.080, 0.048)
+  | fillet2d(0.006, segs=5)
+  | extrude2d(0.014, 0.0185)
+  | rot(90, 0, 0)
+  | move(0, 0, 0.052)
+  | mat("bezel_black", color=(0.07, 0.08, 0.10), metallic=0.25, roughness=0.30)
+)
+
+meter_lcd = (
+  rect2d(0.070, 0.038)
+  | fillet2d(0.004, segs=4)
+  | extrude2d(0.017, 0.020)
+  | rot(90, 0, 0)
+  | move(0, 0, 0.052)
+  | mat("lcd_emerald", color=(0.24, 0.92, 0.66), metallic=0.10, roughness=0.18, emissive=(0.14, 0.68, 0.46))
+)
+
+# 4. Central Rotary Selector Dial + Pointer Blade on -Y Front Face (z = -0.014)
+_dial_disc = cyl(0.025, 0.009, segs=36) | rot(90, 0, 0) | bevel(all, 0.0018) | move(0, -0.017, -0.014)
+_dial_bar  = box(0.008, 0.008, 0.040) | bevel(all, 0.0018) | rot(0, -28, 0) | move(0, -0.021, -0.014)
+
+meter_dial = (
+  _dial_disc
+  | add(_dial_bar)
+  | smooth(32)
+  | mat("dial_slate", color=(0.76, 0.80, 0.86), metallic=0.72, roughness=0.24)
+)
+
+# 5. Red (V/Ohm) & Black (COM) Banana Input Jacks on -Y Front Face (z = -0.064)
+meter_jack_red = (
+  pipe(0.0095, 0.0045, 0.008, segs=28)
+  | rot(90, 0, 0)
+  | move(0.024, -0.018, -0.064)
+  | smooth(32)
+  | mat("jack_red", color=(0.93, 0.10, 0.23), metallic=0.35, roughness=0.24, emissive=(0.18, 0.02, 0.04))
+)
+
+meter_jack_com = (
+  pipe(0.0095, 0.0045, 0.008, segs=28)
+  | rot(90, 0, 0)
+  | move(-0.024, -0.018, -0.064)
+  | smooth(32)
+  | mat("jack_com", color=(0.32, 0.35, 0.40), metallic=0.55, roughness=0.28)
+)

@@ -1,0 +1,108 @@
+# BTVMW Oefenwerkplaats — 3D 205/55 R16 Hero Wheel, 5-Twin-Spoke Alloy Rim & Ventilated Disc Brake
+# Axle = Z axis (front face at +Z). Real automotive scale in meters (OD = 0.632 m, width = 0.205 m).
+
+# 1. Anatomical 205/55 R16 Tubeless Tire with 3 Rain Grooves & Shoulder Tread Lugs
+_tire_prof = [
+  (0.198, -0.092),
+  (0.214, -0.100),
+  (0.258, -0.104),
+  (0.296, -0.098),
+  (0.312, -0.084),
+  (0.316, -0.052),
+  (0.305, -0.047),
+  (0.305, -0.037),
+  (0.316, -0.032),
+  (0.317, -0.008),
+  (0.305, -0.004),
+  (0.305,  0.004),
+  (0.317,  0.008),
+  (0.316,  0.032),
+  (0.305,  0.037),
+  (0.305,  0.047),
+  (0.316,  0.052),
+  (0.312,  0.084),
+  (0.296,  0.098),
+  (0.258,  0.104),
+  (0.214,  0.100),
+  (0.198,  0.092),
+  (0.196,  0.074),
+  (0.286,  0.078),
+  (0.294,  0.000),
+  (0.286, -0.078),
+  (0.196, -0.074)
+]
+
+_lug_front = box(0.016, 0.016, 0.030) | bevel(all, 0.003) | move(0.313, 0, 0.068) | radial(24, axis=z)
+_lug_back  = box(0.016, 0.016, 0.030) | bevel(all, 0.003) | move(0.313, 0, -0.068) | radial(24, axis=z)
+
+wheel_tire = (
+  revolve(_tire_prof, segs=64)
+  | add(_lug_front)
+  | add(_lug_back)
+  | smooth(32)
+  | mat("tire_rubber", color=(0.11, 0.12, 0.14), metallic=0.06, roughness=0.74)
+  | group("spin")
+)
+
+# 2. Machined 5-Twin-Spoke Alloy Rim (16-inch)
+_rim_prof = [
+  (0.184, -0.092),
+  (0.203, -0.092),
+  (0.203, -0.078),
+  (0.192, -0.072),
+  (0.190,  0.062),
+  (0.204,  0.076),
+  (0.204,  0.090),
+  (0.193,  0.090),
+  (0.184,  0.072),
+  (0.180, -0.072)
+]
+
+_spoke_a = box(0.126, 0.017, 0.018) | bevel(all, 0.004) | move(0.124,  0.015, 0.070) | rot(0, 0,  6)
+_spoke_b = box(0.126, 0.017, 0.018) | bevel(all, 0.004) | move(0.124, -0.015, 0.070) | rot(0, 0, -6)
+_spokes  = (_spoke_a | add(_spoke_b)) | radial(5, axis=z)
+_hub     = cyl(0.068, 0.056, segs=48) | bevel(top_rim, 0.006) | move(0, 0, 0.028)
+
+wheel_rim = (
+  revolve(_rim_prof, segs=64)
+  | add(_hub)
+  | add(_spokes)
+  | smooth(35)
+  | mat("brushed_alloy", color=(0.82, 0.86, 0.91), metallic=0.90, roughness=0.18)
+  | group("spin")
+)
+
+wheel_bolts = (
+  cyl(0.0085, 0.018, segs=6)
+  | move(0.044, 0, 0.078)
+  | radial(5, axis=z)
+  | mat("chrome_bolts", color=(0.93, 0.95, 0.98), metallic=0.95, roughness=0.12)
+  | group("spin")
+)
+
+wheel_cap = (
+  cyl(0.026, 0.012, segs=40)
+  | bevel(top_rim, 0.003)
+  | move(0, 0, 0.080)
+  | smooth(35)
+  | mat("westpoort_cap", color=(0.93, 0.10, 0.23), metallic=0.35, roughness=0.26)
+  | group("spin")
+)
+
+# 3. Ventilated Steel Brake Rotor (spins) & Westpoort Crimson Brake Caliper (fixed!)
+wheel_rotor = (
+  pipe(0.154, 0.070, 0.022, segs=56)
+  | move(0, 0, 0.012)
+  | smooth(35)
+  | mat("steel_rotor", color=(0.56, 0.60, 0.66), metallic=0.86, roughness=0.30)
+  | group("spin")
+)
+
+wheel_caliper = (
+  box(0.058, 0.122, 0.056)
+  | bevel(all, 0.010)
+  | move(-0.122, 0.072, 0.022)
+  | rot(0, 0, -30)
+  | mat("caliper_red", color=(0.93, 0.10, 0.23), metallic=0.40, roughness=0.28, emissive=(0.12, 0.02, 0.03))
+  | group("fixed")
+)

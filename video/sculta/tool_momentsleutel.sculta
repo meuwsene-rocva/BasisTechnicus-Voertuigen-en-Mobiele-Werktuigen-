@@ -1,0 +1,90 @@
+# BTVMW Oefenwerkplaats — 3D Momentsleutel (120 Nm Torque Wrench + 17 mm Wheel Socket)
+# Modeled upright along Sculta +Z (maps to Three.js +Y); socket points toward Sculta -Y (Three.js +Z).
+
+# 1. Ergonomic Westpoort-Orange Grip Handle (z = -0.130 .. -0.040)
+_grip_prof = [
+  (0.0000, -0.130),
+  (0.0155, -0.130),
+  (0.0175, -0.116),
+  (0.0148, -0.098),
+  (0.0172, -0.076),
+  (0.0150, -0.052),
+  (0.0132, -0.040),
+  (0.0000, -0.040)
+]
+
+wrench_grip = (
+  revolve(_grip_prof, segs=36)
+  | smooth(35)
+  | mat("westpoort_orange", color=(0.93, 0.49, 0.10), metallic=0.22, roughness=0.30, emissive=(0.10, 0.04, 0.0))
+)
+
+# 2. Crimson Torque-Lock Pommel Cap (z = -0.148 .. -0.128) & Emerald 120 Nm Scale Collar (z = -0.042 .. -0.018)
+_pommel_prof = [
+  (0.0000, -0.148),
+  (0.0110, -0.148),
+  (0.0152, -0.140),
+  (0.0152, -0.128),
+  (0.0000, -0.128)
+]
+
+wrench_pommel = (
+  revolve(_pommel_prof, segs=36)
+  | smooth(35)
+  | mat("crimson_lock", color=(0.93, 0.10, 0.23), metallic=0.38, roughness=0.25)
+)
+
+wrench_scale_collar = (
+  cyl(0.0128, 0.026, segs=36, z0=-0.042)
+  | bevel(top_rim, 0.002)
+  | smooth(35)
+  | mat("emerald_collar", color=(0.08, 0.72, 0.50), metallic=0.42, roughness=0.24, emissive=(0.02, 0.14, 0.09))
+)
+
+# 3. Satin Chrome Shaft + Sculpted Ratchet Head (z = -0.018 .. +0.138)
+_shaft = cyl(0.0088, 0.128, segs=32, z0=-0.018)
+_neck  = box(0.021, 0.017, 0.036) | bevel(all, 0.004) | move(0, 0, 0.102)
+_head  = cyl(0.0235, 0.022, segs=40) | rot(90, 0, 0) | bevel(all, 0.0016) | move(0, 0, 0.126)
+
+wrench_body = (
+  _shaft
+  | add(_neck)
+  | add(_head)
+  | smooth(35)
+  | mat("satin_chrome", color=(0.86, 0.90, 0.95), metallic=0.92, roughness=0.15)
+)
+
+# 4. Dark Anodized Ratchet Pawl Disc (+Y back) & 17 mm Deep Impact Socket (-Y front -> Three.js +Z)
+_pawl = cyl(0.0145, 0.008, segs=28) | rot(90, 0, 0) | move(0, 0.013, 0.126)
+wrench_pawl = (
+  _pawl
+  | smooth(32)
+  | mat("dark_anvil", color=(0.16, 0.18, 0.21), metallic=0.65, roughness=0.32)
+)
+
+_sock_prof = [
+  (0.0070, 0.010),
+  (0.0138, 0.010),
+  (0.0138, 0.028),
+  (0.0156, 0.031),
+  (0.0156, 0.064),
+  (0.0102, 0.064),
+  (0.0102, 0.040),
+  (0.0070, 0.036)
+]
+
+wrench_socket = (
+  revolve(_sock_prof, segs=36)
+  | rot(90, 0, 0)
+  | move(0, 0, 0.126)
+  | smooth(35)
+  | mat("chrome_socket", color=(0.90, 0.93, 0.98), metallic=0.94, roughness=0.13)
+)
+
+wrench_socket_band = (
+  pipe(0.0162, 0.0148, 0.008, segs=36)
+  | rot(90, 0, 0)
+  | move(0, -0.046, 0.126)
+  | smooth(35)
+  | mat("socket_stripe", color=(0.93, 0.10, 0.23), metallic=0.40, roughness=0.22, emissive=(0.16, 0.02, 0.04))
+)
