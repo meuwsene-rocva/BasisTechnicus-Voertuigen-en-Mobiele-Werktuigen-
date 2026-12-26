@@ -16,130 +16,251 @@ function buildScene1Html(heroDataUri) {
   return `
   <section class="scene-pane" id="sc-1" style="display:flex">
     <style>
-      .sc1-grid { width: 1824px; height: 810px; display: flex; justify-content: space-between; gap: 24px; }
-      .sc1-hero-card {
-        width: 1054px; height: 810px; border-radius: 24px; overflow: hidden;
-        position: relative; border: 1.5px solid rgba(255,255,255,0.14);
-        background: #141312; box-shadow: 0 20px 48px rgba(0,0,0,0.55);
+      #sc1-arena {
+        position: relative; width: 1824px; height: 810px;
+        background: radial-gradient(circle at 68% 46%, #241E1B 0%, #131211 58%, #0B0A0A 100%);
       }
       #sc1-hero-img {
-        position: absolute; left: 0; top: 0; width: 100%; height: 100%;
-        object-fit: cover; opacity: 0.44; transform-origin: center center;
+        position: absolute; left: 36px; top: 28px; width: calc(100% - 72px); height: calc(100% - 56px);
+        object-fit: cover; opacity: 0.16; mix-blend-mode: screen;
+        transform-origin: center center; pointer-events: none;
       }
-      .sc1-vignette {
-        position: absolute; inset: 0;
-        background: linear-gradient(135deg, rgba(15,14,14,0.94) 0%, rgba(20,18,17,0.76) 55%, rgba(15,14,14,0.92) 100%);
+      #sc1-bg-grid {
+        position: absolute; inset: 0; pointer-events: none; opacity: 0.85;
+        background-image:
+          linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+        background-size: 48px 48px;
       }
-      .sc1-overlay {
-        position: relative; z-index: 2; width: 100%; height: 100%;
-        padding: 40px 46px; display: flex; flex-direction: column; justify-content: space-between;
+      #sc1-glow-orb {
+        position: absolute; right: 120px; top: 90px; width: 760px; height: 620px;
+        border-radius: 50%; pointer-events: none;
+        background: radial-gradient(circle, rgba(237,124,26,0.22) 0%, rgba(237,26,59,0.09) 44%, rgba(0,0,0,0) 72%);
       }
-      .sc1-top-tags { display: flex; align-items: center; gap: 14px; }
-      .sc1-tag-red {
-        padding: 7px 16px; border-radius: 999px; background: #ED1A3B; color: #FFFFFF;
-        font-size: 13.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+      #sc1-3d-canvas {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        z-index: 4; display: block; pointer-events: none;
       }
-      .sc1-tag-kd {
-        padding: 7px 16px; border-radius: 999px; background: rgba(255,255,255,0.09);
-        border: 1px solid rgba(255,255,255,0.18); color: #E2E8F0; font-size: 13.5px; font-weight: 700;
-      }
-      .sc1-hero-mid { display: flex; flex-direction: column; gap: 14px; }
-      .sc1-h1 {
-        font-family: 'Anton', 'Inter', sans-serif; font-size: 66px; line-height: 1.04;
-        letter-spacing: 0.01em; color: #FFFFFF; text-transform: uppercase;
-      }
-      .sc1-h1 span { color: #ED7C1A; }
-      .sc1-lead { font-size: 22px; line-height: 1.42; color: #E2E8F0; font-weight: 600; max-width: 860px; }
-      .sc1-roadmap { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-      .sc1-part-card {
-        border-radius: 18px; padding: 22px 24px;
-        background: rgba(24,23,22,0.90); border: 1.5px solid rgba(255,255,255,0.14);
-        display: flex; flex-direction: column; gap: 8px;
-      }
-      .sc1-part-card.part-a { border-left: 6px solid #ED7C1A; }
-      .sc1-part-card.part-b { border-left: 6px solid #10B981; }
-      .sc1-pk { font-size: 13.5px; font-weight: 900; letter-spacing: 0.07em; text-transform: uppercase; }
-      .sc1-pt { font-size: 23px; font-weight: 800; color: #FFFFFF; }
-      .sc1-pd { font-size: 16px; line-height: 1.35; color: #CBD5E1; font-weight: 600; }
 
-      .sc1-case-box {
-        width: 746px; height: 810px; border-radius: 24px; overflow: hidden;
-        background: linear-gradient(180deg, #1D1B1A 0%, #131211 100%);
-        border: 1.5px solid rgba(237,124,26,0.40);
-        box-shadow: 0 20px 48px rgba(0,0,0,0.55);
+      /* Act 1: Cold-Open Kinetic Headline + Live Telemetry + 3D Wheel Scan HUD */
+      #sc1-act1-hud {
+        position: absolute; inset: 0; z-index: 6; pointer-events: none;
+      }
+      .sc1-left-col {
+        position: absolute; left: 64px; top: 44px; width: 786px; height: 722px;
+        display: flex; flex-direction: column; justify-content: space-between;
+      }
+      .sc1-brand-row { display: flex; align-items: center; gap: 14px; }
+      .sc1-yt-pill {
+        padding: 8px 18px; border-radius: 999px;
+        background: linear-gradient(90deg, #ED1A3B 0%, #ED7C1A 100%);
+        color: #FFFFFF; font-size: 13.5px; font-weight: 900;
+        letter-spacing: 0.08em; text-transform: uppercase;
+        box-shadow: 0 8px 24px rgba(237,26,59,0.38);
+      }
+      .sc1-k-stack { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+      .sc1-k-line1 {
+        font-family: 'Anton', 'Inter', sans-serif; font-size: 86px; line-height: 0.98;
+        letter-spacing: 0.015em; color: #FFFFFF; text-transform: uppercase;
+        text-shadow: 0 12px 32px rgba(0,0,0,0.65);
+      }
+      .sc1-k-line2 {
+        display: inline-block; padding: 6px 26px 10px 26px; border-radius: 16px;
+        background: linear-gradient(90deg, #ED7C1A 0%, #ED1A3B 100%);
+        transform: skewX(-8deg);
+        box-shadow: 0 14px 36px rgba(237,124,26,0.38);
+      }
+      .sc1-k-line2 span {
+        display: inline-block; transform: skewX(8deg);
+        font-family: 'Anton', 'Inter', sans-serif; font-size: 82px; line-height: 1.0;
+        letter-spacing: 0.015em; color: #FFFFFF; text-transform: uppercase;
+      }
+      .sc1-k-lead {
+        margin-top: 8px; font-size: 22px; line-height: 1.42; font-weight: 600;
+        color: #E2E8F0; max-width: 740px;
+      }
+      .sc1-tele-box {
+        width: 756px; border-radius: 22px; padding: 22px 28px;
+        background: rgba(20,19,18,0.90);
+        border: 1.5px solid rgba(237,26,59,0.52);
+        box-shadow: 0 18px 40px rgba(0,0,0,0.55);
+        display: flex; flex-direction: column; gap: 12px;
+      }
+      .sc1-tele-top { display: flex; align-items: center; justify-content: space-between; }
+      .sc1-tele-lbl { font-size: 14px; font-weight: 800; letter-spacing: 0.07em; color: #94A3B8; text-transform: uppercase; }
+      .sc1-tele-alert {
+        padding: 5px 13px; border-radius: 999px; background: rgba(237,26,59,0.22);
+        border: 1px solid #ED1A3B; color: #FECDD3; font-size: 12.5px; font-weight: 800; letter-spacing: 0.05em;
+      }
+      .sc1-bar-track {
+        width: 100%; height: 18px; border-radius: 999px; background: #262629; overflow: hidden;
+      }
+      #sc1-bar-fill {
+        height: 100%; width: 78%; border-radius: 999px;
+        background: linear-gradient(90deg, #ED1A3B 0%, #ED7C1A 100%);
+      }
+      .sc1-tele-bot { display: flex; align-items: baseline; justify-content: space-between; }
+      #sc1-bar-readout { font-size: 44px; font-weight: 900; color: #FCA5A5; letter-spacing: -0.02em; }
+      .sc1-tele-norm { font-size: 15.5px; font-weight: 700; color: #CBD5E1; }
+
+      #sc1-scan-pill {
+        position: absolute; right: 64px; top: 44px;
+        padding: 11px 22px; border-radius: 999px;
+        background: rgba(17,24,39,0.92); border: 2px solid #ED7C1A;
+        box-shadow: 0 12px 30px rgba(0,0,0,0.55), 0 0 24px rgba(237,124,26,0.32);
+        font-size: 15.5px; font-weight: 800; color: #FED7AA; letter-spacing: 0.03em;
+      }
+      #sc1-3d-tag {
+        position: absolute; right: 64px; bottom: 42px;
+        padding: 9px 18px; border-radius: 12px;
+        background: rgba(20,19,18,0.88); border: 1px solid rgba(255,255,255,0.16);
+        font-size: 13.5px; font-weight: 700; color: #CBD5E1; letter-spacing: 0.05em;
+      }
+
+      /* Act 2: Split-Screen 3D Tool Showcase (Noodprop vs Combi-prop) */
+      #sc1-act2-hud {
+        position: absolute; inset: 0; z-index: 8; pointer-events: none;
+      }
+      .sc1-a2-header {
+        position: absolute; left: 64px; right: 64px; top: 28px; height: 54px;
+        display: flex; align-items: center; justify-content: space-between;
+      }
+      .sc1-a2-pill {
+        padding: 9px 22px; border-radius: 999px;
+        background: rgba(26,24,23,0.94); border: 1.5px solid rgba(237,124,26,0.55);
+        font-size: 15px; font-weight: 800; color: #FDBA74; letter-spacing: 0.05em;
+      }
+      .sc1-pod {
+        position: absolute; top: 98px; width: 794px; height: 672px; border-radius: 24px;
+        display: flex; flex-direction: column; justify-content: space-between;
+        padding: 22px 26px 24px 26px; overflow: hidden;
+      }
+      .sc1-pod.pod-a {
+        left: 64px;
+        background: linear-gradient(180deg, rgba(237,124,26,0.13) 0%, rgba(237,124,26,0.02) 26%, rgba(0,0,0,0.0) 68%, rgba(16,15,15,0.75) 100%);
+        border: 2.2px solid rgba(237,124,26,0.68);
+        box-shadow: 0 20px 44px rgba(0,0,0,0.45), inset 0 0 40px rgba(237,124,26,0.08);
+      }
+      .sc1-pod.pod-b {
+        right: 64px;
+        background: linear-gradient(180deg, rgba(16,185,129,0.14) 0%, rgba(16,185,129,0.02) 26%, rgba(0,0,0,0.0) 68%, rgba(14,19,17,0.75) 100%);
+        border: 2.2px solid rgba(16,185,129,0.70);
+        box-shadow: 0 20px 44px rgba(0,0,0,0.45), inset 0 0 40px rgba(16,185,129,0.08);
+      }
+      .sc1-pod-top { display: flex; align-items: center; justify-content: space-between; }
+      .sc1-pod-step {
+        padding: 7px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 900;
+        letter-spacing: 0.07em; text-transform: uppercase;
+      }
+      .pod-a .sc1-pod-step { background: rgba(24,18,14,0.92); border: 1.5px solid #ED7C1A; color: #FED7AA; }
+      .pod-b .sc1-pod-step { background: rgba(12,26,20,0.92); border: 1.5px solid #10B981; color: #A7F3D0; }
+      .sc1-pod-tag {
+        padding: 5px 12px; border-radius: 8px; background: rgba(15,15,16,0.84);
+        font-size: 12.5px; font-weight: 800; color: #CBD5E1; letter-spacing: 0.06em;
+      }
+      .sc1-part-card {
+        border-radius: 18px; padding: 20px 24px;
+        background: rgba(17,16,16,0.95); border: 1.5px solid rgba(255,255,255,0.15);
+        box-shadow: 0 12px 28px rgba(0,0,0,0.55);
+        display: flex; flex-direction: column; gap: 7px;
+      }
+      .pod-a .sc1-part-card { border-left: 6px solid #ED7C1A; }
+      .pod-b .sc1-part-card { border-left: 6px solid #10B981; }
+      .sc1-pt { font-size: 26px; font-weight: 900; color: #FFFFFF; letter-spacing: -0.01em; }
+      .sc1-pd { font-size: 17px; line-height: 1.38; color: #CBD5E1; font-weight: 600; }
+
+      #sc1-vs-badge {
+        position: absolute; left: 880px; top: 398px; width: 64px; height: 64px;
+        border-radius: 50%; background: #1A1918; border: 2.5px solid #FDBA74;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 26px; font-weight: 900; color: #FFFFFF;
+        box-shadow: 0 12px 28px rgba(0,0,0,0.65);
+      }
+
+      #sc1-split-slash-wrap {
+        position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 12; border-radius: 24px;
+      }
+      #sc1-split-slash {
+        position: absolute; top: 0; left: -240px; width: 140px; height: 100%;
+        pointer-events: none; display: none;
+        transform: skewX(-14deg);
+        background: linear-gradient(90deg, #ED7C1A 0%, #FFFFFF 55%, #10B981 100%);
+        box-shadow: 0 0 40px rgba(237,124,26,0.75);
       }
     </style>
-    <div class="sc1-grid">
-      <div class="sc1-hero-card">
-        <img id="sc1-hero-img" src="${heroDataUri}" alt=""/>
-        <div class="sc1-vignette"></div>
-        <div class="sc1-overlay">
-          <div class="sc1-top-tags">
-            ${westpoortLogoSvg(48)}
-            <span class="sc1-tag-red">OEFENING 3 · INSTRUCTIE VOORAF</span>
-            <span class="sc1-tag-kd">KD B1-K1 · Onderhoud</span>
+
+    <div class="stage-full" id="sc1-arena">
+      <img id="sc1-hero-img" src="${heroDataUri}" alt=""/>
+      <div id="sc1-bg-grid"></div>
+      <div id="sc1-glow-orb"></div>
+
+      <!-- Real-Time Sculta 3D + Three.js PBR WebGL 2.0 Canvas -->
+      <canvas id="sc1-3d-canvas" width="1824" height="810"></canvas>
+
+      <!-- Act 1 HUD: Kinetic YouTube Cold-Open + Live Telemetry -->
+      <div id="sc1-act1-hud">
+        <div class="sc1-left-col">
+          <div class="sc1-brand-row" id="sc1-brand-row">
+            ${westpoortLogoSvg(46)}
+            <span class="sc1-yt-pill">⚡ OEFENING 3 · PRAKTIJK-EXPLAINER</span>
           </div>
-          <div class="sc1-hero-mid">
-            <h1 class="sc1-h1">BAND PROPPEN &amp;<br/><span>COMBI-REPARATIE</span></h1>
-            <p class="sc1-lead">Bekijk eerst in doorsnede <strong>hoe</strong> elke handeling werkt én <strong>waarom</strong> — daarna voer je het zelf uit in de Oefenwerkplaats.</p>
+
+          <div class="sc1-k-stack">
+            <div class="sc1-k-line1" id="sc1-k1">SCHROEF IN</div>
+            <div class="sc1-k-line2" id="sc1-k2"><span>JE AUTOBAND?!</span></div>
+            <p class="sc1-k-lead" id="sc1-k-lead">Bekijk in <strong>3D &amp; doorsnede</strong> hoe elke stap werkt én waarom — voor je zelf start in de Oefenwerkplaats.</p>
           </div>
-          <div class="sc1-roadmap">
-            <div class="sc1-part-card part-a" id="sc1-card-a">
-              <div class="sc1-pk" style="color:#FDBA74">1 · ONDERWEG (NOODHULP)</div>
-              <div class="sc1-pt">Noodprop (veter)</div>
-              <div class="sc1-pd">Tijdelijk van buitenaf dichten om veilig naar de werkplaats te rijden.</div>
+
+          <div class="sc1-tele-box" id="sc1-tele-box">
+            <div class="sc1-tele-top">
+              <span class="sc1-tele-lbl">BANDENSPANNING · VW GOLF RECHTSVOOR</span>
+              <span class="sc1-tele-alert" id="sc1-tele-alert">⚠ LEK GEDETECTEERD</span>
             </div>
-            <div class="sc1-part-card part-b" id="sc1-card-b">
-              <div class="sc1-pk" style="color:#6EE7B7">2 · WERKPLAATS (EINDHERSTEL)</div>
-              <div class="sc1-pt">Combi-prop binnenuit</div>
-              <div class="sc1-pd">Drukloos keuren, mat vulkaniseren, aanrollen en op 0 g balanceren.</div>
+            <div class="sc1-bar-track"><div id="sc1-bar-fill"></div></div>
+            <div class="sc1-tele-bot">
+              <span id="sc1-bar-readout">1,4 bar · LEK</span>
+              <span class="sc1-tele-norm">Normaal: <strong>2,3 bar</strong> · Maat 205/55 R16</span>
             </div>
           </div>
         </div>
+
+        <div id="sc1-scan-pill">🎯 3D SCAN · SCHROEF IN LOOPVLAK (GAT ≤ 6 MM)</div>
+        <div id="sc1-3d-tag">3D CAD MODEL · 205/55 R16 &amp; 5-SPAAKS VELG</div>
       </div>
 
-      <div class="sc1-case-box">
-        <svg viewBox="0 0 746 810" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block">
-          ${buildSharedSvgDefs('s1')}
-          <rect width="746" height="810" fill="url(#s1Glow)"/>
-          <rect width="746" height="810" fill="url(#s1Grid)"/>
+      <!-- Act 2 HUD: YouTube Split-Screen 3D Tool Showcase -->
+      <div id="sc1-act2-hud" style="display:none">
+        <div class="sc1-a2-header">
+          ${westpoortLogoSvg(42)}
+          <div class="sc1-a2-pill">2 REPARATIES · VAN TIJDELIJKE NOODHULP NAAR BLIJVEND VAKWERK</div>
+        </div>
 
-          <circle cx="373" cy="356" r="200" fill="#18191C" stroke="#334155" stroke-width="4"/>
-          <circle cx="373" cy="356" r="186" fill="none" stroke="#2D3139" stroke-width="14" stroke-dasharray="22 12"/>
-          <circle cx="373" cy="356" r="128" fill="#CBD5E1" stroke="#64748B" stroke-width="4"/>
-          <circle cx="373" cy="356" r="108" fill="#1E293B"/>
-          <g fill="url(#s1Steel)" stroke="#64748B" stroke-width="1.2">
-            <polygon points="360,356 386,356 396,250 350,250"/>
-            <polygon points="360,356 386,356 396,250 350,250" transform="rotate(72 373 356)"/>
-            <polygon points="360,356 386,356 396,250 350,250" transform="rotate(144 373 356)"/>
-            <polygon points="360,356 386,356 396,250 350,250" transform="rotate(216 373 356)"/>
-            <polygon points="360,356 386,356 396,250 350,250" transform="rotate(288 373 356)"/>
-          </g>
-          <circle cx="373" cy="356" r="30" fill="#475569" stroke="#E2E8F0" stroke-width="2"/>
+        <div class="sc1-pod pod-a" id="sc1-pod-a">
+          <div class="sc1-pod-top">
+            <span class="sc1-pod-step">1 · ONDERWEG (TIJDELIJK)</span>
+            <span class="sc1-pod-tag">3D T-NAALD &amp; VETER</span>
+          </div>
+          <div class="sc1-part-card" id="sc1-card-a">
+            <div class="sc1-pt">Noodprop (veter) van buitenaf</div>
+            <div class="sc1-pd">3× Recht ruimen · Veter op 2/3 · Recht trekken vormt de borg-lus.</div>
+          </div>
+        </div>
 
-          <g id="sc1-hiss-lines">
-            <path d="M356 142 C344 124 336 112 328 98" fill="none" stroke="#38BDF8" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="6 6"/>
-            <path d="M373 136 C373 116 373 106 373 92" fill="none" stroke="#7DD3FC" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="7 5"/>
-            <path d="M390 142 C402 124 410 112 418 98" fill="none" stroke="#38BDF8" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="6 6"/>
-          </g>
-          <g id="sc1-screw-grp">
-            <rect x="361" y="140" width="24" height="8" rx="2.5" fill="url(#s1Steel)" stroke="#334155" stroke-width="1.2"/>
-            <polygon points="368,148 378,148 375,176 371,176" fill="#CBD5E1" stroke="#475569" stroke-width="1"/>
-          </g>
+        <div id="sc1-vs-badge">→</div>
 
-          <rect x="52" y="594" width="642" height="168" rx="20" fill="#181716" stroke="rgba(237,26,59,0.55)" stroke-width="2"/>
-          <rect x="78" y="662" width="350" height="22" rx="11" fill="#27272A"/>
-          <rect id="sc1-bar-fill" x="78" y="662" width="210" height="22" rx="11" fill="#ED1A3B"/>
-
-          <g class="svg-hud-layer">
-            ${svgPill(373, 50, 'CASUS · VW GOLF 205/55 R16 RECHTSVOOR', { fs: 16, bg: '#26211D', stroke: '#ED7C1A', fg: '#FDBA74' })}
-            <text x="80" y="638" font-family="Inter,sans-serif" font-size="15.5" font-weight="800" fill="#94A3B8">BANDENSPANNING (NORMAAL 2,3 BAR)</text>
-            <text id="sc1-bar-readout" x="80" y="734" font-family="Inter,sans-serif" font-size="38" font-weight="900" fill="#FCA5A5">1,4 bar · LEK</text>
-            ${svgPill(562, 674, 'SCHROEF ≤ 6 MM', { fs: 15.5, bg: '#3B1219', stroke: '#ED1A3B', fg: '#FECDD3' })}
-          </g>
-        </svg>
+        <div class="sc1-pod pod-b" id="sc1-pod-b">
+          <div class="sc1-pod-top">
+            <span class="sc1-pod-step">2 · WERKPLAATS (BLIJVEND)</span>
+            <span class="sc1-pod-tag">3D COMBI-PROP</span>
+          </div>
+          <div class="sc1-part-card" id="sc1-card-b">
+            <div class="sc1-pt">Combi-prop van binnenuit</div>
+            <div class="sc1-pd">0 bar keuren · Lage toeren &amp; 100% MAT · Midden → buiten · 0 g balans.</div>
+          </div>
+        </div>
       </div>
     </div>
+    <div id="sc1-split-slash-wrap"><div id="sc1-split-slash"></div></div>
   </section>`;
 }
 

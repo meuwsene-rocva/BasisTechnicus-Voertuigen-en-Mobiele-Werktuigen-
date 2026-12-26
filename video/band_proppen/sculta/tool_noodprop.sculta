@@ -1,0 +1,51 @@
+# BTVMW Oefening 3 — 3D Deel A T-Handle Split-Eye Insertion Needle + 2/3 Brown Butyl Veter (Sculta-Pipe)
+
+# 1. Ergonomic Westpoort-Orange T-Handle Grip (z = +0.038 .. +0.086)
+_grip_main = (
+  rect2d(0.136, 0.034)
+  | fillet2d(0.011, segs=6)
+  | extrude2d(-0.014, 0.014)
+  | rot(90, 0, 0)
+  | bevel(all, 0.0012)
+  | move(0, 0, 0.068)
+)
+_grip_collar = cyl(0.0135, 0.024, segs=32, z0=0.036) | bevel(bottom_rim, 0.0025)
+
+noodprop_grip = (
+  _grip_main
+  | add(_grip_collar)
+  | smooth(35)
+  | mat("westpoort_orange", color=(0.93, 0.49, 0.10), metallic=0.22, roughness=0.28, emissive=(0.12, 0.05, 0.0))
+)
+
+# 2. Hardened Brushed Steel Split-Eye Shaft (connected flush into collar at z = +0.042 down to tip z = -0.098)
+_shaft_prof = [
+  (0.0000, -0.098),
+  (0.0010, -0.098),
+  (0.0054, -0.080),
+  (0.0054,  0.044),
+  (0.0000,  0.044)
+]
+_eye_slot = box(0.0046, 0.022, 0.026) | move(0, 0, -0.062)
+
+noodprop_shaft = (
+  revolve(_shaft_prof, segs=32)
+  | cut(_eye_slot)
+  | smooth(35)
+  | mat("needle_steel", color=(0.86, 0.90, 0.95), metallic=0.92, roughness=0.16)
+)
+
+# 3. Sticky Brown Butyl Rubber Veter Cord threaded 2/3 through the Split Eye at z = -0.062!
+_veter_path = bezier([
+  (-0.052,  0.010, -0.012),
+  (-0.026,  0.005, -0.048),
+  ( 0.000,  0.000, -0.062),
+  ( 0.026, -0.005, -0.048),
+  ( 0.052, -0.010, -0.012)
+], segs=36)
+
+noodprop_veter = (
+  tube(_veter_path, r=0.0056)
+  | smooth(38)
+  | mat("butyl_veter", color=(0.68, 0.42, 0.19), metallic=0.10, roughness=0.46)
+)

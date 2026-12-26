@@ -1,0 +1,48 @@
+# BTVMW Oefening 3 — 3D Deel B Vulcanized Mushroom Combi-Prop (Patch + Stem + Seamless Steel Pull Pin)
+
+# 1. Vulcanized Dark-Grey Rubber Mushroom Patch + 6mm Stem (z = -0.068 .. +0.048)
+_mushroom_prof = [
+  (0.0000, -0.068),
+  (0.0680, -0.068),
+  (0.0680, -0.063),
+  (0.0560, -0.055),
+  (0.0180, -0.046),
+  (0.0068, -0.034),
+  (0.0062,  0.048),
+  (0.0000,  0.048)
+]
+
+combiprop_body = (
+  revolve(_mushroom_prof, segs=56)
+  | smooth(38)
+  | mat("vulcan_rubber", color=(0.20, 0.23, 0.28), metallic=0.14, roughness=0.44)
+)
+
+# 2. Active Vulcanizing Contact Cushion Layer under the Patch
+_bond_prof = [
+  (0.0000, -0.0718),
+  (0.0695, -0.0718),
+  (0.0695, -0.0680),
+  (0.0000, -0.0680)
+]
+
+combiprop_bond = (
+  revolve(_bond_prof, segs=56)
+  | smooth(35)
+  | mat("vulcan_bond", color=(0.08, 0.74, 0.52), metallic=0.20, roughness=0.30, emissive=(0.04, 0.26, 0.16))
+)
+
+# 3. Seamless Steel Lead Pull-Pin seated directly into the top of the rubber stem (z = +0.044 .. +0.096)
+_pin_prof = [
+  (0.0000, 0.044),
+  (0.0026, 0.044),
+  (0.0026, 0.082),
+  (0.0004, 0.096),
+  (0.0000, 0.096)
+]
+
+combiprop_pin = (
+  revolve(_pin_prof, segs=28)
+  | smooth(35)
+  | mat("lead_pin_steel", color=(0.90, 0.94, 0.98), metallic=0.94, roughness=0.14)
+)

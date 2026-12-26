@@ -109,54 +109,54 @@ SCENE_DEFS = [
 ]
 
 VO_CUES = [
-    # ==================== SCENE 1: INTRO & CASUS ====================
+    # ==================== SCENE 1: YOUTUBE-EXPLAINER 3D HOOK & 2-STEP ROADMAP ====================
     {
         "id": "s1_c1",
         "scene": 1,
         "phaseId": "INTRO",
-        "stepTag": "INTRO",
-        "prosodyType": "two_part",
+        "stepTag": "CASUS · 1,4 BAR",
+        "prosodyType": "question",
         "breathBefore": False,
-        "gain": 1.05,
-        "gapAfterSec": 0.50,
-        "text": "Welkom bij MBO College Westpoort! Zo herstel je een lekke autoband.",
+        "gain": 1.07,
+        "gapAfterSec": 0.56,
+        "text": "Schroef in je band en nog maar 1,4 bar? Zo herstel je hem veilig én blijvend!",
         "displayChunks": [
-            "Welkom bij MBO College Westpoort!",
-            "Zo herstel je een lekke autoband.",
+            "Schroef in je band en nog maar 1,4 bar?",
+            "Zo herstel je hem veilig én blijvend!",
         ],
-        "part1": "Welkom bij MBO Colleezje Westpoort!",
-        "part1_rate": "+2%",
-        "part1_pitch": "+2Hz",
-        "pause_ms": 260,
-        "part2": "Zo herstel je een lekke autoband.",
-        "part2_rate": "+6%",
-        "part2_pitch": "+1Hz",
-        "accentWords": ["lekke autoband"],
+        "question_part": "Schroef in je band, en nog maar één komma vier bar?",
+        "question_rate": "+7%",
+        "question_pitch": "+2Hz",
+        "question_lift_semi": 2.9,
+        "pause_ms": 300,
+        "answer_part": "Zo herstel je hem veilig én blijvend!",
+        "answer_rate": "+5%",
+        "answer_pitch": "+1Hz",
+        "answerChunkTriggers": [],
+        "accentWords": ["een komma vier", "blijvend"],
     },
     {
         "id": "s1_c2",
         "scene": 1,
         "phaseId": "INTRO",
-        "stepTag": "CASUS · 1,4 BAR",
+        "stepTag": "2 REPARATIES",
         "prosodyType": "two_part",
         "breathBefore": True,
-        "gain": 1.03,
-        "gapAfterSec": 0.72,
-        "text": "Rechtsvoor zit een schroef op 1,4 bar: eerst een noodprop onderweg, daarna een combi-prop binnenuit.",
+        "gain": 1.05,
+        "gapAfterSec": 0.78,
+        "text": "Eerst een snelle noodprop onderweg, daarna een blijvende combi-prop in de werkplaats.",
         "displayChunks": [
-            "Rechtsvoor zit een schroef op 1,4 bar:",
-            "eerst een noodprop onderweg,",
-            "daarna een combi-prop binnenuit.",
+            "Eerst een snelle noodprop onderweg,",
+            "daarna een blijvende combi-prop in de werkplaats.",
         ],
-        "part1": "Rechtsvoor zit een schroef op één komma vier bar:",
-        "part1_rate": "+7%",
-        "part1_pitch": "+1Hz",
-        "pause_ms": 260,
-        "part2": "eerst een noodprop onderweg, daarna een kombieprop binnenuit.",
+        "part1": "Eerst een snelle noodprop onderweg,",
+        "part1_rate": "+6%",
+        "part1_pitch": "+2Hz",
+        "pause_ms": 320,
+        "part2": "daarna een blijvende kombieprop in de werkplaats.",
         "part2_rate": "+5%",
         "part2_pitch": "+0Hz",
-        "part2ChunkTriggers": [("daarna", 1)],
-        "accentWords": ["een komma vier", "noodprop", "kombieprop"],
+        "accentWords": ["noodprop", "kombieprop"],
     },
 
     # ==================== SCENE 2: FASE 1 (VEILIG & BANDZONES) ====================
@@ -1077,17 +1077,54 @@ def synth_rim(rng: np.random.Generator, vel: float = 0.08) -> tuple[np.ndarray, 
     return sig * 0.9, sig * 1.05
 
 
-def synth_whoosh(rng: np.random.Generator, vel: float = 0.052) -> tuple[np.ndarray, np.ndarray]:
-    dur = 0.34
+def synth_whoosh(rng: np.random.Generator, vel: float = 0.064, dur: float = 0.34) -> tuple[np.ndarray, np.ndarray]:
     n = int(dur * SR)
     t = np.arange(n, dtype=np.float64) / SR
     noise = rng.standard_normal(n)
-    filtered = fft_filter(noise, low_cut=280.0, high_cut=1700.0)
-    env = np.sin(math.pi * t / dur) ** 2
-    sig = filtered / max(float(np.max(np.abs(filtered))), 1e-6) * env * vel
-    pan_l = np.linspace(1.0, 0.72, n)
-    pan_r = np.linspace(0.72, 1.0, n)
+    filtered = fft_filter(noise, low_cut=210.0, high_cut=2400.0, body_hz=580.0, body_db=3.5)
+    # Subtle Doppler pitch/formant sweep body
+    sweep_freq = 160.0 + 340.0 * np.sin(math.pi * t / dur)
+    doppler = np.sin(2.0 * math.pi * np.cumsum(sweep_freq) / SR) * 0.24
+    env = np.sin(math.pi * t / dur) ** 1.85
+    base = filtered / max(float(np.max(np.abs(filtered))), 1e-6) + doppler
+    sig = base / max(float(np.max(np.abs(base))), 1e-6) * env * vel
+    pan_l = np.linspace(1.08, 0.52, n)
+    pan_r = np.linspace(0.52, 1.08, n)
     return sig * pan_l, sig * pan_r
+
+
+def synth_intro_slam(rng: np.random.Generator, vel: float = 0.145) -> tuple[np.ndarray, np.ndarray]:
+    dur = 0.58
+    n = int(dur * SR)
+    t = np.arange(n, dtype=np.float64) / SR
+    # Warm cinematic YouTube opener sub-impact + aerodynamic riser
+    sub_f = 42.0 + 78.0 * np.exp(-t * 22.0)
+    sub = np.sin(2.0 * math.pi * np.cumsum(sub_f) / SR) * np.minimum(1.0, t / 0.005) * np.exp(-t * 7.5)
+    air = fft_filter(rng.standard_normal(n), low_cut=320.0, high_cut=3200.0)
+    air = air / max(float(np.max(np.abs(air))), 1e-6) * np.minimum(1.0, t / 0.02) * np.exp(-t * 9.0) * 0.36
+    sig = (sub + air) * vel
+    pl1, pr1 = synth_pluck(midi_to_hz(72), 0.42, vel=vel * 0.32, pan=-0.22)
+    pl2, pr2 = synth_pluck(midi_to_hz(79), 0.48, vel=vel * 0.34, pan=0.24)
+    out_l = sig * 1.02
+    out_r = sig * 0.98
+    add_stereo(out_l, out_r, pl1, pr1, 0.02)
+    add_stereo(out_l, out_r, pl2, pr2, 0.08)
+    return out_l, out_r
+
+
+def synth_phase_stinger(rng: np.random.Generator, vel: float = 0.088, emerald: bool = False) -> tuple[np.ndarray, np.ndarray]:
+    dur = 0.52
+    n = int(dur * SR)
+    out_l, out_r = synth_whoosh(rng, vel=vel, dur=dur)
+    # Soft sub-thump at the midpoint of the diagonal speed-slash + subtle 2-note YouTube chapter ping
+    kl, kr = synth_kick(vel=vel * 0.85)
+    add_stereo(out_l, out_r, kl, kr, 0.16)
+    n1, n2 = (76, 83) if emerald else (74, 79)
+    p1l, p1r = synth_pluck(midi_to_hz(n1), 0.30, vel=vel * 0.28, pan=-0.20)
+    p2l, p2r = synth_pluck(midi_to_hz(n2), 0.34, vel=vel * 0.30, pan=0.22)
+    add_stereo(out_l, out_r, p1l, p1r, 0.15)
+    add_stereo(out_l, out_r, p2l, p2r, 0.22)
+    return out_l, out_r
 
 
 def synth_fanfare(vel: float = 0.112) -> tuple[np.ndarray, np.ndarray]:
@@ -1838,52 +1875,50 @@ def generate_band_proppen_audio(
         if bar_t >= finale_start - 0.05:
             break
         root_midi, chord_notes = chords[3] if b == num_bars - 1 else chords[b % 4]
-        is_atm_intro = b < 2
-        is_soft_intro = 2 <= b < 6
-        is_workshop_lift = 26 <= b <= 44
+        is_atm_intro = False
+        is_soft_intro = b < 2
+        is_workshop_lift = 24 <= b <= 44
         bar_dur = min(bar, max(0.35, finale_start - bar_t))
 
         pad_freqs = [midi_to_hz(m) for m in chord_notes[:4]]
         pad_l, pad_r = synth_warm_pad(pad_freqs, bar_dur * 1.03, vel=0.050)
         add_stereo(music_l, music_r, pad_l, pad_r, bar_t)
 
-        chord_vel = 0.074 if is_atm_intro else (0.088 if is_workshop_lift else 0.082)
+        chord_vel = 0.078 if is_soft_intro else (0.088 if is_workshop_lift else 0.082)
         for idx_n, m in enumerate(chord_notes):
             pan = -0.35 + 0.175 * idx_n
             sl, sr_ = synth_rhodes_note(midi_to_hz(m), bar_dur * 0.96, vel=chord_vel, pan=pan)
             add_stereo(music_l, music_r, sl, sr_, bar_t + idx_n * 0.016)
 
-        if not is_atm_intro and bar_t + 2.6 * beat < finale_start:
+        if bar_t + 2.6 * beat < finale_start:
             for idx_n, m in enumerate(chord_notes[1:]):
                 sl, sr_ = synth_rhodes_note(midi_to_hz(m), beat * 1.35, vel=0.044, pan=0.25 - 0.15 * idx_n)
                 add_stereo(music_l, music_r, sl, sr_, bar_t + 2.5 * beat + idx_n * 0.01)
 
-        bass_vel = 0.145 if is_atm_intro else (0.175 if is_soft_intro else 0.210)
+        bass_vel = 0.185 if is_soft_intro else 0.210
         bl, br = synth_bass_note(midi_to_hz(root_midi - 12), min(beat * 1.9, bar_dur), vel=bass_vel)
         add_stereo(music_l, music_r, bl, br, bar_t)
-        if not is_atm_intro and bar_t + 2.6 * beat < finale_start:
+        if bar_t + 2.6 * beat < finale_start:
             bl2, br2 = synth_bass_note(midi_to_hz(root_midi - 12), beat * 1.25, vel=bass_vel * 0.8)
             add_stereo(music_l, music_r, bl2, br2, bar_t + 2.5 * beat)
 
-        if not is_atm_intro:
-            perc_scale = 0.65 if is_soft_intro else (1.02 if is_workshop_lift else 0.90)
-            for kb in (0.0, 2.0):
-                if bar_t + kb * beat < finale_start - 0.12:
-                    kl, kr = synth_kick(vel=0.195 * perc_scale)
-                    add_stereo(music_l, music_r, kl, kr, bar_t + kb * beat)
-            if not is_soft_intro:
-                for rb in (1.0, 3.0):
-                    if bar_t + rb * beat < finale_start - 0.12:
-                        rl, rr = synth_rim(rng, vel=0.050 * perc_scale)
-                        add_stereo(music_l, music_r, rl, rr, bar_t + rb * beat)
-            for eighth in range(8):
-                if bar_t + eighth * 0.5 * beat < finale_start - 0.10:
-                    vel = (0.028 if eighth % 2 == 0 else 0.016) * perc_scale
-                    sh_l, sh_r = synth_shaker(rng, vel=vel, pan=0.22 if eighth % 2 == 0 else -0.18)
-                    add_stereo(music_l, music_r, sh_l, sh_r, bar_t + eighth * 0.5 * beat)
+        perc_scale = 0.78 if is_soft_intro else (1.02 if is_workshop_lift else 0.90)
+        for kb in (0.0, 2.0):
+            if bar_t + kb * beat < finale_start - 0.12:
+                kl, kr = synth_kick(vel=0.195 * perc_scale)
+                add_stereo(music_l, music_r, kl, kr, bar_t + kb * beat)
+        for rb in (1.0, 3.0):
+            if bar_t + rb * beat < finale_start - 0.12:
+                rl, rr = synth_rim(rng, vel=0.050 * perc_scale)
+                add_stereo(music_l, music_r, rl, rr, bar_t + rb * beat)
+        for eighth in range(8):
+            if bar_t + eighth * 0.5 * beat < finale_start - 0.10:
+                vel = (0.028 if eighth % 2 == 0 else 0.016) * perc_scale
+                sh_l, sh_r = synth_shaker(rng, vel=vel, pan=0.22 if eighth % 2 == 0 else -0.18)
+                add_stereo(music_l, music_r, sh_l, sh_r, bar_t + eighth * 0.5 * beat)
 
-        if 3 <= b < num_bars - 1:
-            mel_vel = 0.062 if is_workshop_lift else 0.050
+        if 1 <= b < num_bars - 1:
+            mel_vel = 0.062 if is_workshop_lift else 0.052
             for step_b, note_m in melody_patterns[b % 4]:
                 t_note = bar_t + step_b * beat
                 if t_note < finale_start - 0.2:
@@ -1921,7 +1956,7 @@ def generate_band_proppen_audio(
         return round(pw[0] + 0.02, 3) if pw else round(cue_by_id[cid]["startSec"] + 1.4, 3)
 
     foley_events = [
-        {"type": "tire_air_hiss", "scene": 1, "startSec": round(cue_by_id["s1_c2"]["startSec"] + 0.45, 3), "durSec": 0.80, "gain": 0.125},
+        {"type": "tire_air_hiss", "scene": 1, "startSec": round(cue_by_id["s1_c1"]["startSec"] + 1.35, 3), "durSec": 0.85, "gain": 0.132},
         {"type": "soapy_bubbles", "scene": 2, "startSec": _pw_start("s2_c3"), "durSec": 0.68, "gain": 0.120, "bubbles": True},
         {"type": "soapy_bubbles", "scene": 3, "startSec": round(cue_by_id["s3_c1"]["startSec"] + 0.50, 3), "durSec": 0.65, "gain": 0.118, "bubbles": True},
         # Spotlight 1: Post-A1 air hiss
@@ -1979,12 +2014,30 @@ def generate_band_proppen_audio(
             raise ValueError(f"Unknown foley type: {ft}")
         add_stereo(sfx_l, sfx_r, fl, fr, st)
 
+    # Cold-Open 3D Wheel Slam + Intro 2-Step Split Wipe
+    isl_l, isl_r = synth_intro_slam(foley_rng, vel=0.140)
+    add_stereo(sfx_l, sfx_r, isl_l, isl_r, 0.02)
+    iw_l, iw_r = synth_whoosh(foley_rng, vel=0.078, dur=0.36)
+    add_stereo(sfx_l, sfx_r, iw_l, iw_r, max(0.0, cue_by_id["s1_c2"]["startSec"] - 0.18))
+
+    # Major Phase Diagonal Speed-Slash Stingers vs Internal Camera Whip-Pan Whooshes
+    major_phase_scenes = {2, 3, 5, 7, 8}
     for sc in scenes_out[1:]:
-        wl, wr = synth_whoosh(foley_rng, vel=0.052)
-        add_stereo(sfx_l, sfx_r, wl, wr, max(0.0, sc["startSec"] - 0.14))
+        sc_num = int(sc["scene"])
+        if sc_num in major_phase_scenes:
+            stl, str_ = synth_phase_stinger(foley_rng, vel=0.088, emerald=(sc_num >= 5))
+            add_stereo(sfx_l, sfx_r, stl, str_, max(0.0, sc["startSec"] - 0.24))
+        else:
+            wl, wr = synth_whoosh(foley_rng, vel=0.064, dur=0.30)
+            add_stereo(sfx_l, sfx_r, wl, wr, max(0.0, sc["startSec"] - 0.15))
+
+    # Internal Sub-Beat Whip-Pan Swishes (0A->0B, 5A->5B, 7A->7B)
+    for whip_cid in ("s2_c3", "s5_c2", "s7_c2"):
+        wl, wr = synth_whoosh(foley_rng, vel=0.056, dur=0.26)
+        add_stereo(sfx_l, sfx_r, wl, wr, max(0.0, cue_by_id[whip_cid]["startSec"] - 0.20))
 
     fan_l, fan_r = synth_fanfare(vel=0.108)
-    add_stereo(sfx_l, sfx_r, fan_l, fan_r, scenes_out[-1]["startSec"] + 0.06)
+    add_stereo(sfx_l, sfx_r, fan_l, fan_r, scenes_out[-1]["startSec"] + 0.08)
 
     mix_l = vo_l + music_l + sfx_l
     mix_r = vo_r + music_r + sfx_r
@@ -2006,8 +2059,8 @@ def generate_band_proppen_audio(
         wf.writeframes(interleaved.tobytes())
 
     timeline = {
-        "version": "3.0",
-        "title": "Oefening 3 — Band proppen & Combi-reparatie (v3.0 Fullscreen Cinema)",
+        "version": "4.0",
+        "title": "Oefening 3 — Band proppen & Combi-reparatie (v4.0 Sculta 3D Intro & YouTube Transitions)",
         "fps": FPS,
         "sampleRate": SR,
         "totalFrames": total_frames,

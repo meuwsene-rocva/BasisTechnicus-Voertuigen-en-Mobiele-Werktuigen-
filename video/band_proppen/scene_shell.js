@@ -153,16 +153,51 @@ function buildStudioCss() {
     /* Band 2: 100% Fullscreen Cinema Stage y = 86..896 (w = 1824px, h = 810px) */
     #main-stage {
       position: absolute; left: 48px; top: 86px; width: 1824px; height: 810px;
-      overflow: hidden;
+      border-radius: 24px; overflow: hidden; background: #100F0E;
     }
     .scene-pane {
       position: absolute; left: 0; top: 0; width: 1824px; height: 810px;
       display: none; align-items: stretch; justify-content: space-between;
+      border-radius: 24px; overflow: hidden; transform-origin: center center;
     }
     .stage-full {
       width: 1824px; height: 810px; border-radius: 24px; overflow: hidden;
       background: #141312; border: 1.5px solid rgba(255,255,255,0.13);
       box-shadow: 0 20px 48px rgba(0,0,0,0.55); position: relative;
+    }
+
+    /* YouTube-Explainer 14-deg Diagonal Speed-Slash & Phase Stinger Overlay */
+    #yt-slash-overlay {
+      position: absolute; inset: 0; z-index: 60; pointer-events: none;
+      display: none; overflow: hidden; border-radius: 24px;
+    }
+    .yt-slash-ribbon {
+      position: absolute; top: 0; width: 150px; height: 100%;
+      transform: skewX(-14deg);
+      background: linear-gradient(90deg, #ED1A3B 0%, #ED7C1A 48%, #FFFFFF 82%, rgba(255,255,255,0) 100%);
+      box-shadow: 0 0 42px rgba(237,124,26,0.65);
+    }
+    .yt-slash-trail {
+      position: absolute; top: 0; width: 44px; height: 100%;
+      transform: skewX(-14deg);
+      background: rgba(255,255,255,0.88);
+    }
+    #yt-stinger-pill {
+      position: absolute; left: 50%; top: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      padding: 16px 36px; border-radius: 999px;
+      background: rgba(18,17,16,0.96);
+      border: 2.5px solid #ED7C1A;
+      box-shadow: 0 22px 54px rgba(0,0,0,0.78), 0 0 34px rgba(237,124,26,0.45);
+      display: flex; align-items: center; gap: 16px; white-space: nowrap;
+    }
+    #yt-stinger-tag {
+      padding: 6px 14px; border-radius: 999px; background: #ED7C1A; color: #FFFFFF;
+      font-size: 14px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    #yt-stinger-title {
+      font-family: 'Anton', 'Inter', sans-serif; font-size: 32px; letter-spacing: 0.02em;
+      color: #FFFFFF; text-transform: uppercase;
     }
 
     /* Band 3: Lower-Third Voice Equalizer + Progressive Subtitle Bar y = 904..996 (h = 92px) */

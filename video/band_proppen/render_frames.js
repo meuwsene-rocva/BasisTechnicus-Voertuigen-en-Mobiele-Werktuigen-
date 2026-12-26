@@ -188,7 +188,8 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
         '.sc8-col',
         '.sc8-golden',
         '.sc8-cta',
-        '.sc1-case-box',
+        '.sc1-tele-box',
+        '.sc1-pod',
         '.sc1-part-card',
       ];
 
@@ -212,7 +213,7 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
         const chapBar = r('chap-bar');
         const globPr = r('global-prog');
 
-        // 1. 4-band, 2-column, and 14-chapter-pill disjointness
+        // 1. 4-band and 4-phase-block disjointness
         if (topAcc.bottom > topBar.top + 0.6) errs.push(`top-accent overlaps top-bar (${topAcc.bottom} > ${topBar.top})`);
         if (topBar.bottom > mainSt.top + 0.6) errs.push(`top-bar overlaps main-stage (${topBar.bottom} > ${mainSt.top})`);
         if (mainSt.bottom > subBar.top + 0.6) errs.push(`main-stage overlaps studio-sub (${mainSt.bottom} > ${subBar.top})`);
@@ -229,6 +230,17 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
           }
         }
 
+        // Active scene(s) identification (1 steady-state pane, or 2 simultaneous panes during YouTube speed-slash / dolly transition)
+        const visPanes = [];
+        for (let s = 1; s <= 8; s++) {
+          const pane = document.getElementById('sc-' + s);
+          if (pane && window.getComputedStyle(pane).display !== 'none') {
+            visPanes.push(pane);
+          }
+        }
+        const inSceneTransition = visPanes.length > 1;
+        const activePane = visPanes[visPanes.length - 1] || null;
+
         // Strict +1px scroll overflow check on all visible containers and overflow:hidden boxes
         for (const sel of selectors) {
           for (const node of document.querySelectorAll(sel)) {
@@ -236,6 +248,7 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
             if (st.display === 'none' || st.visibility === 'hidden') continue;
             const rect = node.getBoundingClientRect();
             if (rect.width === 0 || rect.height === 0) continue;
+            if (inSceneTransition && (sel === '#main-stage' || sel === '.scene-pane')) continue;
             if (node.scrollHeight > node.clientHeight + 1) {
               errs.push(`Vertical overflow on ${sel}#${node.id || ''}: scrollHeight=${node.scrollHeight} > clientHeight=${node.clientHeight}`);
             }
@@ -266,41 +279,29 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
           }
         }
 
-        // Active scene identification & column/stack disjointness
-        let activePane = null;
-        for (let s = 1; s <= 8; s++) {
-          const pane = document.getElementById('sc-' + s);
-          if (pane && window.getComputedStyle(pane).display !== 'none') {
-            activePane = pane;
-            break;
-          }
-        }
-
-        if (activePane) {
-          const sLeft = activePane.querySelector('.stage-left');
-          const sRail = activePane.querySelector('.stage-rail');
-          if (sLeft && sRail) {
-            const lr = sLeft.getBoundingClientRect();
-            const rr = sRail.getBoundingClientRect();
-            if (lr.right > rr.left + 0.6) {
-              errs.push(`Stage left overlaps right rail: ${lr.right} > ${rr.left}`);
-            }
-            const kids = Array.from(sRail.children).filter((c) => window.getComputedStyle(c).display !== 'none');
-            for (let k = 0; k + 1 < kids.length; k++) {
-              const b1 = kids[k].getBoundingClientRect();
-              const b2 = kids[k + 1].getBoundingClientRect();
-              if (b1.bottom > b2.top + 0.6) {
-                errs.push(`Rail card overlap: ${b1.bottom} > ${b2.top}`);
+        if (activePane && !inSceneTransition) {
+          if (activePane.id === 'sc-1') {
+            const act1 = document.getElementById('sc1-act1-hud');
+            const act2 = document.getElementById('sc1-act2-hud');
+            if (act1 && isDisplayed(act1)) {
+              const leftCol = act1.querySelector('.sc1-left-col');
+              if (leftCol) {
+                const kids = Array.from(leftCol.children);
+                for (let k = 0; k + 1 < kids.length; k++) {
+                  const b1 = kids[k].getBoundingClientRect();
+                  const b2 = kids[k + 1].getBoundingClientRect();
+                  if (b1.bottom > b2.top + 0.6) {
+                    errs.push(`Scene 1 Act1 block overlap between child ${k} and ${k + 1}: ${b1.bottom} > ${b2.top}`);
+                  }
+                }
               }
             }
-          }
-          if (activePane.id === 'sc-1') {
-            const kids = Array.from(activePane.querySelector('.sc1-overlay').children);
-            for (let k = 0; k + 1 < kids.length; k++) {
-              const b1 = kids[k].getBoundingClientRect();
-              const b2 = kids[k + 1].getBoundingClientRect();
-              if (b1.bottom > b2.top + 0.6) {
-                errs.push(`Scene 1 block overlap between child ${k} and ${k + 1}: ${b1.bottom} > ${b2.top}`);
+            if (act2 && isDisplayed(act2)) {
+              const podA = document.getElementById('sc1-pod-a').getBoundingClientRect();
+              const vsB = document.getElementById('sc1-vs-badge').getBoundingClientRect();
+              const podB = document.getElementById('sc1-pod-b').getBoundingClientRect();
+              if (podA.right > vsB.left + 0.6 || vsB.right > podB.left + 0.6) {
+                errs.push(`Scene 1 Act2 pods overlap center connector`);
               }
             }
           }
@@ -329,11 +330,12 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
         //    SVG Z-Order Paint-Occlusion Check (DOM paint order + elementsFromPoint), and
         //    Animated Tool/Actor Group vs Callout Pill/Text Non-Collision Check!
         const inCrossDissolve =
+          inSceneTransition ||
           (isDisplayed(document.getElementById('s2-beat-road')) && isDisplayed(document.getElementById('s2-beat-zones'))) ||
           (isDisplayed(document.getElementById('s5-beat-wheel')) && isDisplayed(document.getElementById('s5-beat-split'))) ||
           (isDisplayed(document.getElementById('s7-beat-combi')) && isDisplayed(document.getElementById('s7-beat-finish')));
 
-        for (const svgEl of document.querySelectorAll('svg')) {
+        for (const svgEl of (inCrossDissolve ? [] : document.querySelectorAll('svg'))) {
           if (!isSvgNodeVisible(svgEl)) continue;
           const svgRect = svgEl.getBoundingClientRect();
           if (svgRect.width <= 0 || svgRect.height <= 0) continue;
@@ -573,7 +575,10 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
     fs.mkdirSync(previewDir, { recursive: true });
     const c = (id) => timeline.cues.find((x) => x.id === id);
     const previews = [
-      { name: '01_sc1_intro_14bar.png', t: c('s1_c2').startSec + 2.2 },
+      { name: '00a_sc1_3d_wheel_rollin.png', t: 1.15 },
+      { name: '00b_sc1_3d_macro_screw_scan.png', t: 3.65 },
+      { name: '01_sc1_3d_split_tools.png', t: c('s1_c2').startSec + 2.3 },
+      { name: '01b_yt_slash_transition_fase1.png', t: timeline.scenes[1].startSec },
       { name: '02_sc2_0A_nweg_80kmh.png', t: c('s2_c2').startSec + 1.2 },
       { name: '03_sc2_0B_flex_zones.png', t: c('s2_c3').startSec + 2.0 },
       { name: '04_sc3_A1_zeepsop_tang.png', t: c('s3_c1').startSec + 2.0 },
@@ -582,6 +587,7 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
       { name: '07_sc3_A4_borglus_twist.png', t: c('s3_c4').endSec - 0.5 },
       { name: '08_sc4_A5_mes_3_4mm.png', t: c('s4_c1').startSec + 1.6 },
       { name: '09_sc4_A6_23bar_xray_roest.png', t: c('s4_c2').endSec - 0.6 },
+      { name: '09b_yt_slash_transition_fase3.png', t: timeline.scenes[4].startSec },
       { name: '10_sc5_B1_wisselmachine_0bar.png', t: c('s5_c1').endSec - 0.4 },
       { name: '11_sc5_B2_spreider_50_50.png', t: c('s5_c2').startSec + 2.0 },
       { name: '12_sc6_B3_ruwschijf_lagetoeren.png', t: c('s6_c1').endSec - 0.5 },
@@ -686,31 +692,49 @@ async function main() {
   const heroDataUri = `data:image/webp;base64,${heroB64}`;
   const html = buildStageHtml(timeline, heroDataUri);
 
-  const numWorkers = opts.auditOnly ? 1 : opts.workers;
-  const browser = await chromium.launch({
-    headless: true,
-    args: [
-      '--no-sandbox',
-      '--disable-dev-shm-usage',
-      '--disable-gpu',
-      '--disable-extensions',
-      '--disable-background-networking',
-      '--disable-sync',
-      '--mute-audio',
-      '--hide-scrollbars',
-      '--font-render-hinting=none',
-    ],
-  });
+  const scultaDir = path.join(__dirname, 'sculta');
+  const scultaCache = new Map();
+  for (const fn of ['three_sculta_runtime.min.js', 'wheel_puncture.glb', 'tool_noodprop.glb', 'tool_combiprop.glb']) {
+    const fp = path.join(scultaDir, fn);
+    if (!fs.existsSync(fp)) throw new Error(`Missing required Sculta 3D asset: ${fp}`);
+    scultaCache.set(fn, fs.readFileSync(fp));
+  }
 
-  try {
-    const context = await browser.newContext({
+  const launchPool = async (poolWorkers) => {
+    const br = await chromium.launch({
+      headless: true,
+      args: [
+        '--no-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+        '--disable-extensions',
+        '--disable-background-networking',
+        '--disable-sync',
+        '--mute-audio',
+        '--hide-scrollbars',
+        '--font-render-hinting=none',
+      ],
+    });
+    const ctx = await br.newContext({
       viewport: { width: 1920, height: 1080 },
       deviceScaleFactor: 1,
     });
-
-    const pages = await Promise.all(
-      Array.from({ length: numWorkers }, async (_, w) => {
-        const p = await context.newPage();
+    await ctx.route('https://local.sculta/**', async (route) => {
+      const urlObj = new URL(route.request().url());
+      const base = path.basename(urlObj.pathname);
+      const body = scultaCache.get(base);
+      if (!body) { await route.abort(); return; }
+      const ctype = base.endsWith('.js') ? 'application/javascript' : 'model/gltf-binary';
+      await route.fulfill({
+        status: 200,
+        contentType: ctype,
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        body,
+      });
+    });
+    const pgs = await Promise.all(
+      Array.from({ length: poolWorkers }, async (_, w) => {
+        const p = await ctx.newPage();
         await p.setContent(html, { waitUntil: 'networkidle', timeout: 45000 });
         const fontCheck = await p.evaluate(() => window.initStage());
         const allFontsOk = Object.values(fontCheck).every((v) => v === true);
@@ -718,14 +742,18 @@ async function main() {
           throw new Error(`Google Fonts explicit weight check failed on tab ${w}: ${JSON.stringify(fontCheck)}`);
         }
         if (w === 0) {
-          console.log(`[render/fonts] Verified loaded font weights:`, JSON.stringify(fontCheck));
+          console.log(`[render/fonts] Verified loaded font weights & Sculta 3D stage:`, JSON.stringify(fontCheck));
         }
         return p;
       })
     );
+    return { br, ctx, pgs };
+  };
 
-    // Always run full DOM safe-zone non-overlap / non-clipping / zero-URL audit on Tab 0
-    await runDomSafeZoneAudit(pages[0], timeline, opts.previewDir);
+  const numWorkers = opts.auditOnly ? 1 : opts.workers;
+  const pool = await launchPool(numWorkers);
+  try {
+    await runDomSafeZoneAudit(pool.pgs[0], timeline, opts.previewDir);
 
     if (opts.auditOnly) {
       return;
@@ -767,21 +795,20 @@ async function main() {
     const tStart = Date.now();
     let nextQueueIdx = 0;
 
-    async function workerLoop(workerIdx) {
+    await Promise.all(pool.pgs.map(async (pg, wIdx) => {
       while (true) {
         const qIdx = nextQueueIdx++;
         if (qIdx >= ranges.length) break;
         const r = ranges[qIdx];
         const expFrames = r.endFrame - r.startFrame;
         if (isShardIntact(r.shardPath, expFrames)) {
-          console.log(`[render/w${workerIdx}] Reusing verified intact shard_${String(r.shardIdx).padStart(2, '0')}.mkv (${expFrames} frames)`);
+          console.log(`[render/w${wIdx}] Reusing verified intact shard_${String(r.shardIdx).padStart(2, '0')}.mkv (${expFrames} frames)`);
           continue;
         }
-        await renderShard(workerIdx, pages[workerIdx], context, r.startFrame, r.endFrame, fps, r.shardPath);
+        await renderShard(wIdx, pg, pool.ctx, r.startFrame, r.endFrame, fps, r.shardPath);
       }
-    }
+    }));
 
-    await Promise.all(pages.map((_, wIdx) => workerLoop(wIdx)));
     const totalSec = ((Date.now() - tStart) / 1000).toFixed(1);
     const effFps = (totalFrames / Math.max(0.1, (Date.now() - tStart) / 1000)).toFixed(1);
     console.log(`[render] Completed ${totalFrames} unique frames in ${totalSec}s (effective ${effFps} fps)`);
@@ -789,7 +816,7 @@ async function main() {
     const concatLines = ranges.map((r) => `file '${r.shardPath.replace(/'/g, "'\\''")}'`).join('\n') + '\n';
     fs.writeFileSync(opts.shardsList, concatLines, 'utf-8');
   } finally {
-    await browser.close();
+    await pool.br.close();
   }
 }
 
