@@ -1,26 +1,17 @@
 #!/usr/bin/env python3
 """
-BTVMW Oefenwerkplaats — Exercise 3 "Band proppen" Audio-First Studio Master Generator (v2.0)
+BTVMW Oefenwerkplaats — Exercise 3 "Band proppen" Audio-First Studio Master Generator (v3.0)
 
-Major v2.0 Vocal & Acoustic Upgrades ("Stemgebruik & Dynamiek"):
-  1. Natural, idiomatic MBO-docent Nederlands: 100% grammatically complete conversational sentences
-     (zero robotic telegram-Dutch fragments, zero "deel aa / deel beej", zero English homographs).
-  2. Dual-Clause Expressive Teaching Synthesis (`two_part` & `question` cues):
-     - Synthesizes the active *HANDELING* clause at an energetic teacher pace/register (+5%..+6%, +2Hz)
-       and the *WAAROM* insight clause at a warm, grounded register (+2%..+3%, -1Hz..+0Hz),
-       separated by an organic 220–280 ms rhetorical thinking pause where workshop foley shines.
-  3. Rich Human Prosody Shaping (Phase-Aligned WSOLA):
-     - Subtle -28 dB studio intake breaths (~140 ms formant-shaped airflow) at major transitions
-     - +3.0 st rising Dutch question-intonation lifts (s2_c3, s5_c2, s6_c1)
-     - WordBoundary-locked +1.85 st focus prominence accents on technical keywords
-     - [+1.75, +2.15, +2.65] st rising enumeration stair-step arcs (s2_c1, s7_c2)
-     - Natural declarative sentence-final declination (-1.15..-1.45 st) & closing tail ritardando (s8_c2)
-  4. Open, Uncompressed Vocal Micro-Dynamics:
-     - Removed the v1.0 `0.85 * tanh` crest squasher; gentle RMS balancing + per-cue expressive gain
-       preserves natural consonant transients and human loudness range (LRA ~3.8–5.2 LU).
-  5. Expanded 9-Effect Sample-Synced Workshop Foley Suite + 112 BPM Multiband Vocal-Pocket Music Bed:
-     - `tire_air_hiss`, `soapy_bubbles`, `reamer_rasp`, `plug_loop_plop`, `knife_trim_slice`,
-       `air_compressor`, `low_rpm_drill_buff`, `vacuum_clean`, `stitcher_roller`, `balancer_spin_lock`.
+Major v3.0 MBO-2 Didactic & Vocal Upgrades:
+  1. Calm, un-rushed MBO mentor cadence (+2%..+5% instead of +10%..+12%) with ~30% fewer words
+     so visual demonstrations lead and extrinsieke cognitieve belasting drops sharply (Mayer).
+  2. Dedicated 0.80s–1.15s "Kijk- & Luisterpauzes" (Foley Silence Spotlights) after key tool
+     actions (air hiss, 3x reamer rasp, borg-lus plop, knife slice, 0 bar deflation, low-RPM
+     buffing, 4x center-outward drukroller, 0g balancer lock) where the voice pauses completely
+     and workshop foley rings out in the foreground (+3 dB spotlight boost in silence).
+  3. Step B6 split into two relaxed cues (s7_c2 & s7_c3) so niveau-2 students absorb mounting
+     (vlak snijden, nieuw ventiel, montagepasta op krijt) separately from balancing (2,3 bar, 0 g).
+  4. 4 Working-Memory Phase Chunks (F1..F4) exported directly in timeline.json (replacing 14 tiny pills).
 """
 
 import argparse
@@ -43,10 +34,11 @@ SR = 44100
 FPS = 60
 DEFAULT_VOICE = "en-US-AvaMultilingualNeural"
 
-CHAPTER_ORDER = [
-    "0A", "0B",
-    "A1", "A2", "A3", "A4", "A5", "A6",
-    "B1", "B2", "B3", "B4", "B5", "B6",
+PHASE_DEFS = [
+    {"id": "F1", "num": "1", "title": "Veilig & Bandzone", "sub": "80 km/h berm · Loopvlak ≤ 6 mm", "part": "A"},
+    {"id": "F2", "num": "2", "title": "Deel A · Noodprop", "sub": "Ruimen · 2/3 veter · Borg-lus", "part": "A"},
+    {"id": "F3", "num": "3", "title": "Deel B · Voorbereiden", "sub": "0 bar · Keuren · Lage toeren · MAT", "part": "B"},
+    {"id": "F4", "num": "4", "title": "Combi-prop & 0 g", "sub": "Midden → buiten · Ventiel · Balans", "part": "B"},
 ]
 
 SCENE_DEFS = [
@@ -55,361 +47,398 @@ SCENE_DEFS = [
         "id": "sc1_intro",
         "title": "Praktijkinstructie · Band proppen & combi-reparatie",
         "partBadge": "INTRO · OEFENING 3",
+        "phaseId": "INTRO",
         "mood": "hero",
     },
     {
         "scene": 2,
         "id": "sc2_safety_zones",
-        "title": "Vooraf · Veilig werken langs een 80 km/h-weg & Bandzones keuren",
-        "partBadge": "VOORAF · STAP 0A–0B",
+        "title": "Fase 1 · Veilig langs een 80 km/h-weg & Alleen het loopvlak proppen",
+        "partBadge": "FASE 1 · VEILIG & ZONE",
+        "phaseId": "F1",
         "mood": "orange",
     },
     {
         "scene": 3,
         "id": "sc3_deel_a_plug",
-        "title": "Deel A · Lek vinden, ruimen & veter op 2/3 tot borg-lus trekken",
-        "partBadge": "DEEL A · STAP A1–A4",
+        "title": "Fase 2 · Schroef recht trekken, 3× ruimen & veter op 2/3 tot borg-lus",
+        "partBadge": "FASE 2 · DEEL A NOODPROP",
+        "phaseId": "F2",
         "mood": "orange",
     },
     {
         "scene": 4,
         "id": "sc4_deel_a_finish",
-        "title": "Deel A · Afwerken op 3–4 mm, 2,3 bar & waarom dit tijdelijk blijft",
-        "partBadge": "DEEL A · STAP A5–A6",
+        "title": "Fase 2 · Afwerken op 3–4 mm, 2,3 bar & waarom dit tijdelijk blijft",
+        "partBadge": "FASE 2 · DEEL A TIJDELIJK",
+        "phaseId": "F2",
         "mood": "warn",
     },
     {
         "scene": 5,
         "id": "sc5_deel_b_inspect",
-        "title": "Deel B · Krijtstreep bij ventiel, 0,0 bar drukloos & inner liner keuren",
-        "partBadge": "DEEL B · STAP B1–B2",
+        "title": "Fase 3 · Geel krijt bij ventiel, 0,0 bar drukloos & inner liner keuren",
+        "partBadge": "FASE 3 · DEEL B KEUREN",
+        "phaseId": "F3",
         "mood": "green",
     },
     {
         "scene": 6,
         "id": "sc6_deel_b_prep",
-        "title": "Deel B · 6 mm boren, ruwen op lage toeren, reinigen & MAT drogen",
-        "partBadge": "DEEL B · STAP B3–B5a",
+        "title": "Fase 3 · 6 mm boren, lage toeren, reinigen & 100% MAT laten drogen",
+        "partBadge": "FASE 3 · DEEL B VOORBEREIDEN",
+        "phaseId": "F3",
         "mood": "green",
     },
     {
         "scene": 7,
         "id": "sc7_deel_b_combi",
-        "title": "Deel B · Combi-prop trekken, midden → buiten aanrollen & balanceren",
-        "partBadge": "DEEL B · STAP B5b–B6",
+        "title": "Fase 4 · Combi-prop midden → buiten aanrollen, nieuw ventiel & 0 g balans",
+        "partBadge": "FASE 4 · COMBI-PROP & 0 G",
+        "phaseId": "F4",
         "mood": "green",
     },
     {
         "scene": 8,
         "id": "sc8_summary",
         "title": "Samenvatting · Noodprop vs. Combi-prop & Start Oefening 3",
-        "partBadge": "SAMENVATTING · OEFENING 3",
+        "partBadge": "KLAAR VOOR OEFENING 3",
+        "phaseId": "SUMMARY",
         "mood": "summary",
     },
 ]
 
 VO_CUES = [
-    # ==================== SCENE 1: INTRO & PRAKTIJKCASUS ====================
+    # ==================== SCENE 1: INTRO & CASUS ====================
     {
         "id": "s1_c1",
         "scene": 1,
-        "stepId": "INTRO",
+        "phaseId": "INTRO",
+        "stepTag": "INTRO",
         "prosodyType": "two_part",
         "breathBefore": False,
         "gain": 1.05,
-        "text": "Welkom bij MBO College Westpoort! Zo repareer je stap voor stap een lekke band.",
+        "gapAfterSec": 0.50,
+        "text": "Welkom bij MBO College Westpoort! Zo herstel je een lekke autoband.",
         "displayChunks": [
             "Welkom bij MBO College Westpoort!",
-            "Zo repareer je stap voor stap een lekke band.",
+            "Zo herstel je een lekke autoband.",
         ],
         "part1": "Welkom bij MBO Colleezje Westpoort!",
-        "part1_rate": "+4%",
+        "part1_rate": "+2%",
         "part1_pitch": "+2Hz",
-        "pause_ms": 230,
-        "part2": "Zo repareer je stap voor stap een lekke band.",
-        "part2_rate": "+10%",
+        "pause_ms": 260,
+        "part2": "Zo herstel je een lekke autoband.",
+        "part2_rate": "+6%",
         "part2_pitch": "+1Hz",
-        "accentWords": ["stap voor stap"],
+        "accentWords": ["lekke autoband"],
     },
     {
         "id": "s1_c2",
         "scene": 1,
-        "stepId": "INTRO",
+        "phaseId": "INTRO",
+        "stepTag": "CASUS · 1,4 BAR",
         "prosodyType": "two_part",
         "breathBefore": True,
         "gain": 1.03,
-        "text": "Een schroef in het loopvlak op 1,4 bar: eerst een noodprop onderweg, daarna een blijvende combi-prop in de werkplaats.",
+        "gapAfterSec": 0.72,
+        "text": "Rechtsvoor zit een schroef op 1,4 bar: eerst een noodprop onderweg, daarna een combi-prop binnenuit.",
         "displayChunks": [
-            "Een schroef in het loopvlak op 1,4 bar:",
+            "Rechtsvoor zit een schroef op 1,4 bar:",
             "eerst een noodprop onderweg,",
-            "daarna een blijvende combi-prop in de werkplaats.",
+            "daarna een combi-prop binnenuit.",
         ],
-        "part1": "Een schroef in het loopvlak op één komma vier bar:",
-        "part1_rate": "+11%",
+        "part1": "Rechtsvoor zit een schroef op één komma vier bar:",
+        "part1_rate": "+7%",
         "part1_pitch": "+1Hz",
-        "pause_ms": 230,
-        "part2": "eerst een noodprop onderweg, daarna een blijvende kombieprop in de werkplaats.",
-        "part2_rate": "+9%",
+        "pause_ms": 260,
+        "part2": "eerst een noodprop onderweg, daarna een kombieprop binnenuit.",
+        "part2_rate": "+5%",
         "part2_pitch": "+0Hz",
         "part2ChunkTriggers": [("daarna", 1)],
-        "accentWords": ["een komma vier", "noodprop", "blijvende kombieprop"],
+        "accentWords": ["een komma vier", "noodprop", "kombieprop"],
     },
 
-    # ==================== SCENE 2: VEILIGHEID (0A) & BANDZONES (0B) ====================
+    # ==================== SCENE 2: FASE 1 (VEILIG & BANDZONES) ====================
     {
         "id": "s2_c1",
         "scene": 2,
-        "stepId": "0A",
+        "phaseId": "F1",
+        "stepTag": "FASE 1 · VEILIGHEID",
         "prosodyType": "list",
-        "rate": "+12%",
+        "rate": "+7%",
         "pitch": "+2Hz",
         "breathBefore": True,
         "gain": 1.03,
-        "text": "Op een 80 km/h-weg zet je alarmlichten aan, trek je je veiligheidsvest ín de auto aan en zet je de driehoek op 30 tot 50 meter.",
+        "gapAfterSec": 0.48,
+        "text": "Zet op een 80 km/h-weg je alarmlichten aan, trek je veiligheidsvest ín de auto aan en stap rechts uit.",
         "displayChunks": [
-            "Op een 80 km/h-weg zet je alarmlichten aan,",
-            "trek je je veiligheidsvest ín de auto aan",
-            "en zet je de driehoek op 30 tot 50 meter.",
+            "Zet op een 80 km/h-weg je alarmlichten aan,",
+            "trek je veiligheidsvest ín de auto aan",
+            "en stap rechts uit.",
         ],
-        "chunkTriggers": [("trek", 1), ("driehoek", 1)],
-        "spoken": "Op een tachtig-kilometerweg zet je alarmlichten aan, trek je je veiligheidsvest in de auto aan, en zet je de driehoek op dertig tot vijftig meter.",
-        "accentWords": ["dertig tot vijftig"],
+        "chunkTriggers": [("trek", 1), ("stap", 1)],
+        "spoken": "Zet op een tachtig-kilometerweg je alarmlichten aan, trek je veiligheidsvest in de auto aan, en stap rechts uit.",
+        "accentWords": ["in de auto", "rechts uit"],
     },
     {
         "id": "s2_c2",
         "scene": 2,
-        "stepId": "0A",
-        "prosodyType": "declarative",
-        "rate": "+9%",
-        "pitch": "-1Hz",
+        "phaseId": "F1",
+        "stepTag": "FASE 1 · 30–50 METER",
+        "prosodyType": "two_part",
         "breathBefore": False,
         "gain": 1.04,
-        "text": "Met 22 meter per seconde heeft verkeer dichterbij géén seconde reactietijd.",
+        "gapAfterSec": 0.62,
+        "text": "Plaats de driehoek op 30 tot 50 meter. Met 22 meter per seconde is dichterbij te laat.",
         "displayChunks": [
-            "Met 22 meter per seconde heeft verkeer dichterbij",
-            "géén seconde reactietijd.",
+            "Plaats de driehoek op 30 tot 50 meter.",
+            "Met 22 meter per seconde is dichterbij te laat.",
         ],
-        "chunkTriggers": [("geen", 1)],
-        "spoken": "Met tweeëntwintig meter per seconde heeft verkeer dichterbij geen seconde reactietijd.",
-        "accentWords": ["geen seconde"],
+        "part1": "Plaats de driehoek op dertig tot vijftig meter.",
+        "part1_rate": "+7%",
+        "part1_pitch": "+1Hz",
+        "pause_ms": 250,
+        "part2": "Met tweeëntwintig meter per seconde is dichterbij te laat.",
+        "part2_rate": "+5%",
+        "part2_pitch": "-1Hz",
+        "accentWords": ["dertig tot vijftig", "te laat"],
     },
     {
         "id": "s2_c3",
         "scene": 2,
-        "stepId": "0B",
+        "phaseId": "F1",
+        "stepTag": "FASE 1 · BANDZONE",
         "prosodyType": "question",
         "breathBefore": True,
         "gain": 1.05,
-        "text": "Mag je overal proppen? Nee: alleen het loopvlak tot 6 mm, want schouder en zijwang veren een prop zo weer los.",
+        "gapAfterSec": 0.76,
+        "text": "Mag je overal proppen? Nee: alleen het loopvlak tot 6 mm, want de zijwang veert een prop los.",
         "displayChunks": [
             "Mag je overal proppen?",
             "Nee: alleen het loopvlak tot 6 mm,",
-            "want schouder en zijwang veren een prop zo weer los.",
+            "want de zijwang veert een prop los.",
         ],
         "question_part": "Mag je overal proppen?",
-        "question_rate": "+8%",
+        "question_rate": "+4%",
         "question_pitch": "+2Hz",
         "question_lift_semi": 3.1,
-        "pause_ms": 270,
-        "answer_part": "Nee: alleen het loopvlak tot zes millimeter, want schouder en zijwang veren een prop zo weer los.",
-        "answer_rate": "+10%",
+        "pause_ms": 300,
+        "answer_part": "Nee: alleen het loopvlak tot zes millimeter, want de zijwang veert een prop los.",
+        "answer_rate": "+6%",
         "answer_pitch": "+0Hz",
         "answerChunkTriggers": [("want", 1)],
-        "accentWords": ["alleen het loopvlak", "zo weer los"],
+        "accentWords": ["alleen het loopvlak", "prop los"],
     },
 
-    # ==================== SCENE 3: DEEL A (A1–A4) ====================
+    # ==================== SCENE 3: FASE 2 DEEL A (A1–A4 + FOLEY SPOTLIGHTS!) ====================
     {
         "id": "s3_c1",
         "scene": 3,
-        "stepId": "A1",
+        "phaseId": "F2",
+        "stepTag": "DEEL A · SCHROEF ERUIT",
         "prosodyType": "declarative",
-        "rate": "+12%",
+        "rate": "+7%",
         "pitch": "+2Hz",
         "breathBefore": True,
         "gain": 1.02,
-        "text": "Spuit onderweg zeepsop op het lek, trek de schroef met de tang recht eruit en werk vlot door.",
+        "gapAfterSec": 0.86,
+        "text": "Spuit zeepsop op het lek, trek de schroef recht los en werk vlot door.",
         "displayChunks": [
-            "Spuit onderweg zeepsop op het lek,",
-            "trek de schroef met de tang recht eruit en werk vlot door.",
+            "Spuit zeepsop op het lek,",
+            "trek de schroef recht los en werk vlot door.",
         ],
         "chunkTriggers": [("trek", 1)],
-        "spoken": "Spuit onderweg zeepsop op het lek, trek de schroef met de tang recht eruit, en werk vlot door.",
-        "accentWords": ["zeepsop", "recht eruit"],
+        "spoken": "Spuit zeepsop op het lek, trek de schroef recht los, en werk vlot door.",
+        "accentWords": ["zeepsop", "recht los"],
     },
     {
         "id": "s3_c2",
         "scene": 3,
-        "stepId": "A2",
+        "phaseId": "F2",
+        "stepTag": "DEEL A · 3× RUIMEN",
         "prosodyType": "two_part",
         "breathBefore": False,
-        "gain": 1.02,
-        "text": "Rasp het kanaal met de ruimer recht in en uit. Zo verdwijnen staalbramen en hecht de veter goed.",
+        "gain": 1.03,
+        "gapAfterSec": 0.60,
+        "text": "Rasp driemaal recht op en neer. Zo verdwijnen staalbramen en hecht de veter goed.",
         "displayChunks": [
-            "Rasp het kanaal met de ruimer recht in en uit.",
+            "Rasp driemaal recht op en neer.",
             "Zo verdwijnen staalbramen en hecht de veter goed.",
         ],
-        "part1": "Rasp het kanaal met de ruimer recht in en uit.",
-        "part1_rate": "+12%",
+        "part1": "Rasp driemaal recht op en neer.",
+        "part1_rate": "+6%",
         "part1_pitch": "+2Hz",
-        "pause_ms": 270,
+        "pause_ms": 860,
         "part2": "Zo verdwijnen staalbramen, en hecht de veter goed.",
-        "part2_rate": "+9%",
+        "part2_rate": "+5%",
         "part2_pitch": "+0Hz",
-        "accentWords": ["recht in en uit", "staalbramen"],
+        "accentWords": ["driemaal recht", "staalbramen"],
     },
     {
         "id": "s3_c3",
         "scene": 3,
-        "stepId": "A3",
+        "phaseId": "F2",
+        "stepTag": "DEEL A · 2/3 DIEPTE",
         "prosodyType": "two_part",
         "breathBefore": True,
         "gain": 1.03,
-        "text": "Duw de veter half door het oog tot twéé derde diepte. Ondieper schiet hij los; dieper valt hij erin.",
+        "gapAfterSec": 0.52,
+        "text": "Duw de veter half door het oog tot twéé derde. Ondieper schiet hij los; dieper valt hij erin.",
         "displayChunks": [
-            "Duw de veter half door het oog tot twéé derde diepte.",
+            "Duw de veter half door het oog tot twéé derde.",
             "Ondieper schiet hij los; dieper valt hij erin.",
         ],
-        "part1": "Duw de veter half door het oog tot twee derde diepte.",
-        "part1_rate": "+12%",
+        "part1": "Duw de veter half door het oog tot twee derde.",
+        "part1_rate": "+7%",
         "part1_pitch": "+2Hz",
-        "pause_ms": 230,
+        "pause_ms": 260,
         "part2": "Ondieper schiet hij los, en dieper valt hij erin.",
-        "part2_rate": "+9%",
+        "part2_rate": "+5%",
         "part2_pitch": "-1Hz",
         "accentWords": ["twee derde", "schiet hij los"],
     },
     {
         "id": "s3_c4",
         "scene": 3,
-        "stepId": "A4",
+        "phaseId": "F2",
+        "stepTag": "DEEL A · BORG-LUS",
         "prosodyType": "two_part",
         "breathBefore": False,
-        "gain": 1.04,
-        "text": "Trek de naald snel en recht terug, zónder te draaien. Binnenin vormt zich direct een stevige borg-lus.",
+        "gain": 1.05,
+        "gapAfterSec": 0.76,
+        "text": "Trek snel en recht terug, zónder te draaien. Binnenin klapt een stevige borg-lus open.",
         "displayChunks": [
-            "Trek de naald snel en recht terug, zónder te draaien.",
-            "Binnenin vormt zich direct een stevige borg-lus.",
+            "Trek snel en recht terug, zónder te draaien.",
+            "Binnenin klapt een stevige borg-lus open.",
         ],
-        "part1": "Trek de naald snel en recht terug, zonder te draaien.",
-        "part1_rate": "+12%",
+        "part1": "Trek snel en recht terug, zonder te draaien.",
+        "part1_rate": "+6%",
         "part1_pitch": "+2Hz",
-        "pause_ms": 250,
-        "part2": "Binnenin vormt zich direct een stevige borglus.",
-        "part2_rate": "+9%",
+        "pause_ms": 700,
+        "part2": "Binnenin klapt een stevige borglus open.",
+        "part2_rate": "+4%",
         "part2_pitch": "+0Hz",
         "accentWords": ["zonder te draaien", "stevige borglus"],
     },
 
-    # ==================== SCENE 4: DEEL A AFWERKEN & WAAROM TIJDELIJK (A5–A6) ====================
+    # ==================== SCENE 4: FASE 2 AFWERKEN & WAAROM TIJDELIJK ====================
     {
         "id": "s4_c1",
         "scene": 4,
-        "stepId": "A5",
+        "phaseId": "F2",
+        "stepTag": "DEEL A · 3–4 MM KRAAG",
         "prosodyType": "two_part",
         "breathBefore": True,
         "gain": 1.02,
-        "text": "Snijd af op drie tot vier millimeter boven het loopvlak. Te vlak snijden laat de prop loswerken.",
+        "gapAfterSec": 0.52,
+        "text": "Snijd af op drie tot vier millimeter. Te vlak snijden laat de prop loswerken.",
         "displayChunks": [
-            "Snijd af op drie tot vier millimeter boven het loopvlak.",
+            "Snijd af op drie tot vier millimeter.",
             "Te vlak snijden laat de prop loswerken.",
         ],
-        "part1": "Snijd af op drie tot vier millimeter boven het loopvlak.",
-        "part1_rate": "+12%",
+        "part1": "Snijd af op drie tot vier millimeter.",
+        "part1_rate": "+6%",
         "part1_pitch": "+1Hz",
-        "pause_ms": 220,
+        "pause_ms": 460,
         "part2": "Te vlak snijden laat de prop loswerken.",
-        "part2_rate": "+9%",
+        "part2_rate": "+5%",
         "part2_pitch": "-1Hz",
         "accentWords": ["drie tot vier millimeter", "loswerken"],
     },
     {
         "id": "s4_c2",
         "scene": 4,
-        "stepId": "A6",
+        "phaseId": "F2",
+        "stepTag": "DEEL A · TIJDELIJK!",
         "prosodyType": "two_part",
         "breathBefore": False,
         "gain": 1.05,
-        "text": "Pomp tot 2,3 bar en controleer met zeepsop. Dit blijft tijdelijk: vocht geeft roest in het staal en binnenschade zie je niet.",
+        "gapAfterSec": 0.78,
+        "text": "Pomp tot 2,3 bar. Dit blijft tijdelijk: vocht geeft roest en binnenschade zie je niet.",
         "displayChunks": [
-            "Pomp tot 2,3 bar en controleer met zeepsop.",
-            "Dit blijft tijdelijk: vocht geeft roest in het staal",
-            "en binnenschade zie je niet.",
+            "Pomp tot 2,3 bar.",
+            "Dit blijft tijdelijk: vocht geeft roest en binnenschade zie je niet.",
         ],
-        "part1": "Pomp tot twee komma drie bar, en controleer met zeepsop.",
-        "part1_rate": "+12%",
+        "part1": "Pomp tot twee komma drie bar.",
+        "part1_rate": "+6%",
         "part1_pitch": "+2Hz",
-        "pause_ms": 270,
-        "part2": "Dit blijft tijdelijk: vocht geeft roest in het staal en binnenschade zie je niet.",
-        "part2_rate": "+8%",
+        "pause_ms": 600,
+        "part2": "Dit blijft tijdelijk: vocht geeft roest en binnenschade zie je niet.",
+        "part2_rate": "+4%",
         "part2_pitch": "-1Hz",
-        "part2ChunkTriggers": [("binnenschade", 1)],
-        "accentWords": ["twee komma drie bar", "tijdelijk", "roest in het staal"],
+        "accentWords": ["twee komma drie bar", "tijdelijk", "vocht geeft roest"],
     },
 
-    # ==================== SCENE 5: DEEL B MARKEREN & INNER LINER KEUREN (B1–B2) ====================
+    # ==================== SCENE 5: FASE 3 KEUREN (KRIJT, 0 BAR & SPREIDER) ====================
     {
         "id": "s5_c1",
         "scene": 5,
-        "stepId": "B1",
+        "phaseId": "F3",
+        "stepTag": "DEEL B · KRIJT & 0 BAR",
         "prosodyType": "declarative",
-        "rate": "+12%",
+        "rate": "+7%",
         "pitch": "+2Hz",
         "breathBefore": True,
         "gain": 1.02,
-        "text": "In de werkplaats zet je geel bandenkrijt bij het ventiel en draai je de ventielkern eruit tot 0 bar.",
+        "gapAfterSec": 0.80,
+        "text": "Zet in de werkplaats geel krijt bij het ventiel en draai de kern eruit tot 0 bar.",
         "displayChunks": [
-            "In de werkplaats zet je geel bandenkrijt bij het ventiel",
-            "en draai je de ventielkern eruit tot 0 bar.",
+            "Zet in de werkplaats geel krijt bij het ventiel",
+            "en draai de kern eruit tot 0 bar.",
         ],
-        "chunkTriggers": [("ventielkern", 1)],
-        "spoken": "In de werkplaats zet je geel bandenkrijt bij het ventiel, en draai je de ventielkern eruit tot nul bar.",
-        "accentWords": ["geel bandenkrijt", "nul bar"],
+        "chunkTriggers": [("draai", 1)],
+        "spoken": "Zet in de werkplaats geel krijt bij het ventiel, en draai de kern eruit tot nul bar.",
+        "accentWords": ["geel krijt", "nul bar"],
     },
     {
         "id": "s5_c2",
         "scene": 5,
-        "stepId": "B2",
+        "phaseId": "F3",
+        "stepTag": "DEEL B · INNER LINER",
         "prosodyType": "question",
         "breathBefore": False,
-        "gain": 1.06,
-        "text": "Controleer de inner liner: zie je rubberkruimels of een donkere schuurring? Keur de band meteen af!",
+        "gain": 1.07,
+        "gapAfterSec": 0.76,
+        "text": "Zie je binnenin kruimels of een donkere schuurring? Keur de band meteen af!",
         "displayChunks": [
-            "Controleer de inner liner: zie je rubberkruimels of een donkere schuurring?",
+            "Zie je binnenin kruimels of een donkere schuurring?",
             "Keur de band meteen af!",
         ],
-        "question_part": "Controleer de innerlainer: zie je rubberkruimels of een donkere schuurring?",
-        "question_rate": "+10%",
+        "question_part": "Zie je binnenin kruimels of een donkere schuurring?",
+        "question_rate": "+6%",
         "question_pitch": "+2Hz",
-        "question_lift_semi": 3.0,
-        "pause_ms": 250,
+        "question_lift_semi": 3.1,
+        "pause_ms": 340,
         "answer_part": "Keur de band meteen af!",
-        "answer_rate": "+6%",
+        "answer_rate": "+1%",
         "answer_pitch": "-1Hz",
         "answerChunkTriggers": [],
         "accentWords": ["donkere schuurring", "meteen af"],
     },
 
-    # ==================== SCENE 6: DEEL B VOORBEREIDEN & MAT DROGEN (B3–B5a) ====================
+    # ==================== SCENE 6: FASE 3 VOORBEREIDEN & VALSTRIKKEN ====================
     {
         "id": "s6_c1",
         "scene": 6,
-        "stepId": "B3",
+        "phaseId": "F3",
+        "stepTag": "DEEL B · LAGE TOEREN",
         "prosodyType": "question",
         "breathBefore": True,
         "gain": 1.03,
-        "text": "Is hij gaaf? Boor uit met 6 mm en ruw op lage toeren tegen verbrand rubber.",
+        "gapAfterSec": 0.84,
+        "text": "Is hij gaaf? Boor op 6 mm en ruw op lage toeren tegen verbrand rubber.",
         "displayChunks": [
-            "Is hij gaaf? Boor uit met 6 mm",
+            "Is hij gaaf? Boor op 6 mm",
             "en ruw op lage toeren tegen verbrand rubber.",
         ],
         "question_part": "Is hij gaaf?",
-        "question_rate": "+9%",
+        "question_rate": "+6%",
         "question_pitch": "+2Hz",
-        "question_lift_semi": 2.7,
-        "pause_ms": 210,
-        "answer_part": "Boor uit met zes millimeter en ruw op lage toeren, tegen verbrand rubber.",
-        "answer_rate": "+11%",
+        "question_lift_semi": 2.8,
+        "pause_ms": 230,
+        "answer_part": "Boor op zes millimeter en ruw op lage toeren, tegen verbrand rubber.",
+        "answer_rate": "+7%",
         "answer_pitch": "+0Hz",
         "answerChunkTriggers": [("ruw", 1)],
         "accentWords": ["lage toeren", "verbrand rubber"],
@@ -417,123 +446,135 @@ VO_CUES = [
     {
         "id": "s6_c2",
         "scene": 6,
-        "stepId": "B4",
+        "phaseId": "F3",
+        "stepTag": "DEEL B · GEEN OLIE/VOCHT",
         "prosodyType": "two_part",
         "breathBefore": False,
         "gain": 1.03,
-        "text": "Zuig het stof weg en ontvet met voorreiniger. Gebruik nooit perslucht of WD-40 door olie en vocht.",
+        "gapAfterSec": 0.52,
+        "text": "Zuig het stof weg en gebruik voorreiniger. Nooit perslucht of WD-40 door olie en vocht.",
         "displayChunks": [
-            "Zuig het stof weg en ontvet met voorreiniger.",
-            "Gebruik nooit perslucht of WD-40 door olie en vocht.",
+            "Zuig het stof weg en gebruik voorreiniger.",
+            "Nooit perslucht of WD-40 door olie en vocht.",
         ],
-        "part1": "Zuig het stof weg en ontvet met voorreiniger.",
-        "part1_rate": "+12%",
+        "part1": "Zuig het stof weg en gebruik voorreiniger.",
+        "part1_rate": "+7%",
         "part1_pitch": "+2Hz",
-        "pause_ms": 230,
-        "part2": "Gebruik nooit perslucht of wee-dee-veertig, door olie en vocht.",
-        "part2_rate": "+9%",
+        "pause_ms": 500,
+        "part2": "Nooit perslucht of wee-dee-veertig, door olie en vocht.",
+        "part2_rate": "+5%",
         "part2_pitch": "-1Hz",
         "accentWords": ["voorreiniger", "nooit perslucht"],
     },
     {
         "id": "s6_c3",
         "scene": 6,
-        "stepId": "B5",
+        "phaseId": "F3",
+        "stepTag": "DEEL B · 100% MAT",
         "prosodyType": "two_part",
         "breathBefore": True,
         "gain": 1.05,
-        "text": "Smeer de lijm dun in en wacht tot hij helemaal mát is. Natte lijm sluit gasbellen op onder de patch.",
+        "gapAfterSec": 0.76,
+        "text": "Smeer dun lijm in en wacht tot hij mát is. Natte lijm geeft gasbellen onder de patch.",
         "displayChunks": [
-            "Smeer de lijm dun in en wacht tot hij helemaal mát is.",
-            "Natte lijm sluit gasbellen op onder de patch.",
+            "Smeer dun lijm in en wacht tot hij mát is.",
+            "Natte lijm geeft gasbellen onder de patch.",
         ],
-        "part1": "Smeer de lijm dun in, en wacht tot hij helemaal mat is.",
-        "part1_rate": "+11%",
+        "part1": "Smeer dun lijm in, en wacht tot hij mat is.",
+        "part1_rate": "+6%",
         "part1_pitch": "+2Hz",
-        "pause_ms": 250,
-        "part2": "Natte lijm sluit gasbellen op onder de petsj.",
-        "part2_rate": "+9%",
+        "pause_ms": 340,
+        "part2": "Natte lijm geeft gasbellen onder de petsj.",
+        "part2_rate": "+5%",
         "part2_pitch": "+0Hz",
-        "accentWords": ["helemaal mat", "gasbellen"],
+        "accentWords": ["mat is", "gasbellen"],
     },
 
-    # ==================== SCENE 7: DEEL B COMBI-PROP & AFMONTEREN (B5b–B6) ====================
+    # ==================== SCENE 7: FASE 4 COMBI-PROP & RUSTIGE EINDMONTAGE ====================
     {
         "id": "s7_c1",
         "scene": 7,
-        "stepId": "B5",
+        "phaseId": "F4",
+        "stepTag": "FASE 4 · MIDDEN → BUITEN",
         "prosodyType": "two_part",
         "breathBefore": True,
-        "gain": 1.03,
-        "text": "Trek de combi-prop van binnenuit door en rol vanuit het midden naar buiten, zodat alle lucht verdwijnt.",
+        "gain": 1.04,
+        "gapAfterSec": 0.62,
+        "text": "Trek de combi-prop binnenuit door en rol vanuit het midden naar buiten, zodat alle lucht verdwijnt.",
         "displayChunks": [
-            "Trek de combi-prop van binnenuit door en rol vanuit het midden naar buiten,",
+            "Trek de combi-prop binnenuit door en rol vanuit het midden naar buiten,",
             "zodat alle lucht verdwijnt.",
         ],
-        "part1": "Trek de kombieprop van binnenuit door, en rol vanuit het midden naar buiten,",
-        "part1_rate": "+12%",
+        "part1": "Trek de kombieprop binnenuit door, en rol vanuit het midden naar buiten,",
+        "part1_rate": "+7%",
         "part1_pitch": "+2Hz",
-        "pause_ms": 200,
+        "pause_ms": 800,
         "part2": "zodat alle lucht verdwijnt.",
-        "part2_rate": "+9%",
+        "part2_rate": "+5%",
         "part2_pitch": "+0Hz",
         "accentWords": ["midden naar buiten", "alle lucht"],
     },
     {
         "id": "s7_c2",
         "scene": 7,
-        "stepId": "B6",
-        "prosodyType": "list",
-        "rate": "+12%",
+        "phaseId": "F4",
+        "stepTag": "FASE 4 · VENTIEL & KRIJT",
+        "prosodyType": "declarative",
+        "rate": "+7%",
         "pitch": "+1Hz",
         "breathBefore": False,
         "gain": 1.03,
-        "text": "Snijd de steel vlak af, plaats een nieuw ventiel, monteer op het krijt, pomp 2,3 bar en balanceer op 0 gram.",
+        "gapAfterSec": 0.48,
+        "text": "Snijd de steel buiten vlak, plaats een nieuw ventiel en monteer op het krijt.",
         "displayChunks": [
-            "Snijd de steel vlak af, plaats een nieuw ventiel, monteer op het krijt,",
-            "pomp 2,3 bar en balanceer op 0 gram.",
+            "Snijd de steel buiten vlak, plaats een nieuw ventiel",
+            "en monteer op het krijt.",
         ],
-        "chunkTriggers": [("pomp", 1)],
-        "spoken": "Snijd de steel vlak af, plaats een nieuw ventiel, monteer op het krijt, pomp twee komma drie bar en balanceer op nul gram.",
-        "accentWords": ["nieuw ventiel", "nul gram"],
+        "chunkTriggers": [("monteer", 1)],
+        "spoken": "Snijd de steel buiten vlak, plaats een nieuw ventiel, en monteer op het krijt.",
+        "accentWords": ["nieuw ventiel", "op het krijt"],
+    },
+    {
+        "id": "s7_c3",
+        "scene": 7,
+        "phaseId": "F4",
+        "stepTag": "FASE 4 · 0 GRAM BALANS",
+        "prosodyType": "declarative",
+        "rate": "+6%",
+        "pitch": "+1Hz",
+        "breathBefore": False,
+        "gain": 1.04,
+        "gapAfterSec": 0.84,
+        "text": "Pomp tot 2,3 bar, balanceer op 0 gram en rond de werkorder af.",
+        "displayChunks": [
+            "Pomp tot 2,3 bar, balanceer op 0 gram",
+            "en rond de werkorder af.",
+        ],
+        "chunkTriggers": [("rond", 1)],
+        "spoken": "Pomp tot twee komma drie bar, balanceer op nul gram, en rond de werkorder af.",
+        "accentWords": ["twee komma drie bar", "nul gram"],
     },
 
     # ==================== SCENE 8: SAMENVATTING & BRUG NAAR OEFENING 3 ====================
     {
         "id": "s8_c1",
         "scene": 8,
-        "stepId": "SUMMARY",
-        "prosodyType": "declarative",
-        "rate": "+8%",
-        "pitch": "+1Hz",
-        "breathBefore": True,
-        "gain": 1.05,
-        "text": "Kortom: een noodprop helpt tijdelijk onderweg, en een combi-prop herstelt blijvend van binnenuit.",
-        "displayChunks": [
-            "Kortom: een noodprop helpt tijdelijk onderweg,",
-            "en een combi-prop herstelt blijvend van binnenuit.",
-        ],
-        "chunkTriggers": [("kombieprop", 1)],
-        "spoken": "Kortom: een noodprop helpt tijdelijk onderweg, en een kombieprop herstelt blijvend van binnenuit.",
-        "accentWords": ["tijdelijk onderweg", "blijvend van binnenuit"],
-    },
-    {
-        "id": "s8_c2",
-        "scene": 8,
-        "stepId": "SUMMARY",
+        "phaseId": "SUMMARY",
+        "stepTag": "START OEFENING 3",
         "prosodyType": "ritardando",
-        "rate": "+3%",
+        "rate": "+2%",
         "pitch": "+0Hz",
-        "breathBefore": False,
+        "breathBefore": True,
         "gain": 1.08,
-        "text": "Nu weet jij wát je doet én waarom — start Oefening 3 in de Oefenwerkplaats en oefen het zelf!",
+        "gapAfterSec": 0.85,
+        "text": "Noodprop tijdelijk onderweg, combi-prop blijvend van binnenuit — start nu Oefening 3 en oefen het zelf!",
         "displayChunks": [
-            "Nu weet jij wát je doet én waarom —",
-            "start Oefening 3 in de Oefenwerkplaats en oefen het zelf!",
+            "Noodprop tijdelijk onderweg, combi-prop blijvend van binnenuit —",
+            "start nu Oefening 3 en oefen het zelf!",
         ],
         "chunkTriggers": [("start", 1)],
-        "spoken": "Nu weet jij wát je doet én waarom: start Oefening drie in de oefenwerkplaats, en oefen het zelf!",
-        "accentWords": ["waarom", "Oefening drie"],
+        "spoken": "Noodprop tijdelijk onderweg, kombieprop blijvend van binnenuit: start nu Oefening drie, en oefen het zelf!",
+        "accentWords": ["tijdelijk onderweg", "blijvend van binnenuit", "Oefening drie"],
     },
 ]
 
@@ -569,7 +610,6 @@ def _split_norm_tokens(phrase: str) -> list[str]:
 
 
 def find_phrase_window(words: list[dict], phrase: str, trim_lead_sec: float, seg_dur: float) -> tuple[float, float] | None:
-    """Finds (center_pct, width_sec) of `phrase` inside WordBoundary `words`."""
     target = _split_norm_tokens(phrase)
     if not target or not words or seg_dur <= 0.05:
         return None
@@ -596,7 +636,6 @@ def find_phrase_window(words: list[dict], phrase: str, trim_lead_sec: float, seg
 
 
 def find_word_onset(words: list[dict], target_word: str, occurrence: int, trim_lead_sec: float) -> float | None:
-    """Finds the onset time (seconds relative to trimmed segment start) of the Nth occurrence (1-indexed)."""
     tgt = _norm_tok(target_word)
     seen = 0
     for w in words:
@@ -743,7 +782,7 @@ def apply_focus_accent(
     x: np.ndarray,
     center_pct: float,
     width_sec: float = 0.34,
-    peak_semitones: float = 1.85,
+    peak_semitones: float = 1.90,
     sr: int = SR,
 ) -> np.ndarray:
     n = len(x)
@@ -757,15 +796,15 @@ def apply_focus_accent(
     u = np.linspace(0.0, 1.0, len(seg))
     bell = np.sin(math.pi * u) ** 2
     pitched = _wsola_pitch_curve(seg, peak_semitones * bell, sr=sr)
-    boosted = pitched * (1.0 + 0.075 * bell)
+    boosted = pitched * (1.0 + 0.08 * bell)
     out = x.copy()
     out[i0:i1] = boosted
     return out
 
 
-def apply_tail_ritardando(x: np.ndarray, tail_sec: float = 1.20, stretch: float = 1.08, sr: int = SR) -> np.ndarray:
+def apply_tail_ritardando(x: np.ndarray, tail_sec: float = 1.35, stretch: float = 1.09, sr: int = SR) -> np.ndarray:
     n = len(x)
-    n_tail = min(int(tail_sec * sr), int(n * 0.45))
+    n_tail = min(int(tail_sec * sr), int(n * 0.46))
     if n_tail < 600:
         return x
     head = x[:-n_tail]
@@ -813,7 +852,7 @@ def apply_tail_ritardando(x: np.ndarray, tail_sec: float = 1.20, stretch: float 
 def apply_final_declination(
     x: np.ndarray,
     tail_sec: float = 0.44,
-    drop_semitones: float = -1.2,
+    drop_semitones: float = -1.25,
     sr: int = SR,
 ) -> np.ndarray:
     n = len(x)
@@ -834,18 +873,14 @@ def apply_final_declination(
 
 
 def apply_list_stairstep_arc(x: np.ndarray, sr: int = SR) -> tuple[np.ndarray, int]:
-    """
-    Shapes a 3-item Dutch enumeration contour (↗ +1.75 st -> ↗ +2.15 st -> ↗ +2.65 st)
-    plus a 65 ms rhetorical suspension pause at valley 3.
-    """
     n = len(x)
     if n < sr * 2:
         return x, n
     win = max(1, int(0.032 * sr))
     env = np.sqrt(np.convolve(x ** 2, np.ones(win) / win, mode="same") + 1e-12)
 
-    windows = [(0.19, 0.35), (0.38, 0.56), (0.63, 0.83)]
-    lifts = [1.75, 2.15, 2.65]
+    windows = [(0.20, 0.38), (0.42, 0.64), (0.68, 0.86)]
+    lifts = [1.75, 2.20, 2.60]
     valleys: list[int] = []
     semi_curve = np.zeros(n, dtype=np.float64)
 
@@ -883,8 +918,8 @@ def apply_list_stairstep_arc(x: np.ndarray, sr: int = SR) -> tuple[np.ndarray, i
 
 def synth_intake_breath(
     rng: np.random.Generator,
-    dur_sec: float = 0.142,
-    peak: float = 0.0150,
+    dur_sec: float = 0.144,
+    peak: float = 0.0155,
     sr: int = SR,
 ) -> np.ndarray:
     n = int(round(dur_sec * sr))
@@ -1055,7 +1090,7 @@ def synth_whoosh(rng: np.random.Generator, vel: float = 0.052) -> tuple[np.ndarr
     return sig * pan_l, sig * pan_r
 
 
-def synth_fanfare(vel: float = 0.110) -> tuple[np.ndarray, np.ndarray]:
+def synth_fanfare(vel: float = 0.112) -> tuple[np.ndarray, np.ndarray]:
     dur = 1.45
     n = int(dur * SR)
     out_l = np.zeros(n, dtype=np.float64)
@@ -1067,10 +1102,9 @@ def synth_fanfare(vel: float = 0.110) -> tuple[np.ndarray, np.ndarray]:
     return out_l, out_r
 
 
-# -------------------- Expanded Workshop Foley Synthesizers --------------------
+# -------------------- Spotlight Workshop Foley Synthesizers --------------------
 
-def synth_tire_air_hiss(rng: np.random.Generator, dur: float = 0.78, vel: float = 0.105, decay: float = 3.0) -> tuple[np.ndarray, np.ndarray]:
-    """1. Sissende bandlucht (puncture pressure drop, screw pulled, valve core 0 bar)."""
+def synth_tire_air_hiss(rng: np.random.Generator, dur: float = 0.85, vel: float = 0.135, decay: float = 2.8) -> tuple[np.ndarray, np.ndarray]:
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
     noise = fft_filter(rng.standard_normal(n), low_cut=1750.0, high_cut=7200.0, body_hz=3400.0, body_db=4.5)
@@ -1080,8 +1114,7 @@ def synth_tire_air_hiss(rng: np.random.Generator, dur: float = 0.78, vel: float 
     return sig * 1.04, sig * 0.96
 
 
-def synth_soapy_bubbles(rng: np.random.Generator, dur: float = 0.68, vel: float = 0.100, with_bubbles: bool = True) -> tuple[np.ndarray, np.ndarray]:
-    """2. Borrelend zeepsop (spray mist + upward-chirping soap bubbles; mist-only when leak-free)."""
+def synth_soapy_bubbles(rng: np.random.Generator, dur: float = 0.70, vel: float = 0.125, with_bubbles: bool = True) -> tuple[np.ndarray, np.ndarray]:
     n = int(round(dur * SR))
     mist_n = min(n, int(round(0.13 * SR)))
     mist = np.zeros(n, dtype=np.float64)
@@ -1102,53 +1135,50 @@ def synth_soapy_bubbles(rng: np.random.Generator, dur: float = 0.68, vel: float 
                 tb = np.arange(bn, dtype=np.float64) / SR
                 f0 = float(rng.uniform(1450.0, 2650.0))
                 phase = 2.0 * math.pi * np.cumsum(f0 + 680.0 * (tb / 0.024)) / SR
-                pop = np.sin(phase) * np.exp(-tb * 145.0) * 0.48
+                pop = np.sin(phase) * np.exp(-tb * 145.0) * 0.50
                 pan = float(rng.uniform(-0.16, 0.16))
                 out_l[bi : bi + bn] += pop * (1.0 - pan)
                 out_r[bi : bi + bn] += pop * (1.0 + pan)
     return out_l * vel, out_r * vel
 
 
-def synth_reamer_rasp(rng: np.random.Generator, dur: float = 0.92, vel: float = 0.115) -> tuple[np.ndarray, np.ndarray]:
-    """3. Raspen van de ruimer (3 rhythmic push-pull steel-on-rubber rasp strokes)."""
+def synth_reamer_rasp(rng: np.random.Generator, dur: float = 0.92, vel: float = 0.155) -> tuple[np.ndarray, np.ndarray]:
+    """3 rhythmic push-pull steel-on-rubber rasp strokes ringing out in the silence spotlight."""
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
     coarse = fft_filter(rng.standard_normal(n), low_cut=420.0, high_cut=3800.0, body_hz=1180.0, body_db=5.0)
     coarse = coarse / max(float(np.max(np.abs(coarse))), 1e-6)
-    strokes = np.abs(np.sin(math.pi * 3.0 * t / dur)) ** 1.3
+    strokes = np.abs(np.sin(math.pi * 3.0 * t / dur)) ** 1.25
     teeth = 0.55 + 0.45 * (np.sin(2.0 * math.pi * 84.0 * t) ** 4)
     edge = np.minimum(1.0, t / 0.025) * np.minimum(1.0, np.maximum(0.0, (dur - t) / 0.04))
     sig = coarse * strokes * teeth * edge * vel
     return sig * 1.03, sig * 0.97
 
 
-def synth_plug_loop_plop(rng: np.random.Generator, dur: float = 0.18, vel: float = 0.165) -> tuple[np.ndarray, np.ndarray]:
-    """4. Plop van de veter-lus (needle straight pull-out & internal mushroom borg-lus snap)."""
+def synth_plug_loop_plop(rng: np.random.Generator, dur: float = 0.22, vel: float = 0.215) -> tuple[np.ndarray, np.ndarray]:
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
-    f_thump = 132.0 + 215.0 * np.exp(-t * 58.0)
-    thump = np.sin(2.0 * math.pi * np.cumsum(f_thump) / SR) * np.exp(-t * 26.0)
-    pop = 0.45 * np.sin(2.0 * math.pi * (420.0 + 340.0 * np.minimum(1.0, t / 0.018)) * t) * np.exp(-t * 120.0)
+    f_thump = 132.0 + 215.0 * np.exp(-t * 55.0)
+    thump = np.sin(2.0 * math.pi * np.cumsum(f_thump) / SR) * np.exp(-t * 24.0)
+    pop = 0.48 * np.sin(2.0 * math.pi * (420.0 + 340.0 * np.minimum(1.0, t / 0.018)) * t) * np.exp(-t * 115.0)
     fric = fft_filter(rng.standard_normal(n), low_cut=260.0, high_cut=1800.0)
-    fric = fric / max(float(np.max(np.abs(fric))), 1e-6) * np.exp(-t * 95.0) * 0.30
+    fric = fric / max(float(np.max(np.abs(fric))), 1e-6) * np.exp(-t * 90.0) * 0.30
     sig = (thump + pop + fric) * np.minimum(1.0, t / 0.004) * vel
     return sig, sig
 
 
-def synth_knife_trim_slice(rng: np.random.Generator, dur: float = 0.24, vel: float = 0.095) -> tuple[np.ndarray, np.ndarray]:
-    """5. Stanleymes snede door taai butylrubber."""
+def synth_knife_trim_slice(rng: np.random.Generator, dur: float = 0.28, vel: float = 0.130) -> tuple[np.ndarray, np.ndarray]:
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
     shear = fft_filter(rng.standard_normal(n), low_cut=900.0, high_cut=4600.0, body_hz=2100.0, body_db=4.0)
     shear = shear / max(float(np.max(np.abs(shear))), 1e-6)
     env = np.sin(math.pi * t / dur) ** 1.6
-    snap = np.sin(2.0 * math.pi * 320.0 * np.maximum(0.0, t - 0.14)) * np.exp(-np.maximum(0.0, t - 0.14) * 90.0) * (t > 0.14)
+    snap = np.sin(2.0 * math.pi * 320.0 * np.maximum(0.0, t - 0.16)) * np.exp(-np.maximum(0.0, t - 0.16) * 85.0) * (t > 0.16)
     sig = (shear * env * 0.72 + snap * 0.38) * vel
     return sig * 0.96, sig * 1.04
 
 
-def synth_low_rpm_drill_buff(rng: np.random.Generator, dur: float = 0.94, vel: float = 0.105) -> tuple[np.ndarray, np.ndarray]:
-    """6. Lage-toeren boor / ruwschijf (~1,800 RPM torque motor hum + rubber buffing texture)."""
+def synth_low_rpm_drill_buff(rng: np.random.Generator, dur: float = 0.95, vel: float = 0.138) -> tuple[np.ndarray, np.ndarray]:
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
     f_mot = 61.0 - 4.5 * np.sin(math.pi * t / dur)
@@ -1161,20 +1191,18 @@ def synth_low_rpm_drill_buff(rng: np.random.Generator, dur: float = 0.94, vel: f
     return sig * 0.98, sig * 1.02
 
 
-def synth_vacuum_clean(rng: np.random.Generator, dur: float = 0.70, vel: float = 0.088) -> tuple[np.ndarray, np.ndarray]:
-    """7. Werkplaatsstofzuiger die los slijpstof wegzuigt."""
+def synth_vacuum_clean(rng: np.random.Generator, dur: float = 0.56, vel: float = 0.115) -> tuple[np.ndarray, np.ndarray]:
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
     air = fft_filter(rng.standard_normal(n), low_cut=350.0, high_cut=2900.0, body_hz=820.0, body_db=3.5)
     air = air / max(float(np.max(np.abs(air))), 1e-6)
     turbine = 0.25 * np.sin(2.0 * math.pi * 235.0 * t)
-    env = np.minimum(1.0, t / 0.07) * np.minimum(1.0, np.maximum(0.0, (dur - t) / 0.09))
+    env = np.minimum(1.0, t / 0.06) * np.minimum(1.0, np.maximum(0.0, (dur - t) / 0.08))
     sig = (air * 0.75 + turbine) * env * vel
     return sig * 1.02, sig * 0.98
 
 
-def synth_stitcher_roller(rng: np.random.Generator, dur: float = 0.92, vel: float = 0.102) -> tuple[np.ndarray, np.ndarray]:
-    """8. Drukroller (4 center-outward passes with rubber pressure rumble + toothed wheel micro-ticks)."""
+def synth_stitcher_roller(rng: np.random.Generator, dur: float = 0.90, vel: float = 0.140) -> tuple[np.ndarray, np.ndarray]:
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
     rumble = fft_filter(rng.standard_normal(n), low_cut=110.0, high_cut=480.0)
@@ -1186,16 +1214,15 @@ def synth_stitcher_roller(rng: np.random.Generator, dur: float = 0.92, vel: floa
         tn = min(int(round(0.014 * SR)), n - i0)
         if tn > 8:
             dt = np.arange(tn, dtype=np.float64) / SR
-            ticks[i0 : i0 + tn] += np.sin(2.0 * math.pi * 1450.0 * dt) * np.exp(-dt * 210.0) * 0.45
+            ticks[i0 : i0 + tn] += np.sin(2.0 * math.pi * 1450.0 * dt) * np.exp(-dt * 210.0) * 0.48
     sig = (rumble + ticks) * pass_env * vel
     pass_idx = np.floor(4.0 * t / dur)
     pass_prog = (4.0 * t / dur) - pass_idx
-    pan = np.where(pass_idx % 2 == 0, 0.26 * pass_prog, -0.26 * pass_prog)
+    pan = np.where(pass_idx % 2 == 0, 0.28 * pass_prog, -0.28 * pass_prog)
     return sig * (1.0 - pan), sig * (1.0 + pan)
 
 
-def synth_air_compressor(rng: np.random.Generator, dur: float = 0.86, vel: float = 0.104) -> tuple[np.ndarray, np.ndarray]:
-    """9. Compressor (28 Hz piston pump + hose fill hiss + brass chuck release tick)."""
+def synth_air_compressor(rng: np.random.Generator, dur: float = 0.78, vel: float = 0.132) -> tuple[np.ndarray, np.ndarray]:
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
     pulse = (0.5 + 0.5 * np.sin(2.0 * math.pi * 28.0 * t)) ** 3
@@ -1207,22 +1234,21 @@ def synth_air_compressor(rng: np.random.Generator, dur: float = 0.86, vel: float
     ci = max(0, int(round((dur - 0.08) * SR)))
     if ci < n - 10:
         dt = np.arange(n - ci, dtype=np.float64) / SR
-        chuck[ci:] = (np.sin(2.0 * math.pi * 1920.0 * dt) + 0.6 * np.sin(2.0 * math.pi * 3100.0 * dt)) * np.exp(-dt * 130.0) * 0.42
+        chuck[ci:] = (np.sin(2.0 * math.pi * 1920.0 * dt) + 0.6 * np.sin(2.0 * math.pi * 3100.0 * dt)) * np.exp(-dt * 130.0) * 0.45
     sig = ((piston + hose) * np.clip(env, 0.0, 1.0) + chuck) * vel
     return sig * 1.02, sig * 0.98
 
 
-def synth_balancer_spin_lock(dur: float = 0.72, vel: float = 0.085) -> tuple[np.ndarray, np.ndarray]:
-    """10. Balanceermachine spin-down + 0g digital confirmation chime."""
+def synth_balancer_spin_lock(dur: float = 0.80, vel: float = 0.118) -> tuple[np.ndarray, np.ndarray]:
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
     f_spin = 128.0 * np.exp(-t * 1.5) + 42.0
-    whir = np.sin(2.0 * math.pi * np.cumsum(f_spin) / SR) * np.minimum(1.0, t / 0.05) * np.exp(-t * 2.8) * 0.45
+    whir = np.sin(2.0 * math.pi * np.cumsum(f_spin) / SR) * np.minimum(1.0, t / 0.05) * np.exp(-t * 2.6) * 0.45
     beep = np.zeros(n, dtype=np.float64)
-    bi = int(round(0.46 * SR))
+    bi = int(round(0.48 * SR))
     if bi < n - 20:
         tb = np.arange(n - bi, dtype=np.float64) / SR
-        beep[bi:] = np.sin(2.0 * math.pi * 1046.5 * tb) * np.exp(-tb * 14.0) * 0.55
+        beep[bi:] = np.sin(2.0 * math.pi * 1046.5 * tb) * np.exp(-tb * 13.0) * 0.58
     sig = (whir + beep) * vel
     return sig * 0.97, sig * 1.03
 
@@ -1301,7 +1327,7 @@ def apply_multiband_vocal_pocket_ducking(
     w_hi /= w_sum
 
     g_lo = 1.0 - 0.34 * smooth_speech
-    g_mid = 1.0 - 0.82 * smooth_speech
+    g_mid = 1.0 - 0.83 * smooth_speech
     g_hi = 1.0 - 0.58 * smooth_speech
 
     out_channels = []
@@ -1319,12 +1345,12 @@ def build_speech_pocket_envelope(vo_dry: np.ndarray, sr: int = SR) -> np.ndarray
     rms_win = max(1, int(0.030 * sr))
     env = np.sqrt(np.convolve(vo_dry ** 2, np.ones(rms_win) / rms_win, mode="same") + 1e-12)
     active = (env > 0.016).astype(np.float64)
-    bridge_win = max(1, int(0.16 * sr))
+    bridge_win = max(1, int(0.14 * sr))
     bridged = (np.convolve(active, np.ones(bridge_win), mode="same") > 0.5).astype(np.float64)
-    lead = int(0.050 * sr)
+    lead = int(0.045 * sr)
     if lead > 0 and lead < n:
         bridged = np.concatenate([bridged[lead:], np.zeros(lead, dtype=np.float64)])
-    smooth_win = max(3, int(0.22 * sr))
+    smooth_win = max(3, int(0.20 * sr))
     kernel = np.hanning(smooth_win)
     kernel /= np.sum(kernel)
     return np.clip(np.convolve(bridged, kernel, mode="same"), 0.0, 1.0)
@@ -1336,7 +1362,6 @@ def compute_wave_bars_60fps(
     cues_meta: list[dict],
     sr: int = SR,
 ) -> list[list[float]]:
-    """Computes 4-subband 60Hz voice waveform bars [total_frames][4] in [0.0, 1.0]."""
     bands = [
         (110.0, 380.0),
         (380.0, 1100.0),
@@ -1409,7 +1434,7 @@ def generate_band_proppen_audio(
 
     processed_segments: list[dict] = []
 
-    with tempfile.TemporaryDirectory(prefix="bp3_v2_tts_", dir=str(work_parent)) as td:
+    with tempfile.TemporaryDirectory(prefix="bp3_v3_tts_", dir=str(work_parent)) as td:
         td_path = Path(td)
 
         async def synth_all_cues() -> dict[str, list[dict]]:
@@ -1443,7 +1468,7 @@ def generate_band_proppen_audio(
                         f"{cue['id']}_p1",
                         cue["part1"],
                         td_path / f"vo_{idx:02d}_p1.mp3",
-                        cue.get("part1_rate", "+6%"),
+                        cue.get("part1_rate", "+5%"),
                         cue.get("part1_pitch", "+2Hz"),
                     ))
                     tasks.append(_job(
@@ -1486,23 +1511,22 @@ def generate_band_proppen_audio(
                     q_win = find_phrase_window(q_words, phrase, q_trim, len(q_raw) / SR)
                     a_win = find_phrase_window(a_words, phrase, a_trim, len(a_raw) / SR)
                     if q_win is not None:
-                        q_raw = apply_focus_accent(q_raw, center_pct=q_win[0], width_sec=q_win[1], peak_semitones=1.85)
+                        q_raw = apply_focus_accent(q_raw, center_pct=q_win[0], width_sec=q_win[1], peak_semitones=1.90)
                         matched_accents += 1
                     elif a_win is not None:
-                        a_raw = apply_focus_accent(a_raw, center_pct=a_win[0], width_sec=a_win[1], peak_semitones=1.85)
+                        a_raw = apply_focus_accent(a_raw, center_pct=a_win[0], width_sec=a_win[1], peak_semitones=1.90)
                         matched_accents += 1
 
                 q_raw = apply_question_lift(q_raw, tail_sec=0.40, max_semitones=float(cue.get("question_lift_semi", 3.0)))
-                a_raw = apply_final_declination(a_raw, tail_sec=0.42, drop_semitones=-1.20)
+                a_raw = apply_final_declination(a_raw, tail_sec=0.42, drop_semitones=-1.25)
 
-                pause_sec = float(cue.get("pause_ms", 260)) / 1000.0
+                pause_sec = float(cue.get("pause_ms", 280)) / 1000.0
                 pause_samples = int(round(pause_sec * SR))
                 q_dur = len(q_raw) / SR
                 rel_pause_win = (q_dur, q_dur + pause_sec)
                 raw = np.concatenate([q_raw, np.zeros(pause_samples, dtype=np.float64), a_raw])
 
                 if cue["id"] == "s6_c1":
-                    # Chunk 0 includes short question + first half of answer; split at answerChunkTriggers
                     for trig_word, occ in cue.get("answerChunkTriggers", []):
                         ans_on = find_word_onset(a_words, trig_word, occ, a_trim)
                         if ans_on is not None:
@@ -1529,23 +1553,21 @@ def generate_band_proppen_audio(
                     w1 = find_phrase_window(p1_words, phrase, p1_trim, len(p1_raw) / SR)
                     w2 = find_phrase_window(p2_words, phrase, p2_trim, len(p2_raw) / SR)
                     if w1 is not None:
-                        p1_raw = apply_focus_accent(p1_raw, center_pct=w1[0], width_sec=w1[1], peak_semitones=1.85)
+                        p1_raw = apply_focus_accent(p1_raw, center_pct=w1[0], width_sec=w1[1], peak_semitones=1.90)
                         matched_accents += 1
                     elif w2 is not None:
-                        p2_raw = apply_focus_accent(p2_raw, center_pct=w2[0], width_sec=w2[1], peak_semitones=1.85)
+                        p2_raw = apply_focus_accent(p2_raw, center_pct=w2[0], width_sec=w2[1], peak_semitones=1.90)
                         matched_accents += 1
 
-                # Subtle continuation suspension (+0.45 st) if part1 ends with comma/colon, else soft -0.55 st mid-cadence
                 if cue["part1"].rstrip().endswith((",", ":")):
                     p1_raw = apply_question_lift(p1_raw, tail_sec=0.30, max_semitones=0.65)
                 else:
                     p1_raw = apply_final_declination(p1_raw, tail_sec=0.32, drop_semitones=-0.55)
 
-                p2_raw = apply_final_declination(p2_raw, tail_sec=0.44, drop_semitones=-1.22)
-                # Warm grounded contrast on the WAAROM explanation clause
+                p2_raw = apply_final_declination(p2_raw, tail_sec=0.44, drop_semitones=-1.25)
                 p2_raw = p2_raw * 0.985
 
-                pause_sec = float(cue.get("pause_ms", 240)) / 1000.0
+                pause_sec = float(cue.get("pause_ms", 260)) / 1000.0
                 pause_samples = int(round(pause_sec * SR))
                 p1_dur = len(p1_raw) / SR
                 rel_pause_win = (p1_dur, p1_dur + pause_sec)
@@ -1576,16 +1598,16 @@ def generate_band_proppen_audio(
                         c_pct, w_sec = win_found
                         if list_shift_after is not None and (c_pct * seg_dur_now) > list_shift_after:
                             c_pct = min(0.92, (c_pct * seg_dur_now + 0.065) / seg_dur_now)
-                        raw = apply_focus_accent(raw, center_pct=c_pct, width_sec=w_sec, peak_semitones=1.85)
+                        raw = apply_focus_accent(raw, center_pct=c_pct, width_sec=w_sec, peak_semitones=1.90)
                         matched_accents += 1
 
-                drop_st = -1.35 if ptype == "list" else (-1.45 if ptype == "ritardando" else -1.18)
-                tail_d = 0.48 if ptype == "ritardando" else 0.44
+                drop_st = -1.35 if ptype == "list" else (-1.50 if ptype == "ritardando" else -1.20)
+                tail_d = 0.50 if ptype == "ritardando" else 0.44
                 raw = apply_final_declination(raw, tail_sec=tail_d, drop_semitones=drop_st)
 
                 pre_rit_dur = len(raw) / SR
                 if ptype == "ritardando":
-                    raw = apply_tail_ritardando(raw, tail_sec=1.25, stretch=1.08)
+                    raw = apply_tail_ritardando(raw, tail_sec=1.35, stretch=1.09)
                 rit_scale = (len(raw) / SR) / max(pre_rit_dur, 1e-4)
 
                 for trig_word, occ in cue.get("chunkTriggers", []):
@@ -1593,31 +1615,29 @@ def generate_band_proppen_audio(
                     if onset is not None:
                         if list_shift_after is not None and onset > list_shift_after:
                             onset += 0.065
-                        if ptype == "ritardando" and onset > pre_rit_dur - 1.25:
+                        if ptype == "ritardando" and onset > pre_rit_dur - 1.35:
                             onset *= rit_scale
                         rel_chunk_splits.append(onset)
                     else:
                         rel_chunk_splits.append(0.5 * (len(raw) / SR))
 
-            # Studio condenser EQ + gentle dynamic de-esser + open micro-dynamic balancing (NO 0.85*tanh squash!)
             raw = fft_filter(
                 raw,
                 low_cut=75.0,
                 high_cut=13200.0,
                 body_hz=165.0,
-                body_db=1.70,
+                body_db=1.75,
                 cut_hz=355.0,
                 cut_db=-1.55,
                 presence_hz=3050.0,
-                presence_db=1.40,
+                presence_db=1.42,
                 air_hz=9400.0,
                 air_db=0.95,
             )
             raw = soft_deesser(raw)
             rms = float(np.sqrt(np.mean(raw ** 2))) if len(raw) else 1.0
             if rms > 1e-4:
-                # Preserve 55% of natural phrase loudness variation + explicit per-cue expressive gain
-                target_rms = 0.158 * ((rms / 0.158) ** 0.55) * float(cue.get("gain", 1.0))
+                target_rms = 0.160 * ((rms / 0.160) ** 0.58) * float(cue.get("gain", 1.0))
                 raw = raw * (target_rms / rms)
             peak = float(np.max(np.abs(raw))) if len(raw) else 0.0
             if peak > 0.94:
@@ -1633,41 +1653,29 @@ def generate_band_proppen_audio(
 
         print(f"[audio/vo] WordBoundary focus-accent alignment: {matched_accents}/{total_accents} phrases matched")
 
-    # Generous natural teacher pacing + foley-spotlight gaps (guaranteed <= 118.8s)
-    intro_lead = 0.28
-    inter_scene_gap = 0.68
-    intra_scene_gap = 0.46
-    breath_extra_gap = 0.08
-    outro_tail = 0.72
+    intro_lead = 0.30
 
     def _compute_total(scale: float) -> float:
         t = intro_lead * scale
-        prev_sc = None
-        for idx, seg in enumerate(processed_segments):
-            sc = seg["cue"]["scene"]
-            if idx > 0:
-                gap = (inter_scene_gap if sc != prev_sc else intra_scene_gap) * scale
-                if seg["cue"]["breathBefore"] and sc == prev_sc:
-                    gap += breath_extra_gap * scale
-                t += gap
+        for seg in processed_segments:
             t += seg["durSec"]
-            prev_sc = sc
-        return t + outro_tail * scale
+            t += float(seg["cue"].get("gapAfterSec", 0.55)) * scale
+        return t
 
     speech_sum = sum(s["durSec"] for s in processed_segments)
     est_total = _compute_total(1.0)
-    print(f"[audio/timing] Voiced segments sum={speech_sum:.2f}s, natural 1.0x timeline={est_total:.2f}s")
+    print(f"[audio/timing] Segments sum (incl. silence spotlights)={speech_sum:.2f}s, natural 1.0x timeline={est_total:.2f}s")
     gap_scale = 1.0
     if est_total > 118.40:
-        avail_gaps = max(2.4, 118.20 - speech_sum)
+        avail_gaps = max(3.0, 118.20 - speech_sum)
         cur_gaps = max(0.1, est_total - speech_sum)
         gap_scale = max(0.45, min(1.0, avail_gaps / cur_gaps))
-        print(f"[audio/guard] Scaling gaps by {gap_scale:.3f} to keep totalDurationSec <= 118.5s (was {est_total:.3f}s)")
+        print(f"[audio/guard] Scaling inter-cue gaps by {gap_scale:.3f} to keep totalDurationSec <= 118.5s")
 
     raw_total_dur = _compute_total(gap_scale)
     total_frames = int(math.ceil(raw_total_dur * FPS))
-    max_allowed_frames = int(119.0 * FPS)
-    assert total_frames <= max_allowed_frames, f"Duration {total_frames / FPS:.3f}s exceeds 119.0s guard"
+    max_allowed_frames = int(119.5 * FPS)
+    assert total_frames <= max_allowed_frames, f"Duration {total_frames / FPS:.3f}s exceeds 119.5s guard"
     total_duration_sec = round(total_frames / float(FPS), 6)
     n_samples = total_frames * (SR // FPS)
 
@@ -1675,46 +1683,25 @@ def generate_band_proppen_audio(
     breath_rng = np.random.default_rng(20261270)
 
     cues_out: list[dict] = []
-    completed_steps: list[str] = []
-    seen_steps: set[str] = set()
-    active_step_prev: str | None = None
-
     cursor = intro_lead * gap_scale
-    prev_sc: int | None = None
     prev_end = 0.0
 
     for idx, seg in enumerate(processed_segments):
         cue = seg["cue"]
         sc = cue["scene"]
-        if idx > 0:
-            gap = (inter_scene_gap if sc != prev_sc else intra_scene_gap) * gap_scale
-            if cue["breathBefore"] and sc == prev_sc:
-                gap += breath_extra_gap * gap_scale
-            cursor += gap
-
-        step_id = cue["stepId"]
-        if active_step_prev and active_step_prev in CHAPTER_ORDER and active_step_prev != step_id:
-            if active_step_prev not in seen_steps:
-                completed_steps.append(active_step_prev)
-                seen_steps.add(active_step_prev)
-        if step_id == "SUMMARY":
-            for ch_s in CHAPTER_ORDER:
-                if ch_s not in seen_steps:
-                    completed_steps.append(ch_s)
-                    seen_steps.add(ch_s)
-
         start_s = cursor
         raw = seg["raw"]
         end_s = start_s + len(raw) / SR
-        cursor = end_s
+        gap_after = float(cue.get("gapAfterSec", 0.55)) * gap_scale
+        cursor = end_s + gap_after
 
         breath_win: list[float] | None = None
-        if cue["breathBefore"] and (start_s - prev_end) >= 0.20:
+        if cue["breathBefore"] and (start_s - prev_end) >= 0.22:
             b_dur = float(breath_rng.uniform(0.136, 0.148))
-            b_gap = 0.044 * max(0.75, gap_scale)
+            b_gap = 0.045 * max(0.75, gap_scale)
             b_start = start_s - b_dur - b_gap
             if b_start >= prev_end + 0.020 and b_start >= 0.0:
-                b_sig = synth_intake_breath(breath_rng, dur_sec=b_dur, peak=0.0150)
+                b_sig = synth_intake_breath(breath_rng, dur_sec=b_dur, peak=0.0155)
                 bs0 = int(round(b_start * SR))
                 bn = min(len(b_sig), n_samples - bs0)
                 if bn > 0:
@@ -1757,8 +1744,8 @@ def generate_band_proppen_audio(
         cues_out.append({
             "id": cue["id"],
             "scene": sc,
-            "stepId": step_id,
-            "completedStepsBefore": list(completed_steps),
+            "phaseId": cue["phaseId"],
+            "stepTag": cue["stepTag"],
             "prosodyType": cue["prosodyType"],
             "breathSec": breath_win,
             "startSec": round(start_s, 3),
@@ -1768,13 +1755,12 @@ def generate_band_proppen_audio(
             "chunks": chunks_meta,
         })
         gap_before = (start_s - prev_end) if idx > 0 else start_s
+        pw_info = f" [spotlight {pause_win_sec[1]-pause_win_sec[0]:.2f}s]" if pause_win_sec and (pause_win_sec[1]-pause_win_sec[0]) >= 0.45 else ""
         print(
-            f"[audio/cue] {cue['id']:6s} Sc{sc} [{step_id:7s}] "
-            f"(+{gap_before:4.2f}s gap) {start_s:6.2f}s -> {end_s:6.2f}s ({end_s - start_s:4.2f}s)"
+            f"[audio/cue] {cue['id']:6s} Sc{sc} [{cue['phaseId']:7s}] "
+            f"(+{gap_before:4.2f}s gap) {start_s:6.2f}s -> {end_s:6.2f}s ({end_s - start_s:4.2f}s){pw_info}"
         )
         prev_end = end_s
-        prev_sc = sc
-        active_step_prev = step_id
 
     scenes_out: list[dict] = []
     for s_idx, s_def in enumerate(SCENE_DEFS):
@@ -1798,21 +1784,32 @@ def generate_band_proppen_audio(
             "id": s_def["id"],
             "title": s_def["title"],
             "partBadge": s_def["partBadge"],
+            "phaseId": s_def["phaseId"],
             "mood": s_def["mood"],
             "startSec": round(sc_start_frame / float(FPS), 4),
             "endSec": round(sc_end_frame / float(FPS), 4),
             "startFrame": sc_start_frame,
             "endFrame": sc_end_frame,
-            "xfadeInSec": 0.0 if s_idx == 0 else 0.30,
+            "xfadeInSec": 0.0 if s_idx == 0 else 0.32,
             "cueIds": [c["id"] for c in sc_cues],
         })
 
-    wave_bars = compute_wave_bars_60fps(vo_dry, total_frames, cues_out)
+    # Compute exact startSec / endSec windows for each of the 4 Working-Memory Phases (F1..F4)
+    phases_out: list[dict] = []
+    for p_def in PHASE_DEFS:
+        pid = p_def["id"]
+        p_scenes = [s for s in scenes_out if s["phaseId"] == pid]
+        phases_out.append({
+            **p_def,
+            "startSec": p_scenes[0]["startSec"],
+            "endSec": p_scenes[-1]["endSec"],
+        })
 
+    wave_bars = compute_wave_bars_60fps(vo_dry, total_frames, cues_out)
     smooth_speech = build_speech_pocket_envelope(vo_dry)
     vo_l, vo_r = add_studio_booth_ambience(vo_dry)
 
-    # Scaled 112 BPM Musical Bed resolving into rolled tonic Cmaj9 cadence at s8_c2
+    # 112 BPM Musical Bed with multiband vocal-pocket ducking
     rng = np.random.default_rng(20261227)
     music_l = np.zeros(n_samples, dtype=np.float64)
     music_r = np.zeros(n_samples, dtype=np.float64)
@@ -1824,10 +1821,10 @@ def generate_band_proppen_audio(
     num_bars = int(math.ceil(finale_start / bar))
 
     chords = [
-        (48, [60, 64, 67, 71, 74]),  # Cmaj9
-        (45, [57, 60, 64, 67, 71]),  # Am9
-        (41, [53, 57, 60, 64, 67]),  # Fmaj9
-        (43, [55, 59, 62, 64, 69]),  # G6/9
+        (48, [60, 64, 67, 71, 74]),
+        (45, [57, 60, 64, 67, 71]),
+        (41, [53, 57, 60, 64, 67]),
+        (43, [55, 59, 62, 64, 69]),
     ]
     melody_patterns = [
         [(0.0, 76), (1.5, 79), (2.5, 81), (3.5, 79)],
@@ -1847,10 +1844,10 @@ def generate_band_proppen_audio(
         bar_dur = min(bar, max(0.35, finale_start - bar_t))
 
         pad_freqs = [midi_to_hz(m) for m in chord_notes[:4]]
-        pad_l, pad_r = synth_warm_pad(pad_freqs, bar_dur * 1.03, vel=0.052)
+        pad_l, pad_r = synth_warm_pad(pad_freqs, bar_dur * 1.03, vel=0.050)
         add_stereo(music_l, music_r, pad_l, pad_r, bar_t)
 
-        chord_vel = 0.076 if is_atm_intro else (0.092 if is_workshop_lift else 0.084)
+        chord_vel = 0.074 if is_atm_intro else (0.088 if is_workshop_lift else 0.082)
         for idx_n, m in enumerate(chord_notes):
             pan = -0.35 + 0.175 * idx_n
             sl, sr_ = synth_rhodes_note(midi_to_hz(m), bar_dur * 0.96, vel=chord_vel, pan=pan)
@@ -1858,10 +1855,10 @@ def generate_band_proppen_audio(
 
         if not is_atm_intro and bar_t + 2.6 * beat < finale_start:
             for idx_n, m in enumerate(chord_notes[1:]):
-                sl, sr_ = synth_rhodes_note(midi_to_hz(m), beat * 1.35, vel=0.045, pan=0.25 - 0.15 * idx_n)
+                sl, sr_ = synth_rhodes_note(midi_to_hz(m), beat * 1.35, vel=0.044, pan=0.25 - 0.15 * idx_n)
                 add_stereo(music_l, music_r, sl, sr_, bar_t + 2.5 * beat + idx_n * 0.01)
 
-        bass_vel = 0.150 if is_atm_intro else (0.180 if is_soft_intro else 0.215)
+        bass_vel = 0.145 if is_atm_intro else (0.175 if is_soft_intro else 0.210)
         bl, br = synth_bass_note(midi_to_hz(root_midi - 12), min(beat * 1.9, bar_dur), vel=bass_vel)
         add_stereo(music_l, music_r, bl, br, bar_t)
         if not is_atm_intro and bar_t + 2.6 * beat < finale_start:
@@ -1869,24 +1866,24 @@ def generate_band_proppen_audio(
             add_stereo(music_l, music_r, bl2, br2, bar_t + 2.5 * beat)
 
         if not is_atm_intro:
-            perc_scale = 0.66 if is_soft_intro else (1.05 if is_workshop_lift else 0.92)
+            perc_scale = 0.65 if is_soft_intro else (1.02 if is_workshop_lift else 0.90)
             for kb in (0.0, 2.0):
                 if bar_t + kb * beat < finale_start - 0.12:
-                    kl, kr = synth_kick(vel=0.200 * perc_scale)
+                    kl, kr = synth_kick(vel=0.195 * perc_scale)
                     add_stereo(music_l, music_r, kl, kr, bar_t + kb * beat)
             if not is_soft_intro:
                 for rb in (1.0, 3.0):
                     if bar_t + rb * beat < finale_start - 0.12:
-                        rl, rr = synth_rim(rng, vel=0.052 * perc_scale)
+                        rl, rr = synth_rim(rng, vel=0.050 * perc_scale)
                         add_stereo(music_l, music_r, rl, rr, bar_t + rb * beat)
             for eighth in range(8):
                 if bar_t + eighth * 0.5 * beat < finale_start - 0.10:
-                    vel = (0.029 if eighth % 2 == 0 else 0.017) * perc_scale
+                    vel = (0.028 if eighth % 2 == 0 else 0.016) * perc_scale
                     sh_l, sh_r = synth_shaker(rng, vel=vel, pan=0.22 if eighth % 2 == 0 else -0.18)
                     add_stereo(music_l, music_r, sh_l, sh_r, bar_t + eighth * 0.5 * beat)
 
         if 3 <= b < num_bars - 1:
-            mel_vel = 0.066 if is_workshop_lift else 0.053
+            mel_vel = 0.062 if is_workshop_lift else 0.050
             for step_b, note_m in melody_patterns[b % 4]:
                 t_note = bar_t + step_b * beat
                 if t_note < finale_start - 0.2:
@@ -1896,15 +1893,14 @@ def generate_band_proppen_audio(
 
     fin_dur = max(1.5, total_duration_sec - finale_start - 0.04)
     fin_pad_notes = [midi_to_hz(m) for m in (60, 64, 67, 71, 74)]
-    fpad_l, fpad_r = synth_warm_pad(fin_pad_notes, fin_dur, vel=0.072, release_s=1.35)
+    fpad_l, fpad_r = synth_warm_pad(fin_pad_notes, fin_dur, vel=0.070, release_s=1.35)
     add_stereo(music_l, music_r, fpad_l, fpad_r, finale_start)
-
-    fbass_l, fbass_r = synth_bass_note(midi_to_hz(36), fin_dur * 0.95, vel=0.215, decay_rate=0.72)
+    fbass_l, fbass_r = synth_bass_note(midi_to_hz(36), fin_dur * 0.95, vel=0.210, decay_rate=0.72)
     add_stereo(music_l, music_r, fbass_l, fbass_r, finale_start)
 
     for idx_n, m in enumerate([60, 64, 67, 71, 74, 79]):
         pan = -0.45 + 0.18 * idx_n
-        rl, rr = synth_rhodes_note(midi_to_hz(m), max(0.5, fin_dur - idx_n * 0.03), vel=0.088, pan=pan, decay_rate=0.68)
+        rl, rr = synth_rhodes_note(midi_to_hz(m), max(0.5, fin_dur - idx_n * 0.03), vel=0.086, pan=pan, decay_rate=0.68)
         add_stereo(music_l, music_r, rl, rr, finale_start + idx_n * 0.034)
 
     for idx_n, m in enumerate((83, 86)):
@@ -1915,142 +1911,42 @@ def generate_band_proppen_audio(
     music_r = fft_filter(music_r, high_cut=4600.0)
     music_l, music_r = apply_multiband_vocal_pocket_ducking(music_l, music_r, smooth_speech)
 
-    # Sample-Synced Workshop Foley Events — timed to land across rhetorical pauses & tool peaks!
+    # Spotlight-Aligned Workshop Foley Suite (land directly inside silence spotlights!)
     cue_by_id = {c["id"]: c for c in cues_out}
     sfx_l = np.zeros(n_samples, dtype=np.float64)
     sfx_r = np.zeros(n_samples, dtype=np.float64)
 
-    def _pause_or_offset(cid: str, fallback_off: float) -> float:
-        c = cue_by_id[cid]
-        pw = c.get("pauseWinSec")
-        if pw and len(pw) == 2:
-            return round(max(0.0, pw[0] - 0.18), 3)
-        return round(c["startSec"] + fallback_off, 3)
+    def _pw_start(cid: str) -> float:
+        pw = cue_by_id[cid].get("pauseWinSec")
+        return round(pw[0] + 0.02, 3) if pw else round(cue_by_id[cid]["startSec"] + 1.4, 3)
 
     foley_events = [
-        {
-            "type": "tire_air_hiss",
-            "scene": 1,
-            "stepId": "INTRO",
-            "startSec": round(cue_by_id["s1_c2"]["startSec"] + 0.55, 3),
-            "durSec": 0.78,
-            "gain": 0.105,
-        },
-        {
-            "type": "soapy_bubbles",
-            "scene": 2,
-            "stepId": "0B",
-            "startSec": _pause_or_offset("s2_c3", 1.25),
-            "durSec": 0.68,
-            "gain": 0.100,
-            "bubbles": True,
-        },
-        {
-            "type": "soapy_bubbles",
-            "scene": 3,
-            "stepId": "A1",
-            "startSec": round(cue_by_id["s3_c1"]["startSec"] + 0.75, 3),
-            "durSec": 0.68,
-            "gain": 0.102,
-            "bubbles": True,
-        },
-        {
-            "type": "tire_air_hiss",
-            "scene": 3,
-            "stepId": "A1",
-            "startSec": round(cue_by_id["s3_c1"]["startSec"] + 2.35, 3),
-            "durSec": 0.78,
-            "gain": 0.108,
-        },
-        {
-            "type": "reamer_rasp",
-            "scene": 3,
-            "stepId": "A2",
-            "startSec": _pause_or_offset("s3_c2", 1.35),
-            "durSec": 0.92,
-            "gain": 0.118,
-        },
-        {
-            "type": "plug_loop_plop",
-            "scene": 3,
-            "stepId": "A4",
-            "startSec": round((cue_by_id["s3_c4"]["pauseWinSec"] or [cue_by_id["s3_c4"]["startSec"] + 2.2])[0] + 0.03, 3),
-            "durSec": 0.18,
-            "gain": 0.168,
-        },
-        {
-            "type": "knife_trim_slice",
-            "scene": 4,
-            "stepId": "A5",
-            "startSec": round((cue_by_id["s4_c1"]["pauseWinSec"] or [cue_by_id["s4_c1"]["startSec"] + 2.4])[0] - 0.05, 3),
-            "durSec": 0.24,
-            "gain": 0.098,
-        },
-        {
-            "type": "air_compressor",
-            "scene": 4,
-            "stepId": "A6",
-            "startSec": round(cue_by_id["s4_c2"]["startSec"] + 0.22, 3),
-            "durSec": 0.86,
-            "gain": 0.105,
-        },
-        {
-            "type": "soapy_bubbles",
-            "scene": 4,
-            "stepId": "A6",
-            "startSec": _pause_or_offset("s4_c2", 2.0),
-            "durSec": 0.58,
-            "gain": 0.088,
-            "bubbles": False,  # Leak-free mist check!
-        },
-        {
-            "type": "tire_air_hiss",
-            "scene": 5,
-            "stepId": "B1",
-            "startSec": round(cue_by_id["s5_c1"]["endSec"] - 0.95, 3),
-            "durSec": 0.92,
-            "gain": 0.105,
-        },
-        {
-            "type": "low_rpm_drill_buff",
-            "scene": 6,
-            "stepId": "B3",
-            "startSec": round((cue_by_id["s6_c1"]["pauseWinSec"] or [cue_by_id["s6_c1"]["startSec"] + 1.1])[1] + 0.25, 3),
-            "durSec": 0.94,
-            "gain": 0.106,
-        },
-        {
-            "type": "vacuum_clean",
-            "scene": 6,
-            "stepId": "B4",
-            "startSec": _pause_or_offset("s6_c2", 1.5),
-            "durSec": 0.70,
-            "gain": 0.092,
-        },
-        {
-            "type": "stitcher_roller",
-            "scene": 7,
-            "stepId": "B5",
-            "startSec": round(cue_by_id["s7_c1"]["startSec"] + 2.15, 3),
-            "durSec": 0.92,
-            "gain": 0.105,
-        },
-        {
-            "type": "air_compressor",
-            "scene": 7,
-            "stepId": "B6",
-            "startSec": round(cue_by_id["s7_c2"]["startSec"] + 3.45, 3),
-            "durSec": 0.80,
-            "gain": 0.096,
-        },
-        {
-            "type": "balancer_spin_lock",
-            "scene": 7,
-            "stepId": "B6",
-            "startSec": round(cue_by_id["s7_c2"]["endSec"] - 0.82, 3),
-            "durSec": 0.72,
-            "gain": 0.088,
-        },
+        {"type": "tire_air_hiss", "scene": 1, "startSec": round(cue_by_id["s1_c2"]["startSec"] + 0.45, 3), "durSec": 0.80, "gain": 0.125},
+        {"type": "soapy_bubbles", "scene": 2, "startSec": _pw_start("s2_c3"), "durSec": 0.68, "gain": 0.120, "bubbles": True},
+        {"type": "soapy_bubbles", "scene": 3, "startSec": round(cue_by_id["s3_c1"]["startSec"] + 0.50, 3), "durSec": 0.65, "gain": 0.118, "bubbles": True},
+        # Spotlight 1: Post-A1 air hiss
+        {"type": "tire_air_hiss", "scene": 3, "startSec": round(cue_by_id["s3_c1"]["endSec"] + 0.03, 3), "durSec": 0.82, "gain": 0.145},
+        # Spotlight 2: 0.88s mid-A2 silence -> 3x rhythmic reamer rasps!
+        {"type": "reamer_rasp", "scene": 3, "startSec": _pw_start("s3_c2"), "durSec": 0.86, "gain": 0.165},
+        # Spotlight 3: 0.72s mid-A4 silence -> crisp borg-lus snap PLOP + repeat echo!
+        {"type": "plug_loop_plop", "scene": 3, "startSec": _pw_start("s3_c4"), "durSec": 0.22, "gain": 0.220},
+        {"type": "plug_loop_plop", "scene": 3, "startSec": round(cue_by_id["s3_c4"]["endSec"] + 0.12, 3), "durSec": 0.20, "gain": 0.175},
+        # Spotlight 4: 0.48s mid-A5 knife trim slice
+        {"type": "knife_trim_slice", "scene": 4, "startSec": _pw_start("s4_c1"), "durSec": 0.28, "gain": 0.138},
+        # Spotlight 5: 0.62s mid-A6 compressor + leak-free mist
+        {"type": "air_compressor", "scene": 4, "startSec": round(_pw_start("s4_c2") - 0.16, 3), "durSec": 0.76, "gain": 0.135},
+        {"type": "soapy_bubbles", "scene": 4, "startSec": round(cue_by_id["s4_c2"]["startSec"] + 1.55, 3), "durSec": 0.50, "gain": 0.095, "bubbles": False},
+        # Spotlight 6: Post-B1 valve core 0 bar deflation hiss
+        {"type": "tire_air_hiss", "scene": 5, "startSec": round(cue_by_id["s5_c1"]["endSec"] - 0.10, 3), "durSec": 0.84, "gain": 0.145},
+        # Spotlight 7: Post-B3 low-RPM buffing motor
+        {"type": "low_rpm_drill_buff", "scene": 6, "startSec": round(cue_by_id["s6_c1"]["endSec"] - 0.12, 3), "durSec": 0.90, "gain": 0.145},
+        # Spotlight 8: Mid-B4 dry vacuum suction
+        {"type": "vacuum_clean", "scene": 6, "startSec": _pw_start("s6_c2"), "durSec": 0.52, "gain": 0.125},
+        # Spotlight 9: 0.82s mid-B5b 4x stitcher roller passes!
+        {"type": "stitcher_roller", "scene": 7, "startSec": _pw_start("s7_c1"), "durSec": 0.82, "gain": 0.150},
+        # Spotlight 10: B6b compressor + post-B6b balancer spin-down & 0g beep!
+        {"type": "air_compressor", "scene": 7, "startSec": round(cue_by_id["s7_c3"]["startSec"] + 0.25, 3), "durSec": 0.70, "gain": 0.115},
+        {"type": "balancer_spin_lock", "scene": 7, "startSec": round(cue_by_id["s7_c3"]["endSec"] + 0.02, 3), "durSec": 0.78, "gain": 0.130},
     ]
 
     foley_rng = np.random.default_rng(20261288)
@@ -2084,10 +1980,10 @@ def generate_band_proppen_audio(
         add_stereo(sfx_l, sfx_r, fl, fr, st)
 
     for sc in scenes_out[1:]:
-        wl, wr = synth_whoosh(foley_rng, vel=0.050)
+        wl, wr = synth_whoosh(foley_rng, vel=0.052)
         add_stereo(sfx_l, sfx_r, wl, wr, max(0.0, sc["startSec"] - 0.14))
 
-    fan_l, fan_r = synth_fanfare(vel=0.105)
+    fan_l, fan_r = synth_fanfare(vel=0.108)
     add_stereo(sfx_l, sfx_r, fan_l, fan_r, scenes_out[-1]["startSec"] + 0.06)
 
     mix_l = vo_l + music_l + sfx_l
@@ -2110,13 +2006,13 @@ def generate_band_proppen_audio(
         wf.writeframes(interleaved.tobytes())
 
     timeline = {
-        "version": "2.0",
-        "title": "Oefening 3 — Band proppen & Combi-reparatie",
+        "version": "3.0",
+        "title": "Oefening 3 — Band proppen & Combi-reparatie (v3.0 Fullscreen Cinema)",
         "fps": FPS,
         "sampleRate": SR,
         "totalFrames": total_frames,
         "totalDurationSec": total_duration_sec,
-        "chapterOrder": CHAPTER_ORDER,
+        "phases": phases_out,
         "scenes": scenes_out,
         "cues": cues_out,
         "foleyEvents": foley_events,
@@ -2132,7 +2028,7 @@ def generate_band_proppen_audio(
 
 def main() -> None:
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
-    ap = argparse.ArgumentParser(description="Generate Exercise 3 Band Proppen Studio Audio Master & Timeline JSON (v2.0)")
+    ap = argparse.ArgumentParser(description="Generate Exercise 3 Band Proppen Studio Audio Master & Timeline JSON (v3.0)")
     ap.add_argument("--out-wav", required=True, help="Output 44.1 kHz stereo 16-bit WAV path")
     ap.add_argument("--out-timeline", required=True, help="Output timeline.json path")
     ap.add_argument("--voice", default=DEFAULT_VOICE, help="Edge-TTS neural voice")

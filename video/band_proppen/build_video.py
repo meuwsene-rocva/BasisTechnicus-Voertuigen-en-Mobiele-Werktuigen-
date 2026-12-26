@@ -27,7 +27,7 @@ sys.dont_write_bytecode = True
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BAND_DIR = Path(__file__).resolve().parent
 DEFAULT_OUT_MP4 = REPO_ROOT / "media" / "instructie-band-proppen.mp4"
-DEFAULT_SCRATCH = Path("/home/antigravity/.gemini/jetski/scratch/bp_v2_build")
+DEFAULT_SCRATCH = Path("/home/antigravity/.gemini/jetski/scratch/bp_v3_build")
 
 
 def measure_loudnorm_pass1(wav_path: Path, fade_out_st: float) -> dict:
