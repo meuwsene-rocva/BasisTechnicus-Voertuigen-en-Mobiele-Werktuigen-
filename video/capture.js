@@ -369,7 +369,31 @@ const COMMON_STAGE_JS = `
       el.classList.add('is-beat');
     }
   };
+  window.__studioUpdateTip = (html, isEmerald = false, pulse = true) => {
+    const el = document.getElementById('dock-tip');
+    if (!el) return;
+    el.innerHTML = html;
+    el.classList.toggle('is-emerald', !!isEmerald);
+    if (pulse) {
+      el.classList.remove('is-pop');
+      void el.offsetWidth;
+      el.classList.add('is-pop');
+    }
+  };
 `;
+
+function buildTipCardInnerHtml(tip) {
+  if (!tip) return '';
+  const pill = tip.pill || '💡 VAKTRUC';
+  const ref = tip.ref || 'KD 23441 · B1-K1';
+  return `
+    <div class="wp-tip-top">
+      <span class="wp-tip-pill">${pill}</span>
+      <span class="wp-tip-ref">${ref}</span>
+    </div>
+    <div class="wp-tip-title">${tip.title}</div>
+    <div class="wp-tip-body">${tip.body}</div>`;
+}
 
 // Scene 2: Widescreen Homepage Browser inside 1824x810 #main-stage
 function buildWidescreenStageHtml(iframeUrl, opts) {
@@ -420,7 +444,7 @@ function buildWidescreenStageHtml(iframeUrl, opts) {
 </body></html>`;
 }
 
-// Scenes 3..8: Live Browser (1136x778) + Right Visual Telemetry & 2x Detail-Loep Dock (616x778) inside 1824x810
+// Scenes 3..8: Live Browser (1136x778) + Right Visual Telemetry, 2x Detail-Loep & Unified VAKTRUC Dock (616x778) inside 1824x810
 function buildInteractiveStageHtml(iframeUrls, opts) {
   const urls = Array.isArray(iframeUrls) ? iframeUrls : [iframeUrls];
   const framesHtml = urls
@@ -527,24 +551,24 @@ function buildInteractiveStageHtml(iframeUrls, opts) {
     box-shadow: 0 28px 76px rgba(237,124,26,0.40), 0 0 0 2.5px rgba(245,158,11,0.78) !important;
   }
 
-  /* Right Visual Telemetry & 2x Detail-Loep Dock (matches Band Proppen v4.0 dark card styling!) */
+  /* Right Visual Telemetry, 2x Detail-Loep & Unified VAKTRUC Dock (matches Band Proppen v5.0 series tokens!) */
   .dock {
     position: absolute; top: 16px; left: 1184px; width: 616px; height: 778px; z-index: 4;
     background: linear-gradient(180deg, rgba(28,26,24,0.96) 0%, rgba(19,18,17,0.96) 100%);
     border: 1.5px solid rgba(255,255,255,0.13); border-radius: 20px;
-    padding: 24px 26px; display: flex; flex-direction: column; justify-content: space-between;
-    box-shadow: 0 22px 52px rgba(0,0,0,0.52);
+    padding: 18px 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    box-shadow: 0 22px 52px rgba(0,0,0,0.52); overflow: hidden;
   }
-  .dock-top { display: flex; flex-direction: column; gap: 12px; }
+  .dock-top { display: flex; flex-direction: column; gap: 8px; }
   #st-badge {
     display: inline-flex; align-self: flex-start;
     background: rgba(237,124,26,0.18); border: 1px solid rgba(237,124,26,0.58);
-    color: #FDBA74; font-size: 12.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
-    padding: 6px 14px; border-radius: 999px;
+    color: #FDBA74; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 5px 13px; border-radius: 999px;
   }
   #st-title {
-    font-family: 'Anton', 'Inter', sans-serif; font-size: 40px; font-weight: 400;
-    line-height: 1.04; letter-spacing: 0.015em; text-transform: uppercase; color: #FFFFFF;
+    font-family: 'Anton', 'Inter', sans-serif; font-size: 36px; font-weight: 400;
+    line-height: 1.03; letter-spacing: 0.015em; text-transform: uppercase; color: #FFFFFF;
   }
   #st-title span { color: #ED7C1A; }
 
@@ -552,8 +576,8 @@ function buildInteractiveStageHtml(iframeUrls, opts) {
   #dock-loupe {
     background: rgba(15, 14, 14, 0.92);
     border: 2px solid rgba(237,124,26,0.72);
-    border-radius: 18px;
-    padding: 18px 20px;
+    border-radius: 16px;
+    padding: 14px 18px;
     box-shadow: inset 0 0 28px rgba(237,124,26,0.08), 0 14px 32px rgba(0,0,0,0.42);
   }
   #dock-loupe.is-beat {
@@ -561,26 +585,26 @@ function buildInteractiveStageHtml(iframeUrls, opts) {
   }
   @keyframes lpBeatPop {
     0% { transform: scale(1); }
-    45% { transform: scale(1.028); border-color: #FDBA74; }
+    45% { transform: scale(1.024); border-color: #FDBA74; }
     100% { transform: scale(1); }
   }
   .lp-head {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
-    color: #FDBA74; margin-bottom: 12px; padding-bottom: 8px;
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #FDBA74; margin-bottom: 9px; padding-bottom: 7px;
     border-bottom: 1px solid rgba(255,255,255,0.12);
   }
   .lp-tag {
     background: rgba(237,124,26,0.22); border: 1px solid rgba(237,124,26,0.58);
-    color: #FFFFFF; padding: 3px 10px; border-radius: 999px; font-size: 11px;
+    color: #FFFFFF; padding: 2px 10px; border-radius: 999px; font-size: 10.5px;
   }
 
-  .sp-pills { display: flex; flex-direction: column; gap: 11px; }
+  .sp-pills { display: flex; flex-direction: column; gap: 9px; }
   .sp-pill {
-    display: flex; align-items: center; gap: 14px;
+    display: flex; align-items: center; gap: 12px;
     background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.11);
-    border-left: 5px solid rgba(255,255,255,0.22); border-radius: 13px;
-    padding: 13px 16px; transition: all 280ms cubic-bezier(0.22,1,0.36,1);
+    border-left: 5px solid rgba(255,255,255,0.22); border-radius: 12px;
+    padding: 10px 14px; transition: all 280ms cubic-bezier(0.22,1,0.36,1);
   }
   .sp-pill.is-active {
     background: rgba(237,124,26,0.18); border-color: rgba(237,124,26,0.58); border-left-color: #ED7C1A;
@@ -594,9 +618,56 @@ function buildInteractiveStageHtml(iframeUrls, opts) {
     background: rgba(16,185,129,0.18); border-color: rgba(16,185,129,0.58); border-left-color: #10B981;
     transform: translateX(5px);
   }
-  .sp-ic { font-size: 23px; line-height: 1; flex-shrink: 0; }
-  .sp-pt { font-size: 16.5px; font-weight: 800; color: #FFFFFF; line-height: 1.2; }
-  .sp-ps { font-size: 13.5px; font-weight: 600; color: #CBD5E1; margin-top: 3px; line-height: 1.28; }
+  .sp-ic { font-size: 21px; line-height: 1; flex-shrink: 0; }
+  .sp-pt { font-size: 15.5px; font-weight: 800; color: #FFFFFF; line-height: 1.18; }
+  .sp-ps { font-size: 12.8px; font-weight: 600; color: #CBD5E1; margin-top: 2px; line-height: 1.24; }
+
+  /* Unified Series Mentor Tip & Truc Card (.wp-tip-card — identical to scene_shell.js & Scene 9) */
+  .wp-tip-card {
+    border-radius: 15px; padding: 11px 15px;
+    background: linear-gradient(135deg, #231910 0%, #191614 100%);
+    border: 1.8px solid #F59E0B;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.34);
+    display: flex; flex-direction: column; gap: 4px;
+    color: #F8FAFC; overflow: hidden; flex-shrink: 0;
+    transition: border-color 260ms ease, background 260ms ease;
+  }
+  .wp-tip-card.is-emerald {
+    background: linear-gradient(135deg, #10241C 0%, #141817 100%);
+    border-color: #10B981;
+  }
+  .wp-tip-card.is-pop {
+    animation: wpTipPop 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes wpTipPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+  }
+  .wp-tip-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .wp-tip-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px;
+    background: rgba(245,158,11,0.22); border: 1px solid #F59E0B;
+    color: #FDE68A; font-size: 11px; font-weight: 900;
+    letter-spacing: 0.07em; text-transform: uppercase; white-space: nowrap;
+  }
+  .wp-tip-card.is-emerald .wp-tip-pill {
+    background: rgba(16,185,129,0.22); border-color: #10B981; color: #A7F3D0;
+  }
+  .wp-tip-ref {
+    font-size: 11px; font-weight: 800; color: #94A3B8; letter-spacing: 0.04em; white-space: nowrap;
+  }
+  .wp-tip-title {
+    font-size: 14.5px; font-weight: 900; color: #FFFFFF; line-height: 1.22;
+  }
+  .wp-tip-body {
+    font-size: 12.6px; font-weight: 600; color: #E2E8F0; line-height: 1.32;
+  }
+  .wp-tip-body strong { color: #FDE68A; font-weight: 800; }
+  .wp-tip-card.is-emerald .wp-tip-body strong { color: #6EE7B7; }
 </style></head><body>
   <div class="stage-grid"></div><div class="studio-aura"></div>
   <div class="stage-cam" id="stage-cam">
@@ -618,6 +689,7 @@ function buildInteractiveStageHtml(iframeUrls, opts) {
     </div>
     <div id="dock-loupe">${opts.initialLoupeHtml || ''}</div>
     <div class="sp-pills">${pillsHtml}</div>
+    <div class="wp-tip-card ${opts.tip && opts.tip.emerald ? 'is-emerald' : ''}" id="dock-tip">${buildTipCardInnerHtml(opts.tip)}</div>
   </aside>
   <canvas id="hb" width="2" height="2"></canvas>
   <script>
@@ -1052,6 +1124,16 @@ async function recordStageClip(browser, outDir, cfg) {
     async updateLoupe(html, pulse = true) {
       await page.evaluate(({ h, pl }) => window.__studioUpdateLoupe && window.__studioUpdateLoupe(h, pl), { h: html, pl: pulse });
     },
+    async updateTip(tipObj, pulse = true) {
+      const html = buildTipCardInnerHtml(tipObj);
+      await page.evaluate(
+        ({ h, em, pl }) => window.__studioUpdateTip && window.__studioUpdateTip(h, em, pl),
+        { h: html, em: !!(tipObj && tipObj.emerald), pl: pulse }
+      );
+      if (scene >= 3 && scene <= 9) {
+        await assertDockAndTipSafe(page, scene, `updateTip_${(tipObj && tipObj.pill) || 'tip'}`);
+      }
+    },
     async glideClick(frame, selector, opts = {}) {
       const moveMs = opts.moveMs ?? 320;
       const afterMs = opts.afterMs ?? 220;
@@ -1081,15 +1163,96 @@ async function recordStageClip(browser, outDir, cfg) {
     },
   };
 
+  async function assertDockAndTipSafe(pg, scNum, phaseLabel) {
+    const res = await pg.evaluate(() => {
+      const errs = [];
+      const bodyText = document.body ? (document.body.innerText || '') : '';
+      if (/github|https?:\/\/|\.github\.io|\.io\b/i.test(bodyText)) {
+        errs.push(`Forbidden URL/GitHub text in outer stage: ${bodyText.match(/github|https?:\/\/|\.github\.io|\.io\b/i)[0]}`);
+      }
+      const dock = document.querySelector('.dock') || document.querySelector('.right-col');
+      const tip = document.querySelector('.wp-tip-card');
+      if (!dock) {
+        errs.push('Missing .dock / .right-col container');
+        return { errs, tipBox: null };
+      }
+      if (!tip) {
+        errs.push('Missing .wp-tip-card inside dock');
+        return { errs, tipBox: null };
+      }
+      if (dock.scrollHeight > dock.clientHeight + 1) {
+        errs.push(`Dock vertical overflow: ${dock.scrollHeight} > ${dock.clientHeight}`);
+      }
+      if (dock.scrollWidth > dock.clientWidth + 1) {
+        errs.push(`Dock horizontal overflow: ${dock.scrollWidth} > ${dock.clientWidth}`);
+      }
+      if (tip.scrollHeight > tip.clientHeight + 1) {
+        errs.push(`.wp-tip-card vertical overflow: ${tip.scrollHeight} > ${tip.clientHeight}`);
+      }
+      if (tip.scrollWidth > tip.clientWidth + 1) {
+        errs.push(`.wp-tip-card horizontal overflow: ${tip.scrollWidth} > ${tip.clientWidth}`);
+      }
+      const dr = dock.getBoundingClientRect();
+      const tr = tip.getBoundingClientRect();
+      if (tr.width < 430 || tr.height < 64) {
+        errs.push(`.wp-tip-card unexpectedly small: ${tr.width.toFixed(1)}x${tr.height.toFixed(1)}`);
+      }
+      if (tr.top < dr.top + 8 || tr.bottom > dr.bottom - 8 || tr.left < dr.left + 8 || tr.right > dr.right - 8) {
+        errs.push(`.wp-tip-card clipped against dock bounds: tip=[${tr.left.toFixed(1)},${tr.top.toFixed(1)},${tr.right.toFixed(1)},${tr.bottom.toFixed(1)}] vs dock=[${dr.left.toFixed(1)},${dr.top.toFixed(1)},${dr.right.toFixed(1)},${dr.bottom.toFixed(1)}]`);
+      }
+      const kids = Array.from(dock.children).filter((el) => {
+        const s = window.getComputedStyle(el);
+        return s.display !== 'none' && s.visibility !== 'hidden';
+      });
+      for (let i = 0; i + 1 < kids.length; i++) {
+        const a = kids[i].getBoundingClientRect();
+        const b = kids[i + 1].getBoundingClientRect();
+        if (a.bottom > b.top + 0.6) {
+          errs.push(`Dock child overlap between ${kids[i].id || kids[i].className} (${a.bottom.toFixed(1)}) and ${kids[i + 1].id || kids[i + 1].className} (${b.top.toFixed(1)})`);
+        }
+      }
+      const tipTitle = (tip.querySelector('.wp-tip-title')?.textContent || '').trim();
+      if (!tipTitle) {
+        errs.push('.wp-tip-card has empty .wp-tip-title');
+      }
+      return {
+        errs,
+        tipBox: {
+          left: Math.round(tr.left),
+          top: Math.round(tr.top),
+          right: Math.round(tr.right),
+          bottom: Math.round(tr.bottom),
+          width: Math.round(tr.width),
+          height: Math.round(tr.height),
+          isEmerald: tip.classList.contains('is-emerald'),
+          title: tipTitle,
+        },
+      };
+    });
+    if (res.errs.length) {
+      throw new Error(`[capture/dock-audit] Scene ${scNum} (${phaseLabel}) FAILED:\n  - ${res.errs.join('\n  - ')}`);
+    }
+    return res.tipBox;
+  }
+
   let appFrame = null;
   if (setup) {
     appFrame = await setup(page, helpers);
   }
   await page.waitForTimeout(220);
 
+  let verifiedTipBox = null;
+  if (scene >= 3 && scene <= 9) {
+    verifiedTipBox = await assertDockAndTipSafe(page, scene, 'post_setup');
+  }
+
   tActionStart = Date.now();
   if (action) {
     await action(page, appFrame, helpers);
+  }
+
+  if (scene >= 3 && scene <= 9) {
+    verifiedTipBox = await assertDockAndTipSafe(page, scene, 'post_action');
   }
 
   const elapsedMs = Date.now() - tActionStart;
@@ -1114,9 +1277,9 @@ async function recordStageClip(browser, outDir, cfg) {
   }
 
   console.log(
-    `[capture] sc${scene} (${name}): zero=${clipZeroSec.toFixed(2)}s, dur=${targetDuration.toFixed(2)}s, tail=${tailWindowSec.toFixed(2)}s, events=${events.length}`
+    `[capture] sc${scene} (${name}): zero=${clipZeroSec.toFixed(2)}s, dur=${targetDuration.toFixed(2)}s, tail=${tailWindowSec.toFixed(2)}s, events=${events.length}${verifiedTipBox ? `, tipBox=[${verifiedTipBox.left},${verifiedTipBox.top},${verifiedTipBox.width}x${verifiedTipBox.height}]` : ''}`
   );
-  return { scene, name, file: finalClipPath, clipZeroSec, targetDuration, tailWindowSec, events };
+  return { scene, name, file: finalClipPath, clipZeroSec, targetDuration, tailWindowSec, events, tipBox: verifiedTipBox };
 }
 
 async function mountWrapper(page, baseUrl, slug, html) {
@@ -1233,6 +1396,13 @@ async function main() {
               { id: 'p-jack', icon: '🔧', title: '1 · Auto veilig opkrikken', sub: 'Krik op versterkt krikpunt oppompen', initial: 'active' },
               { id: 'p-stand', icon: '🛡️', title: '2 · Borgen met assteun', sub: 'Verplichte Arbo-borging onder steunpunt' },
             ],
+            tip: {
+              pill: '💡 VAKTRUC · ONDERSTEL',
+              ref: 'TAAK 1 · ARBO',
+              title: 'Krik = heffen, assteun = dragen!',
+              body: 'Werk <strong>nooit</strong> onder een auto op alleen de krik — borg altijd direct onder het steunpunt.',
+              emerald: false,
+            },
           });
           const frame = await mountWrapper(page, baseUrl, 'ex1lift', html);
           await frame.waitForSelector('#wp-intro-start', { state: 'attached', timeout: 15000 });
@@ -1263,6 +1433,13 @@ async function main() {
           await h.spotlight(frame, '[data-act="steunpunt"]', { pad: 12, durationMs: 1300 });
           await h.glideClick(frame, '[data-act="steunpunt"]', { moveMs: 360, afterMs: 220, sfx: 'success', useDomClick: false });
           await h.updateLoupe(buildEx1LiftLoupeHtml(true), true);
+          await h.updateTip({
+            pill: '💡 VAKTRUC · ONDERSTEL',
+            ref: '✓ ARBO GEBORGD',
+            title: 'Krik = heffen, assteun = dragen!',
+            body: 'Werk <strong>nooit</strong> onder een auto op alleen de krik — nu staat het onderstel veilig geborgd.',
+            emerald: true,
+          }, true);
           await h.camFocus('');
           await h.camState('ok');
           await h.mood('ok');
@@ -1293,6 +1470,13 @@ async function main() {
               { id: 'p-err', icon: '⛔', title: 'Fout kleurt fase direct rood', sub: 'Uitleg in feedbackbalk + checklist-markering' },
               { id: 'p-fix', icon: '✅', title: 'Zelf kruislings herstellen', sub: 'Schuin tegenoverliggende wielbout kiezen' },
             ],
+            tip: {
+              pill: '💡 VAKTRUC · STERPATROON',
+              ref: 'TAAK 1 · 120 NM',
+              title: 'Kruislings sterpatroon (1-3-5-2-4) op 120 Nm',
+              body: 'Sla steeds één bout over voor vlakke klemkracht op de naaf en trek na op <strong>120 Nm</strong>.',
+              emerald: false,
+            },
           });
           const frame = await mountWrapper(page, baseUrl, 'ex1err', html);
           await frame.waitForSelector('#wp-intro-start', { state: 'attached', timeout: 15000 });
@@ -1342,6 +1526,13 @@ async function main() {
           await h.mood('ok');
           await h.pill('p-fix', 'ok');
           await h.updateLoupe(buildEx1BoltLoupeHtml('ok'), true);
+          await h.updateTip({
+            pill: '💡 VAKTRUC · STERPATROON',
+            ref: '✓ HERSTELD',
+            title: 'Kruislings sterpatroon (1-3-5-2-4) op 120 Nm',
+            body: 'Sla steeds één bout over voor vlakke klemkracht op de naaf en trek na op <strong>120 Nm</strong>.',
+            emerald: true,
+          }, true);
           await h.spotlight(frame, '#wp-feedback', { pad: 5, durationMs: 1400, kind: 'ok' });
           await page.waitForTimeout(1450);
         },
@@ -1369,6 +1560,13 @@ async function main() {
               { id: 'p-anim', icon: '▶', title: 'Animatie 1 → 2 → 3 van 3', sub: 'Rustig tempo zodat elke beweging duidelijk is', initial: 'active' },
               { id: 'p-sec', icon: '🔍', title: 'Doorsnede steekkanaal', sub: 'Loopvlak, staalgordel, karkas & inner liner' },
             ],
+            tip: {
+              pill: '💡 VAKTRUC · BAND PROPPEN',
+              ref: 'TAAK 3 · DEEL A',
+              title: 'Veter 2/3 diep &amp; recht uittrekken zonder draaien!',
+              body: 'Eerst <strong>Veters</strong> door het naaldoog; recht terugtrekken vormt binnenin de borg-lus.',
+              emerald: true,
+            },
           });
           const frame = await mountWrapper(page, baseUrl, 'ex3', html);
           await frame.waitForSelector('#wp-intro-start', { state: 'attached', timeout: 15000 });
@@ -1456,6 +1654,13 @@ async function main() {
                 { id: 'p-d4', icon: '🛢️', title: '4 · Vloeistoffencheck (5W-30)', sub: 'Peilstokprocedure & stapsgewijs bijvullen' },
                 { id: 'p-d5', icon: '⚡', title: '5 · Laadsysteem (14,12 V)', sub: 'Multimeter DC 20V bij draaiende motor' },
               ],
+              tip: {
+                pill: '💡 VAKTRUC · BANDENCHECK',
+                ref: 'TAAK 2 · APK-GRENS',
+                title: 'De laagste hoofdgroef telt (&lt; 1,6 mm = afkeur)',
+                body: 'Meet binnen, midden én buiten naast het TWI-nokje: <strong>1,40 mm</strong> is direct vervangen.',
+                emerald: false,
+              },
             }
           );
           await mountWrapper(page, baseUrl, 'trio', html);
@@ -1534,6 +1739,13 @@ async function main() {
           await h.header(undefined, undefined, 'Oefening 4 · Vloeistoffencheck onder de motorkap', 'Taak 4 / 7 · Beat 2 / 3');
           await h.pill('p-d4', 'active');
           await h.updateLoupe(buildEx4LoupeHtml('Bijgevuld: +0,25 L', false), true);
+          await h.updateTip({
+            pill: '💡 VAKTRUC · OLIEPEIL',
+            ref: 'TAAK 4 · 5W-30',
+            title: 'Auto vlak, motor uit &amp; eerst 5 min wachten',
+            body: 'Tussen MIN en MAX zit ca. <strong>1,0 liter</strong> — vul dus stapsgewijs bij en peil opnieuw.',
+            emerald: true,
+          }, true);
           await page.waitForTimeout(80);
           await h.glideClick(f4, '[data-act="pour"]', { moveMs: 210, afterMs: 120, sfx: 'success' });
           await h.updateLoupe(buildEx4LoupeHtml('Bijgevuld: +0,50 L', true), true);
@@ -1547,6 +1759,13 @@ async function main() {
           await h.header(undefined, undefined, 'Oefening 5 · Laadsysteem meten met de multimeter', 'Taak 5 / 7 · Beat 3 / 3');
           await h.pill('p-d5', 'active');
           await h.updateLoupe(buildEx5LoupeHtml('12,21 V', false), true);
+          await h.updateTip({
+            pill: '💡 VAKTRUC · MULTIMETER',
+            ref: 'TAAK 5 · DC 20V',
+            title: 'Zwart op COM, rood op VΩmA · Bereik DC 20V',
+            body: 'Laadspanning hoort tussen <strong>13,8 en 14,5 V</strong> te liggen (nooit op de 10A-bus zetten!).',
+            emerald: true,
+          }, true);
           await page.waitForTimeout(100);
           await h.glideClick(f5, '[data-act="key"]', { moveMs: 210, afterMs: 180, preferHit: true, sfx: 'click' });
           await h.updateLoupe(buildEx5LoupeHtml('12,05 V', false), false);
@@ -1580,6 +1799,13 @@ async function main() {
               { id: 'p-obd', icon: '📟', title: '1 · OBD-II foutcode uitlezen', sub: 'P0171 — System too lean (bank 1)', initial: 'active' },
               { id: 'p-wo', icon: '📋', title: '2 · Diagnose & werkorder', sub: 'Foutcode koppelen aan technisch gebrek' },
             ],
+            tip: {
+              pill: '💡 VAKTRUC · OBD-DIAGNOSE',
+              ref: 'TAAK 7 · EXAMEN',
+              title: 'Koppel OBD-code P0171 altijd aan het fysieke lek',
+              body: 'Een foutcode wijst de richting: controleer bij <strong>arm mengsel</strong> de inlaatslang op valse lucht.',
+              emerald: true,
+            },
           });
           const frame = await mountWrapper(page, baseUrl, 'ex7obd', html);
           await frame.waitForSelector('#wp-intro-start', { state: 'attached', timeout: 15000 });
@@ -1624,7 +1850,7 @@ async function main() {
     );
 
     // ------------------------------------------------------------------
-    // SCENE 8 (42.65s..49.65s): Ex7 Resultaat 94% -> Shimmering PDF Certificate ("Samira de Vries")
+    // SCENE 8 (42.65s..49.35s): Ex7 Resultaat 94% -> Shimmering PDF Certificate ("Samira de Vries")
     // clipZeroSec = 42.43s, targetDuration = 7.45s (covers 42.43s..49.88s)
     // ------------------------------------------------------------------
     manifest.clips.push(
@@ -1644,6 +1870,13 @@ async function main() {
               { id: 'p-res', icon: '📊', title: 'Score per voortgangsfase', sub: 'Fasen met een fout kleuren direct rood', initial: 'active' },
               { id: 'p-cert', icon: '🎓', title: 'Officieel PDF-certificaat', sub: 'Met Westpoort-logo, naam & verificatiecode' },
             ],
+            tip: {
+              pill: '💡 VAKTRUC · PORTFOLIO',
+              ref: 'TAAK 7 · ≥ 80%',
+              title: 'Sla bij ≥ 80% direct op als PDF voor Canvas',
+              body: 'Vul je volledige naam in en kies bij Printen <strong>Opslaan als pdf</strong> als officiële bewijslast.',
+              emerald: false,
+            },
           });
           const frame = await mountWrapper(page, baseUrl, 'ex7cert', html);
           await frame.waitForSelector('#wp-intro-start', { state: 'attached', timeout: 15000 });
@@ -1723,14 +1956,14 @@ async function main() {
     );
 
     // ------------------------------------------------------------------
-    // SCENE 9 (49.65s..55.80s): Multi-Device Zero-Overlap Live Canvas ELO + Live Smartphone
-    // clipZeroSec = 49.43s, targetDuration = 6.70s (covers 49.43s..56.13s)
+    // SCENE 9 (49.35s..55.25s): Multi-Device Zero-Overlap Live Canvas ELO + Live Smartphone
+    // clipZeroSec = 49.13s, targetDuration = 6.70s (covers 49.13s..55.83s)
     // ------------------------------------------------------------------
     manifest.clips.push(
       await recordStageClip(browser, outDir, {
         scene: 9,
         name: 'clip09_canvas_mobile',
-        clipZeroSec: 49.43,
+        clipZeroSec: 49.13,
         targetDuration: 6.70,
         setup: async (page) => {
           const showcaseUrl = `${baseUrl}/__studio_canvas_mobile.html`;

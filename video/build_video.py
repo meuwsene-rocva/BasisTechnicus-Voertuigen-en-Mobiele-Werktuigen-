@@ -132,7 +132,7 @@ def extract_60fps_stage_frames_and_sync_events(manifest_path: Path, stage_frames
 
 
 def measure_loudnorm_pass1(audio_wav: Path) -> dict:
-    af_chain = "afade=t=in:st=0:d=0.14,afade=t=out:st=59.68:d=0.32,loudnorm=I=-15:TP=-1.8:LRA=7:print_format=json"
+    af_chain = "afade=t=in:st=0:d=0.14,afade=t=out:st=59.65:d=0.31:curve=hsin,loudnorm=I=-15:TP=-1.8:LRA=7:print_format=json"
     res = subprocess.run(
         ["ffmpeg", "-hide_banner", "-i", str(audio_wav), "-af", af_chain, "-f", "null", "-"],
         capture_output=True,
@@ -192,7 +192,7 @@ def master_final_mp4(shards_list: Path, audio_wav: Path, output_mp4: Path, tmp_d
     ln = measure_loudnorm_pass1(audio_wav)
     af_pass2 = (
         f"afade=t=in:st=0:d=0.14,"
-        f"afade=t=out:st=59.68:d=0.32,"
+        f"afade=t=out:st=59.65:d=0.31:curve=hsin,"
         f"loudnorm=I=-15:TP=-1.8:LRA=7:"
         f"measured_I={ln['input_i']}:"
         f"measured_TP={ln['input_tp']}:"

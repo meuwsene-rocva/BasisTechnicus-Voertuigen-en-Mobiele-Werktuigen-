@@ -187,7 +187,7 @@ function buildLiveClipScenesHtml() {
     out += `
     <section class="scene-pane" id="sc-${s}">
       <div class="stage-full">
-        <img class="live-stage-img" id="live-img-${s}" alt=""/>
+        <img class="live-stage-img" id="live-img-${s}" crossorigin="anonymous" alt=""/>
       </div>
     </section>`;
   }
@@ -479,8 +479,29 @@ function buildImpressieSculta3dScript() {
       // Multimeter & OBD-II unit with 3D red/black test probe leads + live emerald diagnostic pulse ring
       const meterPivot = new THREE.Group();
       const meterModel = meterGltf.scene;
-      meterModel.scale.setScalar(1.22);
+      meterModel.scale.setScalar(1.36);
       meterPivot.add(meterModel);
+
+      // Locate exact meter_lcd front plane bounds from tool_multimeter_obd.glb (with exact .sculta fallback)
+      let lcdLocal = { cx: 0.0, cy: 0.052, cz: 0.0204, hw: 0.035, hh: 0.019, mesh: meterModel };
+      meterModel.traverse((n) => {
+        if (!n.isMesh || !n.geometry) return;
+        const nm = ((n.name || '') + ' ' + ((n.material && n.material.name) || '')).toLowerCase();
+        if (nm.includes('lcd')) {
+          n.geometry.computeBoundingBox();
+          const bb = n.geometry.boundingBox;
+          if (bb) {
+            lcdLocal = {
+              cx: 0.5 * (bb.min.x + bb.max.x),
+              cy: 0.5 * (bb.min.y + bb.max.y),
+              cz: bb.max.z + 0.0005,
+              hw: Math.max(0.022, 0.5 * (bb.max.x - bb.min.x)),
+              hh: Math.max(0.013, 0.5 * (bb.max.y - bb.min.y)),
+              mesh: n,
+            };
+          }
+        }
+      });
 
       const leadRed = new THREE.Mesh(
         new THREE.TubeGeometry(
@@ -510,23 +531,116 @@ function buildImpressieSculta3dScript() {
         transparent: true,
         opacity: 0.0,
       });
-      const diagRing = new THREE.Mesh(new THREE.RingGeometry(0.088, 0.104, 36), diagRingMat);
-      diagRing.position.set(0, 0.02, 0.045);
+      const diagRing = new THREE.Mesh(new THREE.RingGeometry(0.096, 0.114, 36), diagRingMat);
+      diagRing.position.set(0, 0.02, 0.048);
       meterPivot.add(leadRed, leadBlack, diagRing);
       scene.add(meterPivot);
 
       _imp3d = {
-        sw1, sw10, scene, cam1, cam10,
+        c1, c10, sw1, sw10, scene, cam1, cam10,
         wheelAssembly, wheelSpin, torqueRing, torqueRingMat,
-        wrenchPivot, meterPivot, diagRing, diagRingMat,
+        wrenchPivot, meterPivot, lcdLocal, diagRing, diagRingMat,
       };
     };
+
+    function drawMultimeterLcdReadout(outCanvas, sw, cam, lcdLocal, alpha) {
+      if (!outCanvas || !sw || !cam || !lcdLocal || alpha <= 0.08) {
+        if (outCanvas) outCanvas.__lastLcdBox = null;
+        return;
+      }
+      const mw = lcdLocal.mesh.matrixWorld.elements;
+      const toW = (lx, ly, lz) => ({
+        x: mw[0] * lx + mw[4] * ly + mw[8] * lz + mw[12],
+        y: mw[1] * lx + mw[5] * ly + mw[9] * lz + mw[13],
+        z: mw[2] * lx + mw[6] * ly + mw[10] * lz + mw[14],
+      });
+      const wc = toW(lcdLocal.cx, lcdLocal.cy, lcdLocal.cz);
+      const wx = toW(lcdLocal.cx + lcdLocal.hw, lcdLocal.cy, lcdLocal.cz);
+      const wy = toW(lcdLocal.cx, lcdLocal.cy - lcdLocal.hh, lcdLocal.cz);
+
+      const sc = sw.project(wc.x, wc.y, wc.z, cam);
+      const sx = sw.project(wx.x, wx.y, wx.z, cam);
+      const sy = sw.project(wy.x, wy.y, wy.z, cam);
+      if (!sc.visible || !sx.visible || !sy.visible) {
+        outCanvas.__lastLcdBox = null;
+        return;
+      }
+
+      const ux = sx.x - sc.x;
+      const uy = sx.y - sc.y;
+      const vx = sy.x - sc.x;
+      const vy = sy.y - sc.y;
+      const halfW = Math.hypot(ux, uy);
+      const halfH = Math.hypot(vx, vy);
+      if (halfW < 9 || halfH < 6 || (ux * vy - uy * vx) <= 0) {
+        outCanvas.__lastLcdBox = null;
+        return;
+      }
+
+      const ctx = outCanvas.getContext('2d');
+      ctx.save();
+      ctx.globalAlpha = clamp01(alpha);
+      ctx.transform(ux / 50.0, uy / 50.0, vx / 28.0, vy / 28.0, sc.x, sc.y);
+
+      const bgGrad = ctx.createLinearGradient(0, -25, 0, 25);
+      bgGrad.addColorStop(0.0, '#DCFCE7');
+      bgGrad.addColorStop(0.55, '#A7F3D0');
+      bgGrad.addColorStop(1.0, '#6EE7B7');
+      ctx.fillStyle = bgGrad;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(-47, -25, 94, 50, 5);
+      } else {
+        ctx.rect(-47, -25, 94, 50);
+      }
+      ctx.fill();
+      ctx.lineWidth = 2.1;
+      ctx.strokeStyle = '#064E3B';
+      ctx.stroke();
+
+      ctx.fillStyle = '#065F46';
+      ctx.font = '900 8.8px Inter, Arial, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillText('DC', -41, -15.2);
+      ctx.textAlign = 'right';
+      ctx.fillText('OBD OK', 41, -15.2);
+
+      ctx.fillStyle = 'rgba(6, 78, 59, 0.30)';
+      ctx.fillRect(-41, -8.8, 82, 1.4);
+
+      ctx.fillStyle = '#022C22';
+      ctx.font = '900 21.5px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('14,12 V', 0, 9.5);
+      ctx.restore();
+
+      const corners = [
+        [sc.x - ux - vx, sc.y - uy - vy],
+        [sc.x + ux - vx, sc.y + uy - vy],
+        [sc.x + ux + vx, sc.y + uy + vy],
+        [sc.x - ux + vx, sc.y - uy + vy],
+      ];
+      const xs = corners.map((p) => p[0]);
+      const ys = corners.map((p) => p[1]);
+      outCanvas.__lastLcdBox = {
+        cx: sc.x,
+        cy: sc.y,
+        minX: Math.max(0, Math.floor(Math.min(...xs))),
+        maxX: Math.min(outCanvas.width - 1, Math.ceil(Math.max(...xs))),
+        minY: Math.max(0, Math.floor(Math.min(...ys))),
+        maxY: Math.min(outCanvas.height - 1, Math.ceil(Math.max(...ys))),
+        width: Math.max(...xs) - Math.min(...xs),
+        height: Math.max(...ys) - Math.min(...ys),
+      };
+    }
 
     window.renderScultaIntroAt = function (t) {
       if (!_imp3d) return;
       const {
-        sw1, scene, cam1, wheelAssembly, wheelSpin,
-        torqueRing, torqueRingMat, wrenchPivot, meterPivot, diagRing, diagRingMat,
+        c1, sw1, scene, cam1, wheelAssembly, wheelSpin,
+        torqueRing, torqueRingMat, wrenchPivot, meterPivot, lcdLocal, diagRing, diagRingMat,
       } = _imp3d;
 
       // 1. Wheel rolls in smoothly and locks at lug-bolt station (t = 0.0 -> 1.10s)
@@ -566,9 +680,9 @@ function buildImpressieSculta3dScript() {
 
       // 3. Multimeter & OBD-II probe enters lower-right with active 14,12 V / OBD emerald pulse
       const pM = springPop(prog(t, 0.72, 1.35));
-      meterPivot.scale.setScalar(Math.max(0.001, pM * 0.96));
-      meterPivot.position.set(0.76, -0.14 + 0.010 * Math.cos(t * 2.4), 0.25);
-      meterPivot.rotation.set(-0.08, -0.44 + 0.16 * Math.sin(t * 1.7), 0.06);
+      meterPivot.scale.setScalar(Math.max(0.001, pM * 0.98));
+      meterPivot.position.set(0.73, -0.12 + 0.010 * Math.cos(t * 2.4), 0.28);
+      meterPivot.rotation.set(-0.07, -0.34 + 0.14 * Math.sin(t * 1.7), 0.05);
       if (t >= 1.45) {
         const dCyc = ((t - 1.45) * 1.25) % 1.0;
         diagRing.scale.setScalar(0.85 + 0.55 * dCyc);
@@ -583,9 +697,10 @@ function buildImpressieSculta3dScript() {
         emrBoost: t >= 2.02 ? 1.20 : 0.88,
         shadows: [
           { x: wx, y: -0.34, z: 0.0, rx: 0.33, rz: 0.20, opacity: 0.52 },
-          { x: 0.76, y: -0.34, z: 0.22, rx: 0.15, rz: 0.10, opacity: 0.34 * clamp01((t - 0.75) * 2) },
+          { x: 0.73, y: -0.34, z: 0.24, rx: 0.16, rz: 0.10, opacity: 0.34 * clamp01((t - 0.75) * 2) },
         ],
       });
+      drawMultimeterLcdReadout(c1, sw1, cam1, lcdLocal, clamp01(prog(t, 0.88, 1.28)));
 
       // Live 3D-to-2D projected HUD pin (#imp-3d-pin) locking onto 120 Nm torque click -> 14,12 V OBD
       const pinEl = document.getElementById('imp-3d-pin');
@@ -597,19 +712,26 @@ function buildImpressieSculta3dScript() {
             text: t >= 2.04 ? '✓ 120 NM KLIK GEBORGD!' : 'MOMENTSLEUTEL → 120 NM',
             color: t >= 2.04 ? '#10B981' : '#ED7C1A',
           };
-        } else if (t >= 2.75 && t < 3.82) {
+        } else if (t >= 2.75 && t < 3.86) {
           pSpec = {
-            x: 0.74, y: -0.06, z: 0.26,
+            x: 0.66, y: -0.05, z: 0.30,
             text: '✓ 14,12 V DC · OBD-II P0171',
             color: '#10B981',
           };
         }
         if (pSpec) {
           const pr = sw1.project(pSpec.x, pSpec.y, pSpec.z, cam1);
-          if (pr.visible && pr.x >= 910 && pr.x <= 1520 && pr.y >= 110 && pr.y <= 690) {
+          if (pr.visible && pr.x >= 880 && pr.x <= 1790 && pr.y >= 95 && pr.y <= 715) {
             pinEl.style.display = 'flex';
             pinEl.style.left = pr.x.toFixed(1) + 'px';
             pinEl.style.top = pr.y.toFixed(1) + 'px';
+            if (pr.x > 1420) {
+              pinEl.style.flexDirection = 'row-reverse';
+              pinEl.style.transform = 'translate(calc(-100% - 14px), -50%)';
+            } else {
+              pinEl.style.flexDirection = 'row';
+              pinEl.style.transform = 'translate(14px, -50%)';
+            }
             const dot = document.getElementById('imp-pin-dot');
             const lbl = document.getElementById('imp-pin-lbl');
             if (dot) dot.style.background = pSpec.color;
@@ -659,10 +781,11 @@ function buildImpressieSculta3dScript() {
     window.renderScultaOutroAt = function (t) {
       if (!_imp3d) return;
       const {
-        sw10, scene, cam10, wheelAssembly, wheelSpin,
-        torqueRing, torqueRingMat, wrenchPivot, meterPivot, diagRing, diagRingMat,
+        c10, sw10, scene, cam10, wheelAssembly, wheelSpin,
+        torqueRing, torqueRingMat, wrenchPivot, meterPivot, lcdLocal, diagRing, diagRingMat,
       } = _imp3d;
-      const dt = Math.max(0, t - 55.80);
+      const sc10Start = (TIMELINE.scenes[9] && TIMELINE.scenes[9].startSec) || 55.25;
+      const dt = Math.max(0, t - sc10Start);
 
       wheelAssembly.scale.setScalar(0.84);
       wheelAssembly.position.set(0.02, 0.02, -0.05);
@@ -677,9 +800,9 @@ function buildImpressieSculta3dScript() {
       torqueRing.scale.setScalar(1.0 + 0.25 * Math.sin(dt * 5.0));
       torqueRingMat.opacity = stroke10 > 0.85 ? 0.78 : 0.0;
 
-      meterPivot.scale.setScalar(0.88);
-      meterPivot.position.set(0.26, -0.08 + 0.010 * Math.cos(dt * 2.2), 0.22);
-      meterPivot.rotation.set(-0.08, -0.34 + 0.24 * Math.sin(dt * 1.5), 0.06);
+      meterPivot.scale.setScalar(0.95);
+      meterPivot.position.set(0.24, -0.07 + 0.010 * Math.cos(dt * 2.2), 0.26);
+      meterPivot.rotation.set(-0.06, -0.28 + 0.18 * Math.sin(dt * 1.5), 0.05);
       const dCyc = (dt * 1.1) % 1.0;
       diagRing.scale.setScalar(0.85 + 0.50 * dCyc);
       diagRingMat.opacity = (1.0 - dCyc) * 0.72;
@@ -692,10 +815,11 @@ function buildImpressieSculta3dScript() {
           { x: 0.02, y: -0.28, z: -0.04, rx: 0.28, rz: 0.17, opacity: 0.48 },
         ],
       });
+      drawMultimeterLcdReadout(c10, sw10, cam10, lcdLocal, 1.0);
 
-      const u1 = smooth(prog(t, 55.85, 56.65));
-      const u2 = smooth(prog(t, 55.98, 56.82));
-      const u3 = smooth(prog(t, 56.10, 56.98));
+      const u1 = smooth(prog(t, sc10Start + 0.05, sc10Start + 0.85));
+      const u2 = smooth(prog(t, sc10Start + 0.18, sc10Start + 1.02));
+      const u3 = smooth(prog(t, sc10Start + 0.30, sc10Start + 1.18));
       const kn1 = document.getElementById('kn1');
       const kn2 = document.getElementById('kn2');
       const kn3 = document.getElementById('kn3');
@@ -705,7 +829,7 @@ function buildImpressieSculta3dScript() {
 
       const btn = document.getElementById('sc10-cta-btn');
       if (btn) {
-        const pulse = 1 + 0.024 * Math.sin((t - 55.8) * 5.2);
+        const pulse = 1 + 0.024 * Math.sin((t - sc10Start) * 5.2);
         btn.style.transform = 'scale(' + pulse.toFixed(4) + ')';
       }
     };

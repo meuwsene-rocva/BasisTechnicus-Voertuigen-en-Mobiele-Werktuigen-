@@ -885,7 +885,7 @@ def apply_tail_ritardando(x: np.ndarray, tail_sec: float = 1.25, stretch: float 
         norm[out_pos : out_pos + win_len] += win ** 2
 
     y_out = y[:out_len] / np.maximum(norm[:out_len], 1e-4)
-    xf = min(int(0.024 * sr), len(head), len(y_out))
+    xf = min(int(0.024 * sr), len(head), len(tail), len(y_out))
     if xf > 0:
         a = np.linspace(0.0, 1.0, xf)
         y_out[:xf] = tail[:xf] * (1.0 - a) + y_out[:xf] * a

@@ -117,7 +117,7 @@ SCENES_SPEC = [
     {
         "scene": 8,
         "startSec": 42.65,
-        "endSec": 49.65,
+        "endSec": 49.35,
         "phaseId": "F4",
         "partBadge": "FASE 4 · SCORE & CERTIFICAAT",
         "sceneTitle": "Score-overzicht per fase & officieel PDF-certificaat (≥ 80%)",
@@ -126,17 +126,17 @@ SCENES_SPEC = [
     },
     {
         "scene": 9,
-        "startSec": 49.65,
-        "endSec": 55.80,
+        "startSec": 49.35,
+        "endSec": 55.25,
         "phaseId": "F4",
         "partBadge": "FASE 4 · CANVAS ELO & MOBIEL",
         "sceneTitle": "Direct inzetbaar zonder inlog · Laptop, tablet, smartphone & Canvas",
         "livePill": "<strong>?embed=true · Mobiel</strong>",
-        "clipZeroSec": 49.43,
+        "clipZeroSec": 49.13,
     },
     {
         "scene": 10,
-        "startSec": 55.80,
+        "startSec": 55.25,
         "endSec": 60.00,
         "phaseId": "F4",
         "partBadge": "SAMENVATTING · BTVMW",
@@ -280,7 +280,7 @@ DEFAULT_VO_CUES = [
         "scene": 8,
         "phaseId": "F4",
         "stepTag": "SCORE & CERTIFICAAT",
-        "time": 42.88,
+        "time": 42.85,
         "rate": "+1%",
         "pitch": "+1Hz",
         "gain": 1.06,
@@ -298,7 +298,7 @@ DEFAULT_VO_CUES = [
         "scene": 9,
         "phaseId": "F4",
         "stepTag": "CANVAS & MOBIEL",
-        "time": 49.92,
+        "time": 49.62,
         "rate": "+2%",
         "pitch": "+1Hz",
         "gain": 1.04,
@@ -313,12 +313,13 @@ DEFAULT_VO_CUES = [
         "scene": 10,
         "phaseId": "F4",
         "stepTag": "KLAAR VOOR DE PRAKTIJK",
-        "time": 56.16,
-        "rate": "+0%",
+        "time": 55.60,
+        "rate": "+2%",
         "pitch": "+0Hz",
         "gain": 1.08,
         "breath": True,
         "ritardando": True,
+        "ritardandoStretch": 1.030,
         "text": "De Oefenwerkplaats — veilig oefenen, klaar voor het échte werk.",
         "spoken": "De oefenwerkplaats: veilig oefenen, klaar voor het echte werk.",
         "displayChunks": ["De Oefenwerkplaats —", "veilig oefenen, klaar voor het échte werk."],
@@ -588,7 +589,7 @@ def apply_tail_ritardando(x: np.ndarray, tail_sec: float = 1.20, stretch: float 
         norm[out_pos : out_pos + win_len] += win ** 2
 
     y_out = y[:out_len] / np.maximum(norm[:out_len], 1e-4)
-    xf = min(int(0.024 * sr), len(head), len(y_out))
+    xf = min(int(0.024 * sr), len(head), len(tail), len(y_out))
     if xf > 0:
         a = np.linspace(0.0, 1.0, xf)
         y_out[:xf] = tail[:xf] * (1.0 - a) + y_out[:xf] * a
@@ -1298,7 +1299,8 @@ def render_vo_track(
 
                 pre_rit_dur = len(raw) / SR
                 if cue.get("ritardando"):
-                    raw = apply_tail_ritardando(raw, tail_sec=1.20, stretch=1.055)
+                    rit_stretch = float(cue.get("ritardandoStretch", 1.055))
+                    raw = apply_tail_ritardando(raw, tail_sec=1.20, stretch=rit_stretch)
                 rit_scale = (len(raw) / SR) / max(pre_rit_dur, 1e-4)
 
                 for trig_word, occ in cue.get("chunkTriggers", []):
@@ -1399,6 +1401,9 @@ def render_vo_track(
         assert matched_accents == total_accents, (
             f"Expected 100% WordBoundary phrase match, got {matched_accents}/{total_accents}"
         )
+        assert cues_meta[-1]["endSec"] <= 59.55, (
+            f"s11_outro endSec={cues_meta[-1]['endSec']:.3f}s too close to afade"
+        )
 
     smooth_speech = _build_speech_pocket_envelope(vo_dry)
     vo_l, vo_r = add_studio_booth_ambience(vo_dry)
@@ -1432,7 +1437,7 @@ def generate_audio(
     bpm = 112.0
     beat = 60.0 / bpm
     bar = 4.0 * beat
-    finale_start = 55.88
+    finale_start = 55.33
 
     chords = [
         (48, [60, 64, 67, 71, 74]),  # Cmaj9
@@ -1501,19 +1506,19 @@ def generate_audio(
                     add_stereo(music_l, music_r, pl_l, pl_r, t_note)
                     add_stereo(music_l, music_r, pl_r * 0.28, pl_l * 0.28, t_note + 0.5 * beat)
 
-    # Act 3 Finale Resolution (55.88s -> 59.95s): Rolled Tonic Cmaj9 Sustained Studio Cadence
+    # Act 3 Finale Resolution (55.33s -> 59.96s): Rolled Tonic Cmaj9 Sustained Studio Cadence
     fin_dur = max(1.5, duration - finale_start - 0.04)
     fin_pad_notes = [midi_to_hz(m) for m in (60, 64, 67, 71, 74)]
-    fpad_l, fpad_r = synth_warm_pad(fin_pad_notes, fin_dur, vel=0.070, release_s=1.40)
+    fpad_l, fpad_r = synth_warm_pad(fin_pad_notes, fin_dur, vel=0.095, release_s=0.60)
     add_stereo(music_l, music_r, fpad_l, fpad_r, finale_start)
 
-    fbass_l, fbass_r = synth_bass_note(midi_to_hz(36), fin_dur * 0.95, vel=0.21, decay_rate=0.72)
+    fbass_l, fbass_r = synth_bass_note(midi_to_hz(36), fin_dur * 0.98, vel=0.23, decay_rate=0.44)
     add_stereo(music_l, music_r, fbass_l, fbass_r, finale_start)
 
     fin_rhodes = [60, 64, 67, 71, 74, 79]
     for idx, m in enumerate(fin_rhodes):
         pan = -0.45 + 0.18 * idx
-        rl, rr = synth_rhodes_note(midi_to_hz(m), fin_dur - idx * 0.03, vel=0.086, pan=pan, decay_rate=0.68)
+        rl, rr = synth_rhodes_note(midi_to_hz(m), fin_dur - idx * 0.03, vel=0.104, pan=pan, decay_rate=0.38)
         add_stereo(music_l, music_r, rl, rr, finale_start + idx * 0.034)
 
     for idx, m in enumerate((83, 86)):
@@ -1541,13 +1546,13 @@ def generate_audio(
     tcl, tcr = synth_torque_click(rng, vel=0.145)
     add_stereo(sfx_l, sfx_r, tcl, tcr, 2.08)
 
-    # 2. YouTube 14-deg Diagonal Speed-Slash Phase Stingers (major cuts: 4.00s, 13.65s, 24.50s, 36.95s, 55.80s)
-    for t_slash, is_emr in [(4.00, False), (13.65, False), (24.50, True), (36.95, True), (55.80, False)]:
+    # 2. YouTube 14-deg Diagonal Speed-Slash Phase Stingers (major cuts: 4.00s, 13.65s, 24.50s, 36.95s, 55.25s)
+    for t_slash, is_emr in [(4.00, False), (13.65, False), (24.50, True), (36.95, True), (55.25, False)]:
         psl, psr = synth_phase_stinger(rng, vel=0.084, emerald=is_emr)
         add_stereo(sfx_l, sfx_r, psl, psr, max(0.0, t_slash - 0.18))
 
-    # 3. Internal Dolly / Whip-Pan Stereo Doppler Whooshes (18.30s, 30.35s, 42.65s, 49.65s)
-    for t_whip in (18.30, 30.35, 42.65, 49.65):
+    # 3. Internal Dolly / Whip-Pan Stereo Doppler Whooshes (18.30s, 30.35s, 42.65s, 49.35s)
+    for t_whip in (18.30, 30.35, 42.65, 49.35):
         wl, wr = synth_whoosh(rng, vel=0.060)
         add_stereo(sfx_l, sfx_r, wl, wr, max(0.0, t_whip - 0.15))
 
@@ -1597,7 +1602,7 @@ def generate_audio(
     sfx_r = soft_knee_tame_sfx(sfx_r, knee=0.125, ceiling=0.195)
 
     t_all = np.arange(n_samples, dtype=np.float64) / SR
-    music_env = np.minimum(1.0, t_all / 0.22) * np.minimum(1.0, np.maximum(0.0, (duration - t_all) / 0.95))
+    music_env = np.minimum(1.0, t_all / 0.22)
     music_l *= music_env
     music_r *= music_env
 
@@ -1627,7 +1632,8 @@ def generate_audio(
     mix_l = vo_l * vo_dyn + music_l * mus_dyn + sfx_l * 0.80
     mix_r = vo_r * vo_dyn + music_r * mus_dyn + sfx_r * 0.80
 
-    master_tail = np.minimum(1.0, t_all / 0.12) * np.minimum(1.0, np.maximum(0.0, (duration - t_all) / 0.24))
+    # Attack fade-in (0.12s) + 15ms end-of-buffer anti-click guard ONLY (FFmpeg afade=t=out:st=59.65:d=0.35 handles tail!)
+    master_tail = np.minimum(1.0, t_all / 0.12) * np.minimum(1.0, np.maximum(0.0, (duration - t_all) / 0.015))
     mix_l *= master_tail
     mix_r *= master_tail
 

@@ -78,9 +78,28 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
       t: 0.5 * (sc.startSec + sc.endSec),
       scene: sc.scene,
       check3dCanvas: sc.scene === 1 || sc.scene === 10,
+      checkTipCard: sc.scene >= 3 && sc.scene <= 9,
     });
     rawPoints.push({ label: `sc${sc.scene}_end`, t: Math.max(sc.startSec, sc.endSec - 0.02), scene: sc.scene });
   }
+  // Explicit targeted QA checkpoints for Scene 1/10 LCD & #imp-3d-pin and Scenes 3-9 .wp-tip-card
+  const explicitChecks = [
+    { label: 'qa_sc1_120nm_pin_lcd', t: 2.18, scene: 1, check3dCanvas: true, checkPin: true },
+    { label: 'qa_sc1_1412v_pin_lcd', t: 3.10, scene: 1, check3dCanvas: true, checkPin: true },
+    { label: 'qa_sc3_tip', t: 16.80, scene: 3, checkTipCard: true },
+    { label: 'qa_sc4_tip', t: 21.10, scene: 4, checkTipCard: true },
+    { label: 'qa_sc5_tip', t: 27.50, scene: 5, checkTipCard: true },
+    { label: 'qa_sc6_b1_tip', t: 31.20, scene: 6, checkTipCard: true },
+    { label: 'qa_sc6_b2_tip', t: 33.30, scene: 6, checkTipCard: true },
+    { label: 'qa_sc6_b3_tip', t: 35.80, scene: 6, checkTipCard: true },
+    { label: 'qa_sc7_tip', t: 39.50, scene: 7, checkTipCard: true },
+    { label: 'qa_sc8_tip', t: 47.60, scene: 8, checkTipCard: true },
+    { label: 'qa_sc9_tip', t: 52.50, scene: 9, checkTipCard: true },
+    { label: 'qa_sc10_lcd_a', t: 56.20, scene: 10, check3dCanvas: true },
+    { label: 'qa_sc10_lcd_b', t: 57.50, scene: 10, check3dCanvas: true },
+  ];
+  for (const ec of explicitChecks) rawPoints.push(ec);
+
   for (const c of timeline.cues) {
     rawPoints.push({ label: `${c.id}_on`, t: c.startSec + 0.05, scene: c.scene });
     rawPoints.push({ label: `${c.id}_end`, t: Math.max(c.startSec, c.endSec - 0.06), scene: c.scene });
@@ -94,7 +113,8 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
   rawPoints.sort((a, b) => a.t - b.t);
   const samplePoints = [];
   for (const pt of rawPoints) {
-    if (!samplePoints.length || Math.abs(pt.t - samplePoints[samplePoints.length - 1].t) >= 0.005 || pt.check3dCanvas) {
+    const isSpecial = pt.check3dCanvas || pt.checkPin || pt.checkTipCard;
+    if (!samplePoints.length || Math.abs(pt.t - samplePoints[samplePoints.length - 1].t) >= 0.005 || isSpecial) {
       const fi = Math.min(timeline.totalFrames - 1, Math.max(0, Math.round(pt.t * timeline.fps)));
       samplePoints.push({ ...pt, fi });
     }
@@ -124,6 +144,10 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
     const ctx1 = c1 ? c1.getContext('2d') : null;
     const c10 = document.getElementById('sc10-3d-canvas');
     const ctx10 = c10 ? c10.getContext('2d') : null;
+    const probeCv = document.createElement('canvas');
+    probeCv.width = 1824;
+    probeCv.height = 810;
+    const probeCtx = probeCv.getContext('2d', { willReadFrequently: true });
 
     for (const sp of pts) {
       await window.renderAtAsync(sp.t, sp.fi);
@@ -206,6 +230,26 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
         }
       }
 
+      // Check #imp-3d-pin visibility, unclipped stage bounds, and zero left-col overlap during active windows
+      if (sp.checkPin) {
+        const pin = document.getElementById('imp-3d-pin');
+        const leftCol = document.querySelector('.sc1-left-col');
+        if (!pin || window.getComputedStyle(pin).display === 'none') {
+          errs.push(`#imp-3d-pin is hidden at t=${sp.t.toFixed(2)}s`);
+        } else {
+          const pr = pin.getBoundingClientRect();
+          if (pr.left < mainSt.left + 850 || pr.right > mainSt.right - 12 || pr.top < mainSt.top + 80 || pr.bottom > mainSt.bottom - 60) {
+            errs.push(`#imp-3d-pin out of safe stage bounds: [${pr.left.toFixed(1)},${pr.top.toFixed(1)},${pr.right.toFixed(1)},${pr.bottom.toFixed(1)}]`);
+          }
+          if (leftCol) {
+            const lr = leftCol.getBoundingClientRect();
+            if (pr.left < lr.right + 8) {
+              errs.push(`#imp-3d-pin overlaps .sc1-left-col (${pr.left.toFixed(1)} < ${lr.right.toFixed(1)} + 8)`);
+            }
+          }
+        }
+      }
+
       if (sp.check3dCanvas) {
         const cv = sp.scene === 1 ? c1 : c10;
         const cx = sp.scene === 1 ? ctx1 : ctx10;
@@ -217,6 +261,53 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
           }
           if (lit < 2500) {
             errs.push(`3D canvas in Scene ${sp.scene} has insufficient lit pixels (${lit} < 2500)`);
+          }
+          // Verify multimeter 14,12 V LCD projection & high-contrast digit/backlight pixels
+          const lcdBox = cv.__lastLcdBox;
+          if (!lcdBox || lcdBox.width < 22 || lcdBox.height < 14) {
+            errs.push(`Multimeter LCD readout missing or too small in Scene ${sp.scene}: ${JSON.stringify(lcdBox)}`);
+          } else {
+            const lw = Math.max(1, lcdBox.maxX - lcdBox.minX + 1);
+            const lh = Math.max(1, lcdBox.maxY - lcdBox.minY + 1);
+            const lcdPixels = cx.getImageData(lcdBox.minX, lcdBox.minY, lw, lh).data;
+            let brightBacklight = 0;
+            let darkGlyphs = 0;
+            for (let p = 0; p < lcdPixels.length; p += 4) {
+              if (lcdPixels[p + 3] < 160) continue;
+              const rr = lcdPixels[p], gg = lcdPixels[p + 1], bb = lcdPixels[p + 2];
+              const luma = 0.2126 * rr + 0.7152 * gg + 0.0722 * bb;
+              if (gg > 175 && gg > rr + 20) brightBacklight++;
+              if (luma < 68 && gg < 95) darkGlyphs++;
+            }
+            if (brightBacklight < 40 || darkGlyphs < 18) {
+              errs.push(`Multimeter LCD 14,12 V readout contrast check failed in Scene ${sp.scene}: backlight=${brightBacklight}, glyphs=${darkGlyphs}`);
+            }
+          }
+        }
+      }
+
+      // Verify visible, unclipped .wp-tip-card badge inside right dock on rendered live stage frames (Scenes 3..9)
+      if (sp.checkTipCard && !inTransition) {
+        const img = document.getElementById('live-img-' + sp.scene);
+        if (img && img.complete && img.naturalWidth === 1824) {
+          probeCtx.clearRect(0, 0, 1824, 810);
+          probeCtx.drawImage(img, 0, 0, 1824, 810);
+          const x0 = sp.scene === 9 ? 1310 : 1200;
+          const x1 = 1785;
+          const y0 = 600;
+          const y1 = 782;
+          const sub = probeCtx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+          let accentPx = 0;
+          let brightTextPx = 0;
+          for (let p = 0; p < sub.length; p += 4) {
+            const rr = sub[p], gg = sub[p + 1], bb = sub[p + 2];
+            const isAmber = rr > 105 && gg > 68 && (rr - bb) > 44 && rr >= gg;
+            const isEmerald = gg > 95 && (gg - rr) > 34 && bb > 55;
+            if (isAmber || isEmerald) accentPx++;
+            if (rr > 210 && gg > 210 && bb > 195) brightTextPx++;
+          }
+          if (accentPx < 220 || brightTextPx < 350) {
+            errs.push(`Scene ${sp.scene} .wp-tip-card pixel audit failed in dock region: accentPx=${accentPx}, brightTextPx=${brightTextPx}`);
           }
         }
       }
@@ -233,24 +324,23 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
       `[audit] FAILED at t=${failure.point.t.toFixed(3)}s (${failure.point.label}):\n  - ${failure.errs.join('\n  - ')}`
     );
   }
-  console.log(`[audit] PASS: ${samplePoints.length} keyframes verified across all 10 scenes (0 overflows, 0 overlaps, active Sc1/Sc10 3D, >=2px underline clearance, 0 URLs)`);
+  console.log(`[audit] PASS: ${samplePoints.length} keyframes verified across all 10 scenes (0 overflows, 0 overlaps, active Sc1/Sc10 3D + 14,12V LCD + #imp-3d-pin, Sc3-9 .wp-tip-card, >=2px underline clearance, 0 URLs)`);
 
   if (previewDir) {
     fs.mkdirSync(previewDir, { recursive: true });
     const snaps = [
-      { name: '01_sc1_3d_roll_in_1.45s.png', t: 1.45 },
-      { name: '02_sc1_3d_120nm_click_2.18s.png', t: 2.18 },
-      { name: '03_slash_fase1_4.00s.png', t: 4.00 },
-      { name: '04_sc2_home_cards_6.50s.png', t: 6.50 },
-      { name: '05_sc2_briefing_11.50s.png', t: 11.50 },
-      { name: '06_sc3_ex1_assteun_16.80s.png', t: 16.80 },
-      { name: '07_sc4_ex1_mistake_21.10s.png', t: 21.10 },
-      { name: '08_sc5_ex3_doorsnede_27.50s.png', t: 27.50 },
-      { name: '09_sc6_trio_1412V_35.80s.png', t: 35.80 },
-      { name: '10_sc7_ex7_obd_39.50s.png', t: 39.50 },
-      { name: '11_sc8_ex7_cert_47.60s.png', t: 47.60 },
-      { name: '12_sc9_multidev_52.50s.png', t: 52.50 },
-      { name: '13_sc10_3d_outro_57.50s.png', t: 57.50 },
+      { name: '01_sc1_3d_120nm_click_2.18s.png', t: 2.18 },
+      { name: '02_sc1_3d_1412v_pin_3.10s.png', t: 3.10 },
+      { name: '03_sc2_home_cards_6.50s.png', t: 6.50 },
+      { name: '04_sc3_ex1_assteun_16.80s.png', t: 16.80 },
+      { name: '05_sc4_ex1_mistake_21.10s.png', t: 21.10 },
+      { name: '06_sc5_ex3_doorsnede_27.50s.png', t: 27.50 },
+      { name: '07_sc6_trio_1412V_35.80s.png', t: 35.80 },
+      { name: '08_sc7_ex7_obd_39.50s.png', t: 39.50 },
+      { name: '09_sc8_ex7_cert_47.60s.png', t: 47.60 },
+      { name: '10_sc9_multidev_52.50s.png', t: 52.50 },
+      { name: '11_sc10_3d_outro_56.20s.png', t: 56.20 },
+      { name: '12_sc10_3d_outro_57.50s.png', t: 57.50 },
     ];
     for (const sn of snaps) {
       const fi = Math.min(timeline.totalFrames - 1, Math.round(sn.t * timeline.fps));
