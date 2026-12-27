@@ -21,16 +21,19 @@ import argparse
 import functools
 import http.server
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import threading
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = REPO_ROOT / "media" / "oefenwerkplaats-impressie.mp4"
+DEFAULT_SCRATCH = Path("/home/antigravity/.gemini/jetski/scratch/teamwork_tmp/imp_v9_build")
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -128,80 +131,147 @@ def extract_60fps_stage_frames_and_sync_events(manifest_path: Path, stage_frames
     return manifest
 
 
-def measure_loudnorm_pass1(audio_wav: Path) -> str:
-    target = "I=-15:TP=-1.5:LRA=7"
+def measure_loudnorm_pass1(audio_wav: Path) -> dict:
+    af_chain = "afade=t=in:st=0:d=0.14,afade=t=out:st=59.68:d=0.32,loudnorm=I=-15:TP=-1.8:LRA=7:print_format=json"
     res = subprocess.run(
-        ["ffmpeg", "-hide_banner", "-i", str(audio_wav), "-af", f"loudnorm={target}:print_format=json", "-f", "null", "-"],
+        ["ffmpeg", "-hide_banner", "-i", str(audio_wav), "-af", af_chain, "-f", "null", "-"],
         capture_output=True,
         text=True,
-        check=False,
+        check=True,
     )
-    m = re.search(r"\{\s*\"input_i\"[\s\S]*?\}", res.stderr)
-    if not m:
-        return f"loudnorm={target}"
-    stats = json.loads(m.group(0))
-    return (
-        f"loudnorm={target}"
-        f":measured_I={stats['input_i']}"
-        f":measured_TP={stats['input_tp']}"
-        f":measured_LRA={stats['input_lra']}"
-        f":measured_thresh={stats['input_thresh']}"
-        f":offset={stats['target_offset']}"
-        f":linear=true"
+    combined = (res.stdout or "") + "\n" + (res.stderr or "")
+    matches = re.findall(r"\{\s*\"input_i\"[\s\S]*?\}", combined)
+    if not matches:
+        raise RuntimeError(f"Failed to parse Pass-1 loudnorm JSON:\n{combined[-1200:]}")
+    stats = json.loads(matches[-1])
+    print(
+        f"[master/loudnorm-p1] input_i={stats['input_i']} LUFS, "
+        f"input_tp={stats['input_tp']} dBTP, input_lra={stats['input_lra']}, offset={stats['target_offset']}"
+    )
+    return stats
+
+
+def verify_mastered_mp4(mp4_path: Path, expected_frames: int = 3600) -> None:
+    proc = subprocess.run(
+        ["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(mp4_path)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    meta = json.loads(proc.stdout)
+    vs = next(s for s in meta["streams"] if s["codec_type"] == "video")
+    aus = next(s for s in meta["streams"] if s["codec_type"] == "audio")
+    dur = float(meta["format"]["duration"])
+    nb = int(vs["nb_frames"])
+
+    assert vs["width"] == 1920 and vs["height"] == 1080, f"Resolution mismatch: {vs['width']}x{vs['height']}"
+    assert vs["pix_fmt"] == "yuv420p", f"Unexpected pix_fmt: {vs['pix_fmt']}"
+    assert vs["r_frame_rate"] == "60/1" and vs["avg_frame_rate"] == "60/1", (
+        f"Non-constant frame rate: r={vs['r_frame_rate']} avg={vs['avg_frame_rate']}"
+    )
+    assert abs(dur - 60.0) <= 0.05, f"Duration mismatch: {dur} != 60.000s"
+    assert nb == expected_frames, f"Frame count mismatch: {nb} vs expected {expected_frames}"
+    assert aus["codec_name"] == "aac" and int(aus["sample_rate"]) == 44100 and int(aus["channels"]) == 2
+
+    with mp4_path.open("rb") as f:
+        head = f.read(65536)
+    moov = head.find(b"moov")
+    mdat = head.find(b"mdat")
+    assert 0 <= moov < (mdat if mdat >= 0 else 10 ** 9), f"+faststart check failed (moov={moov}, mdat={mdat})"
+
+    size_mb = mp4_path.stat().st_size / (1024.0 * 1024.0)
+    print(
+        f"[master/qc] PASS: {mp4_path} ({vs['width']}x{vs['height']} @ 60/1 fps, "
+        f"{nb} frames, {dur:.3f}s, {vs['pix_fmt']}, +faststart, {size_mb:.2f} MB)"
     )
 
 
-def master_final_mp4(shards_list: Path, audio_wav: Path, output_mp4: Path) -> None:
+def master_final_mp4(shards_list: Path, audio_wav: Path, output_mp4: Path, tmp_dir: Path, env: dict) -> None:
     output_mp4.parent.mkdir(parents=True, exist_ok=True)
-    tmp_mp4 = output_mp4.with_suffix(".tmp.mp4")
-    ln_filter = measure_loudnorm_pass1(audio_wav)
-    af_chain = f"{ln_filter},afade=t=in:st=0:d=0.14,afade=t=out:st=59.70:d=0.30"
+    staged_mp4 = tmp_dir / f"oefenwerkplaats-impressie.staged.{os.getpid()}.mp4"
+    ln = measure_loudnorm_pass1(audio_wav)
+    af_pass2 = (
+        f"afade=t=in:st=0:d=0.14,"
+        f"afade=t=out:st=59.68:d=0.32,"
+        f"loudnorm=I=-15:TP=-1.8:LRA=7:"
+        f"measured_I={ln['input_i']}:"
+        f"measured_TP={ln['input_tp']}:"
+        f"measured_LRA={ln['input_lra']}:"
+        f"measured_thresh={ln['input_thresh']}:"
+        f"offset={ln['target_offset']}:"
+        f"linear=true:print_format=json,"
+        f"alimiter=limit=-1.75dB:level=false"
+    )
+    vf_chain = "fps=60,setsar=1,noise=c0s=2:c0f=t,format=yuv420p"
 
-    cmd = [
-        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-        "-f", "concat", "-safe", "0", "-i", str(shards_list),
-        "-i", str(audio_wav),
-        "-af", af_chain,
-        "-c:v", "libx264",
-        "-preset", "medium",
-        "-crf", "17",
-        "-x264-params", "aq-mode=3:aq-strength=0.90",
-        "-profile:v", "high",
-        "-level:v", "4.2",
-        "-pix_fmt", "yuv420p",
-        "-r", "60",
-        "-vsync", "cfr",
-        "-c:a", "aac",
-        "-b:a", "192k",
-        "-ac", "2",
-        "-ar", "44100",
-        "-movflags", "+faststart",
-        "-t", "60.0",
-        str(tmp_mp4),
-    ]
-    subprocess.run(cmd, check=True)
-    tmp_mp4.replace(output_mp4)
-    print(f"[master] Mastered {output_mp4} ({output_mp4.stat().st_size / (1024*1024):.2f} MB)")
+    p2_proc = subprocess.run(
+        [
+            "ffmpeg", "-y", "-hide_banner", "-nostats", "-loglevel", "info",
+            "-f", "concat", "-safe", "0", "-i", str(shards_list),
+            "-i", str(audio_wav),
+            "-vf", vf_chain,
+            "-af", af_pass2,
+            "-c:v", "libx264",
+            "-preset", "veryfast",
+            "-crf", "17",
+            "-x264-params", "aq-mode=3:aq-strength=0.90:keyint=120:min-keyint=60",
+            "-profile:v", "high",
+            "-level:v", "4.2",
+            "-pix_fmt", "yuv420p",
+            "-r", "60",
+            "-frames:v", "3600",
+            "-c:a", "aac",
+            "-b:a", "192k",
+            "-ac", "2",
+            "-ar", "44100",
+            "-movflags", "+faststart",
+            "-t", "60.000000",
+            str(staged_mp4),
+        ],
+        cwd=str(REPO_ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    p2_combined = (p2_proc.stdout or "") + "\n" + (p2_proc.stderr or "")
+    p2_matches = re.findall(r"\{\s*\"input_i\"[\s\S]*?\}", p2_combined)
+    assert p2_matches, f"Failed to parse Pass-2 loudnorm JSON:\n{p2_combined[-1200:]}"
+    p2_stats = json.loads(p2_matches[-1])
+    print(
+        f"[master/loudnorm-p2] normalization_type={p2_stats.get('normalization_type')}, "
+        f"output_i={p2_stats.get('output_i')} LUFS, output_tp={p2_stats.get('output_tp')} dBTP, "
+        f"output_lra={p2_stats.get('output_lra')}"
+    )
+    assert p2_stats.get("normalization_type") == "linear", (
+        f"Pass-2 loudnorm fell back to {p2_stats.get('normalization_type')}! Full stats: {p2_stats}"
+    )
+
+    shutil.move(str(staged_mp4), str(output_mp4))
+    verify_mastered_mp4(output_mp4, expected_frames=3600)
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build 60.0s BTVMW Dutch Studio Impression Video (v8.0, 60fps)")
+    os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
+    ap = argparse.ArgumentParser(description="Build 60.0s BTVMW Dutch Studio Impression Video (v9.0, 60fps)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Final MP4 output path")
-    ap.add_argument("--tmp-dir", type=Path, default=None, help="Scratch directory outside repo")
+    ap.add_argument("--tmp-dir", type=Path, default=DEFAULT_SCRATCH, help="AppData scratch directory (never /tmp)")
     ap.add_argument("--keep-tmp", action="store_true", help="Keep scratch directory after build")
     ap.add_argument("--preview-dir", type=Path, default=None, help="Optional QA preview PNG directory")
-    ap.add_argument("--workers", type=int, default=4, help="Parallel 60fps compositor worker tabs")
+    ap.add_argument("--workers", type=int, default=3, help="Parallel 60fps compositor worker tabs")
     ap.add_argument("--no-vo", action="store_true", help="Build without Dutch voice-over")
     ap.add_argument("--voice", default="en-US-AvaMultilingualNeural", help="Conversational Dutch TTS voice name")
     args = ap.parse_args()
 
-    if args.tmp_dir is not None:
-        tmp_dir = args.tmp_dir.resolve()
-        tmp_dir.mkdir(parents=True, exist_ok=True)
-        owns_tmp = False
-    else:
-        tmp_dir = Path(tempfile.mkdtemp(prefix="btvmw_impressie_v8_"))
-        owns_tmp = True
+    tmp_dir = args.tmp_dir.resolve()
+    if str(tmp_dir).startswith("/tmp"):
+        raise ValueError(f"Disk hygiene violation: scratch directory must NOT be under /tmp ({tmp_dir})")
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+
+    env = os.environ.copy()
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["TMPDIR"] = str(tmp_dir)
+    env["NODE_PATH"] = "/tmp/pw/node_modules"
 
     print(f"[build] Repo root : {REPO_ROOT}")
     print(f"[build] Scratch   : {tmp_dir}")
@@ -221,6 +291,8 @@ def main() -> None:
                     "--base-url", base_url,
                     "--out-dir", str(tmp_dir),
                 ],
+                cwd=str(REPO_ROOT),
+                env=env,
                 check=True,
             )
 
@@ -232,7 +304,7 @@ def main() -> None:
         timeline_json = tmp_dir / "audio_timeline.json"
         if not (audio_wav.exists() and timeline_json.exists()):
             audio_cmd = [
-                sys.executable,
+                sys.executable, "-B",
                 str(REPO_ROOT / "video" / "generate_audio.py"),
                 "--out", str(audio_wav),
                 "--manifest", str(manifest_path),
@@ -242,7 +314,7 @@ def main() -> None:
             ]
             if args.no_vo:
                 audio_cmd.append("--no-vo")
-            subprocess.run(audio_cmd, check=True)
+            subprocess.run(audio_cmd, cwd=str(REPO_ROOT), env=env, check=True)
 
         shards_dir = tmp_dir / "shards"
         shards_list = tmp_dir / "shards.txt"
@@ -257,13 +329,13 @@ def main() -> None:
         ]
         if args.preview_dir:
             render_cmd.extend(["--preview-dir", str(args.preview_dir)])
-        subprocess.run(render_cmd, check=True)
+        subprocess.run(render_cmd, cwd=str(REPO_ROOT), env=env, check=True)
 
-        master_final_mp4(shards_list, audio_wav, args.out)
+        master_final_mp4(shards_list, audio_wav, args.out.resolve(), tmp_dir, env)
     finally:
         httpd.shutdown()
         httpd.server_close()
-        if not args.keep_tmp and owns_tmp:
+        if not args.keep_tmp and not args.preview_dir and tmp_dir.exists():
             shutil.rmtree(tmp_dir, ignore_errors=True)
             print(f"[build] Cleaned up scratch files in {tmp_dir}")
 

@@ -12,7 +12,9 @@
 const {
   westpoortLogoSvg,
   buildStudioCss,
+  buildSubtitleHelperJs,
 } = require('./band_proppen/scene_shell');
+const { buildSharedStudio3dRuntimeJs } = require('./shared_studio_3d');
 
 function buildScene1IntroHtml(heroDataUri) {
   return `
@@ -24,7 +26,7 @@ function buildScene1IntroHtml(heroDataUri) {
       }
       #sc1-hero-img {
         position: absolute; left: 36px; top: 28px; width: calc(100% - 72px); height: calc(100% - 56px);
-        object-fit: cover; opacity: 0.16; mix-blend-mode: screen;
+        object-fit: cover; opacity: 0.14;
         transform-origin: center center; pointer-events: none;
       }
       #sc1-bg-grid {
@@ -43,6 +45,22 @@ function buildScene1IntroHtml(heroDataUri) {
         position: absolute; inset: 0; width: 100%; height: 100%;
         z-index: 4; display: block; pointer-events: none;
       }
+      #imp-3d-pin {
+        position: absolute; left: 0; top: 0; z-index: 7; pointer-events: none;
+        display: none; align-items: center; gap: 8px;
+        transform: translate(14px, -50%);
+      }
+      .imp-pin-dot {
+        width: 12px; height: 12px; border-radius: 50%;
+        background: #10B981; border: 2px solid #FFFFFF;
+        box-shadow: 0 0 14px rgba(16,185,129,0.9); flex-shrink: 0;
+      }
+      .imp-pin-lbl {
+        padding: 5px 12px; border-radius: 999px;
+        background: rgba(15, 17, 22, 0.93); border: 1.5px solid #10B981;
+        color: #ECFDF5; font-size: 12.5px; font-weight: 900; letter-spacing: 0.05em;
+        white-space: nowrap; box-shadow: 0 8px 18px rgba(0,0,0,0.55);
+      }
       #sc1-act1-hud {
         position: absolute; inset: 0; z-index: 6; pointer-events: none;
       }
@@ -50,13 +68,18 @@ function buildScene1IntroHtml(heroDataUri) {
         position: absolute; left: 64px; top: 44px; width: 810px; height: 722px;
         display: flex; flex-direction: column; justify-content: space-between;
       }
-      .sc1-brand-row { display: flex; align-items: center; gap: 14px; }
+      .sc1-brand-row { display: flex; align-items: center; gap: 12px; }
       .sc1-yt-pill {
         padding: 8px 18px; border-radius: 999px;
         background: linear-gradient(90deg, #ED1A3B 0%, #ED7C1A 100%);
         color: #FFFFFF; font-size: 13.5px; font-weight: 900;
         letter-spacing: 0.08em; text-transform: uppercase;
         box-shadow: 0 8px 24px rgba(237,26,59,0.38);
+      }
+      .sc1-sub-pill {
+        padding: 7px 15px; border-radius: 999px;
+        background: rgba(16,185,129,0.18); border: 1.5px solid rgba(16,185,129,0.65);
+        color: #A7F3D0; font-size: 12.5px; font-weight: 800; letter-spacing: 0.06em;
       }
       .sc1-k-stack { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
       .sc1-k-line1 {
@@ -123,12 +146,13 @@ function buildScene1IntroHtml(heroDataUri) {
       <div id="sc1-bg-grid"></div>
       <div id="sc1-glow-orb"></div>
       <canvas id="sc1-3d-canvas" width="1824" height="810"></canvas>
+      <div id="imp-3d-pin"><span class="imp-pin-dot" id="imp-pin-dot"></span><span class="imp-pin-lbl" id="imp-pin-lbl">120 NM KLIK ✓</span></div>
 
       <div id="sc1-act1-hud">
         <div class="sc1-left-col">
           <div class="sc1-brand-row" id="sc1-brand-row">
-            ${westpoortLogoSvg(46)}
             <span class="sc1-yt-pill">⚡ MBO NIVEAU 2 · BTVMW PRAKTIJK-APP</span>
+            <span class="sc1-sub-pill">SERIE · WESTPOORT</span>
           </div>
 
           <div class="sc1-k-stack">
@@ -150,7 +174,7 @@ function buildScene1IntroHtml(heroDataUri) {
           </div>
         </div>
 
-        <div id="sc1-scan-pill">🎯 3D WERKPLAATS · WIEL · MOMENTSLEUTEL · MULTIMETER</div>
+        <div id="sc1-scan-pill">🎯 3D ACTIE · WIEL · 120 NM MOMENTSLEUTEL · 14,12 V OBD</div>
         <div id="sc1-3d-tag">3D SCULTA CAD · BROWSER, TABLET &amp; CANVAS ELO</div>
       </div>
     </div>
@@ -182,7 +206,7 @@ function buildScene10OutroHtml(heroDataUri) {
       }
       #sc10-hero-bg {
         position: absolute; left: 32px; top: 26px; width: calc(100% - 64px); height: calc(100% - 52px);
-        object-fit: cover; opacity: 0.11; mix-blend-mode: screen; pointer-events: none;
+        object-fit: cover; opacity: 0.11; pointer-events: none;
       }
       #sc10-grid-bg {
         position: absolute; inset: 0; pointer-events: none; opacity: 0.80;
@@ -202,6 +226,11 @@ function buildScene10OutroHtml(heroDataUri) {
         border-radius: 20px; padding: 20px 26px;
         background: rgba(20,19,18,0.92); border: 1.5px solid rgba(255,255,255,0.13);
         display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      }
+      .sc10-h-badge {
+        padding: 8px 16px; border-radius: 999px;
+        background: linear-gradient(90deg, #ED1A3B 0%, #ED7C1A 100%);
+        color: #FFFFFF; font-size: 13px; font-weight: 900; letter-spacing: 0.07em; white-space: nowrap;
       }
       .sc10-h-title {
         font-family: 'Anton', 'Inter', sans-serif; font-size: 44px; line-height: 1.02;
@@ -294,7 +323,7 @@ function buildScene10OutroHtml(heroDataUri) {
       <div class="sc10-top">
         <div class="sc10-left">
           <div class="sc10-head-card">
-            ${westpoortLogoSvg(46)}
+            <span class="sc10-h-badge">★ WESTPOORT SERIE</span>
             <div class="sc10-h-title">OEFENWERKPLAATS <span>BTVMW</span></div>
             <span class="sc10-h-pill">✓ KD 23441 · NIVEAU 2</span>
           </div>
@@ -332,7 +361,7 @@ function buildScene10OutroHtml(heroDataUri) {
         </div>
 
         <div class="sc10-3d-pod">
-          <span class="sc10-pod-pill">3D SCULTA WERKPLAATS</span>
+          <span class="sc10-pod-pill">3D SCULTA WERKPLAATS · 120 NM &amp; OBD</span>
           <canvas id="sc10-3d-canvas" width="656" height="564"></canvas>
           <div class="sc10-pod-cap">Onderstel · Momentsleutel (120 Nm) · Multimeter &amp; OBD-II</div>
         </div>
@@ -351,6 +380,8 @@ function buildScene10OutroHtml(heroDataUri) {
 
 function buildImpressieSculta3dScript() {
   return `
+    ${buildSharedStudio3dRuntimeJs()}
+
     let _imp3d = null;
 
     function springPop(u) {
@@ -360,282 +391,13 @@ function buildImpressieSculta3dScript() {
       return 1 - Math.exp(-6.2 * x) * Math.cos(9.5 * x);
     }
 
-    function createStudioSoftwareRenderer(outCanvas, rw, rh) {
-      const outCtx = outCanvas.getContext('2d');
-      outCtx.imageSmoothingEnabled = true;
-      outCtx.imageSmoothingQuality = 'high';
-
-      const bufCanvas = document.createElement('canvas');
-      bufCanvas.width = rw;
-      bufCanvas.height = rh;
-      const bufCtx = bufCanvas.getContext('2d');
-      const imgData = bufCtx.createImageData(rw, rh);
-      const pix8 = imgData.data;
-      const pix32 = new Uint32Array(pix8.buffer);
-      const zbuf = new Float32Array(rw * rh);
-
-      const maxV = 16384;
-      const sxArr = new Float32Array(maxV);
-      const syArr = new Float32Array(maxV);
-      const szArr = new Float32Array(maxV);
-      const okArr = new Uint8Array(maxV);
-      const vrArr = new Float32Array(maxV);
-      const vgArr = new Float32Array(maxV);
-      const vbArr = new Float32Array(maxV);
-
+    function impStdMat(hex, rough = 0.48, metal = 0.15, extra = {}) {
       const THREE = window.THREE;
-      const projView = new THREE.Matrix4();
-      const normMat = new THREE.Matrix3();
-      const camWorld = new THREE.Vector3();
-
-      const norm3 = (x, y, z) => {
-        const l = Math.hypot(x, y, z) || 1;
-        return [x / l, y / l, z / l];
-      };
-      const L_KEY = norm3(1.5, 2.2, 2.4);
-      const L_ORG = norm3(-1.8, 0.85, 1.05);
-      const L_EMR = norm3(1.75, -0.5, 1.15);
-
-      const prepMesh = (mesh) => {
-        if (mesh.userData._sw) return mesh.userData._sw;
-        const g = mesh.geometry;
-        if (!g.attributes.normal) g.computeVertexNormals();
-        const pos = g.attributes.position.array;
-        const nrm = g.attributes.normal.array;
-        const vCount = g.attributes.position.count;
-        let idx = null;
-        if (g.index) {
-          idx = g.index.array;
-        } else {
-          idx = new Uint32Array(vCount);
-          for (let i = 0; i < vCount; i++) idx[i] = i;
-        }
-        const m = mesh.material || {};
-        const isBasic = !!m.isMeshBasicMaterial;
-        const metal = typeof m.metalness === 'number' ? m.metalness : 0.2;
-        const rough = typeof m.roughness === 'number' ? m.roughness : 0.5;
-        const col = m.color || { r: 0.8, g: 0.8, b: 0.8 };
-        const em = m.emissive || { r: 0, g: 0, b: 0 };
-        const sw = {
-          pos, nrm, idx, vCount,
-          isBasic,
-          doubleSided: m.side === THREE.DoubleSide,
-          metal,
-          shininess: Math.max(12, (1.0 - rough) * (metal > 0.6 ? 115 : 48)),
-          specStr: metal > 0.6 ? 1.15 : 0.34,
-          cr: col.r, cg: col.g, cb: col.b,
-          er: em.r, eg: em.g, eb: em.b,
-        };
-        mesh.userData._sw = sw;
-        return sw;
-      };
-
-      const renderScene = (scene, camera, emrBoost) => {
-        scene.updateMatrixWorld(true);
-        camera.updateMatrixWorld(true);
-        projView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-        camWorld.setFromMatrixPosition(camera.matrixWorld);
-        const pv = projView.elements;
-
-        pix32.fill(0);
-        zbuf.fill(1e9);
-
-        const opaques = [];
-        const trans = [];
-        scene.traverseVisible((node) => {
-          if (!node.isMesh || !node.geometry) return;
-          const mat = node.material || {};
-          if (mat.transparent) {
-            if ((mat.opacity ?? 1) > 0.015) trans.push(node);
-          } else {
-            opaques.push(node);
-          }
-        });
-
-        const drawMesh = (mesh, isAlphaPass) => {
-          const sw = prepMesh(mesh);
-          const m = mesh.material || {};
-          const cr = m.color ? m.color.r : sw.cr;
-          const cg = m.color ? m.color.g : sw.cg;
-          const cb = m.color ? m.color.b : sw.cb;
-          const alpha = isAlphaPass ? clamp01(m.opacity ?? 1) : 1.0;
-
-          const mw = mesh.matrixWorld.elements;
-          normMat.getNormalMatrix(mesh.matrixWorld);
-          const nm = normMat.elements;
-          const pos = sw.pos;
-          const nrm = sw.nrm;
-          const nV = sw.vCount;
-
-          for (let v = 0; v < nV; v++) {
-            const i3 = v * 3;
-            const lx = pos[i3], ly = pos[i3 + 1], lz = pos[i3 + 2];
-            const wx = mw[0] * lx + mw[4] * ly + mw[8] * lz + mw[12];
-            const wy = mw[1] * lx + mw[5] * ly + mw[9] * lz + mw[13];
-            const wz = mw[2] * lx + mw[6] * ly + mw[10] * lz + mw[14];
-
-            const cw = pv[3] * wx + pv[7] * wy + pv[11] * wz + pv[15];
-            if (cw <= 0.04) { okArr[v] = 0; continue; }
-            const invW = 1.0 / cw;
-            const cx = (pv[0] * wx + pv[4] * wy + pv[8] * wz + pv[12]) * invW;
-            const cy = (pv[1] * wx + pv[5] * wy + pv[9] * wz + pv[13]) * invW;
-            if (cx < -1.35 || cx > 1.35 || cy < -1.35 || cy > 1.35) { okArr[v] = 0; continue; }
-
-            okArr[v] = 1;
-            sxArr[v] = (cx * 0.5 + 0.5) * rw;
-            syArr[v] = (-cy * 0.5 + 0.5) * rh;
-            szArr[v] = cw;
-
-            if (sw.isBasic) {
-              vrArr[v] = cr * 255;
-              vgArr[v] = cg * 255;
-              vbArr[v] = cb * 255;
-              continue;
-            }
-
-            const nlx = nrm[i3], nly = nrm[i3 + 1], nlz = nrm[i3 + 2];
-            let nx = nm[0] * nlx + nm[3] * nly + nm[6] * nlz;
-            let ny = nm[1] * nlx + nm[4] * nly + nm[7] * nlz;
-            let nz = nm[2] * nlx + nm[5] * nly + nm[8] * nlz;
-            const nLen = Math.hypot(nx, ny, nz) || 1;
-            nx /= nLen; ny /= nLen; nz /= nLen;
-
-            let vx = camWorld.x - wx, vy = camWorld.y - wy, vz = camWorld.z - wz;
-            const vLen = Math.hypot(vx, vy, vz) || 1;
-            vx /= vLen; vy /= vLen; vz /= vLen;
-
-            if (sw.doubleSided && (nx * vx + ny * vy + nz * vz) < 0) {
-              nx = -nx; ny = -ny; nz = -nz;
-            }
-
-            const hemi = 0.5 + 0.5 * ny;
-            let lr = 0.16 + 0.24 * hemi;
-            let lg = 0.16 + 0.25 * hemi;
-            let lb = 0.18 + 0.27 * hemi;
-
-            const dKey = Math.max(0, nx * L_KEY[0] + ny * L_KEY[1] + nz * L_KEY[2]);
-            const dOrg = Math.max(0, nx * L_ORG[0] + ny * L_ORG[1] + nz * L_ORG[2]);
-            const dEmr = Math.max(0, nx * L_EMR[0] + ny * L_EMR[1] + nz * L_EMR[2]);
-
-            lr += dKey * 1.18 + dOrg * 0.72 + dEmr * 0.12 * emrBoost;
-            lg += dKey * 1.14 + dOrg * 0.38 + dEmr * 0.58 * emrBoost;
-            lb += dKey * 1.08 + dOrg * 0.12 + dEmr * 0.42 * emrBoost;
-
-            let hx = L_KEY[0] + vx, hy = L_KEY[1] + vy, hz = L_KEY[2] + vz;
-            const hLen = Math.hypot(hx, hy, hz) || 1;
-            const ndh = Math.max(0, (nx * hx + ny * hy + nz * hz) / hLen);
-            const spec = (ndh ** sw.shininess) * sw.specStr;
-
-            let h2x = L_ORG[0] + vx, h2y = L_ORG[1] + vy, h2z = L_ORG[2] + vz;
-            const h2Len = Math.hypot(h2x, h2y, h2z) || 1;
-            const ndh2 = Math.max(0, (nx * h2x + ny * h2y + nz * h2z) / h2Len);
-            const specRim = (ndh2 ** (sw.shininess * 0.6)) * sw.specStr * 0.55;
-
-            const ndv = Math.max(0, nx * vx + ny * vy + nz * vz);
-            const fresnel = ((1.0 - ndv) ** 3) * (0.16 + 0.30 * sw.metal);
-
-            const diffScale = 1.0 - 0.32 * sw.metal;
-            const sTintR = sw.metal > 0.6 ? (0.45 + 0.55 * cr) : 1.0;
-            const sTintG = sw.metal > 0.6 ? (0.45 + 0.55 * cg) : 0.98;
-            const sTintB = sw.metal > 0.6 ? (0.48 + 0.52 * cb) : 0.96;
-
-            let rOut = cr * diffScale * lr + (spec + fresnel * 0.7) * sTintR + specRim * 1.0 + sw.er * 1.35;
-            let gOut = cg * diffScale * lg + (spec + fresnel * 0.75) * sTintG + specRim * 0.58 + sw.eg * 1.35;
-            let bOut = cb * diffScale * lb + (spec + fresnel * 0.85) * sTintB + specRim * 0.25 + sw.eb * 1.35;
-
-            rOut = (rOut / (rOut + 0.85)) * 1.88;
-            gOut = (gOut / (gOut + 0.85)) * 1.88;
-            bOut = (bOut / (bOut + 0.85)) * 1.88;
-
-            vrArr[v] = rOut >= 1 ? 255 : (rOut <= 0 ? 0 : rOut * 255);
-            vgArr[v] = gOut >= 1 ? 255 : (gOut <= 0 ? 0 : gOut * 255);
-            vbArr[v] = bOut >= 1 ? 255 : (bOut <= 0 ? 0 : bOut * 255);
-          }
-
-          const idx = sw.idx;
-          const nIdx = idx.length;
-          const dbl = sw.doubleSided || isAlphaPass;
-          const a255 = Math.round(alpha * 255);
-
-          for (let t = 0; t < nIdx; t += 3) {
-            const i0 = idx[t], i1 = idx[t + 1], i2 = idx[t + 2];
-            if (!okArr[i0] || !okArr[i1] || !okArr[i2]) continue;
-
-            const x0 = sxArr[i0], y0 = syArr[i0];
-            const x1 = sxArr[i1], y1 = syArr[i1];
-            const x2 = sxArr[i2], y2 = syArr[i2];
-
-            const area = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
-            if (!dbl && area >= 0) continue;
-            if (Math.abs(area) < 0.05) continue;
-
-            const minX = Math.max(0, Math.floor(Math.min(x0, x1, x2)));
-            const maxX = Math.min(rw - 1, Math.ceil(Math.max(x0, x1, x2)));
-            const minY = Math.max(0, Math.floor(Math.min(y0, y1, y2)));
-            const maxY = Math.min(rh - 1, Math.ceil(Math.max(y0, y1, y2)));
-            if (minX > maxX || minY > maxY) continue;
-
-            const invArea = -1.0 / area;
-            const z0 = szArr[i0], z1 = szArr[i1], z2 = szArr[i2];
-            const r0 = vrArr[i0], r1 = vrArr[i1], r2 = vrArr[i2];
-            const g0 = vgArr[i0], g1 = vgArr[i1], g2 = vgArr[i2];
-            const b0 = vbArr[i0], b1 = vbArr[i1], b2 = vbArr[i2];
-
-            const dx12 = x2 - x1, dy12 = y2 - y1;
-            const dx20 = x0 - x2, dy20 = y0 - y2;
-            const dx01 = x1 - x0, dy01 = y1 - y0;
-
-            for (let py = minY; py <= maxY; py++) {
-              const fy = py + 0.5;
-              const rowOff = py * rw;
-              for (let px = minX; px <= maxX; px++) {
-                const fx = px + 0.5;
-                const b0w = ((fx - x1) * dy12 - (fy - y1) * dx12) * invArea;
-                const b1w = ((fx - x2) * dy20 - (fy - y2) * dx20) * invArea;
-                const b2w = 1.0 - b0w - b1w;
-                if (b0w < -0.0005 || b1w < -0.0005 || b2w < -0.0005) continue;
-
-                const z = b0w * z0 + b1w * z1 + b2w * z2;
-                const pIdx = rowOff + px;
-                if (z >= zbuf[pIdx]) continue;
-
-                const rr = (b0w * r0 + b1w * r1 + b2w * r2) | 0;
-                const gg = (b0w * g0 + b1w * g1 + b2w * g2) | 0;
-                const bb = (b0w * b0 + b1w * b1 + b2w * b2) | 0;
-
-                if (!isAlphaPass) {
-                  zbuf[pIdx] = z;
-                  pix32[pIdx] = (255 << 24) | (bb << 16) | (gg << 8) | rr;
-                } else {
-                  const p4 = pIdx * 4;
-                  const oldA = pix8[p4 + 3];
-                  if (oldA === 0) {
-                    pix8[p4] = rr;
-                    pix8[p4 + 1] = gg;
-                    pix8[p4 + 2] = bb;
-                    pix8[p4 + 3] = a255;
-                  } else {
-                    const invA = 1.0 - alpha;
-                    pix8[p4] = (rr * alpha + pix8[p4] * invA) | 0;
-                    pix8[p4 + 1] = (gg * alpha + pix8[p4 + 1] * invA) | 0;
-                    pix8[p4 + 2] = (bb * alpha + pix8[p4 + 2] * invA) | 0;
-                    pix8[p4 + 3] = Math.min(255, oldA + a255);
-                  }
-                }
-              }
-            }
-          }
-        };
-
-        for (let i = 0; i < opaques.length; i++) drawMesh(opaques[i], false);
-        for (let i = 0; i < trans.length; i++) drawMesh(trans[i], true);
-
-        bufCtx.putImageData(imgData, 0, 0);
-        outCtx.clearRect(0, 0, outCanvas.width, outCanvas.height);
-        outCtx.drawImage(bufCanvas, 0, 0, outCanvas.width, outCanvas.height);
-      };
-
-      return { renderScene };
+      return new THREE.MeshStandardMaterial(Object.assign({
+        color: hex,
+        roughness: rough,
+        metalness: metal,
+      }, extra));
     }
 
     window.initImpressie3D = async function () {
@@ -646,8 +408,9 @@ function buildImpressieSculta3dScript() {
         throw new Error('Three.js Sculta runtime or 3D canvas missing');
       }
 
-      const sw1 = createStudioSoftwareRenderer(c1, 1368, 608);
-      const sw10 = createStudioSoftwareRenderer(c10, 656, 564);
+      // Shared StudioSoftwareRendererV2 (ACES Filmic + Fresnel-gated rim lights + soft contact shadows)
+      const sw1 = createStudioSoftwareRendererV2(c1, { rw: 1824, rh: 810 });
+      const sw10 = createStudioSoftwareRendererV2(c10, { ssaa: 1.35 });
 
       const scene = new THREE.Scene();
       const cam1 = new THREE.PerspectiveCamera(34, 1824 / 810, 0.05, 20);
@@ -662,6 +425,16 @@ function buildImpressieSculta3dScript() {
         loadGlb('https://local.sculta/tool_momentsleutel.glb'),
         loadGlb('https://local.sculta/tool_multimeter_obd.glb'),
       ]);
+
+      // Fix tire_rubber material to authentic deep charcoal-black vulcanized rubber (#181A1E)
+      wheelGltf.scene.traverse((n) => {
+        if (!n.isMesh) return;
+        const nm = ((n.name || '') + ' ' + ((n.material && n.material.name) || '')).toLowerCase();
+        if (nm.includes('tire')) {
+          n.material = impStdMat(0x202328, 0.78, 0.05);
+          n.userData._isTireRubber = true;
+        }
+      });
 
       const wheelAssembly = new THREE.Group();
       const wheelSpin = new THREE.Group();
@@ -682,62 +455,175 @@ function buildImpressieSculta3dScript() {
         wheelSpin.add(rawWheel);
       }
 
-      const ringGeo = new THREE.RingGeometry(0.28, 0.34, 48);
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: 0xed7c1a,
+      // Emerald 120 Nm Torque-Click Halo Ring on top lug bolt!
+      const torqueRingMat = new THREE.MeshBasicMaterial({
+        color: 0x10b981,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.0,
       });
-      const floorRing = new THREE.Mesh(ringGeo, ringMat);
-      floorRing.rotation.x = -Math.PI / 2;
-      floorRing.position.set(0, -0.33, 0);
-      wheelAssembly.add(floorRing);
+      const torqueRing = new THREE.Mesh(new THREE.RingGeometry(0.036, 0.052, 36), torqueRingMat);
+      torqueRing.position.set(0, 0.072, 0.088);
+      wheelAssembly.add(torqueRing);
       scene.add(wheelAssembly);
 
+      // Torque Wrench pivoted around its drive socket head so it engages the lug bolt and swings a 38-deg 120 Nm arc!
       const wrenchPivot = new THREE.Group();
       const wrenchModel = wrenchGltf.scene;
-      wrenchModel.scale.setScalar(1.38);
+      wrenchModel.scale.setScalar(1.36);
+      wrenchModel.rotation.set(0.0, Math.PI * 0.5, 0.0);
+      wrenchModel.position.set(-0.18, 0.0, 0.02);
       wrenchPivot.add(wrenchModel);
       scene.add(wrenchPivot);
 
+      // Multimeter & OBD-II unit with 3D red/black test probe leads + live emerald diagnostic pulse ring
       const meterPivot = new THREE.Group();
       const meterModel = meterGltf.scene;
       meterModel.scale.setScalar(1.22);
       meterPivot.add(meterModel);
+
+      const leadRed = new THREE.Mesh(
+        new THREE.TubeGeometry(
+          new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-0.04, -0.09, 0.02),
+            new THREE.Vector3(-0.09, -0.12, 0.05),
+            new THREE.Vector3(-0.14, -0.05, 0.07),
+          ]),
+          20, 0.0045, 8, false
+        ),
+        impStdMat(0xed1a3b, 0.42, 0.10)
+      );
+      const leadBlack = new THREE.Mesh(
+        new THREE.TubeGeometry(
+          new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0.03, -0.09, 0.02),
+            new THREE.Vector3(0.08, -0.13, 0.05),
+            new THREE.Vector3(0.13, -0.06, 0.07),
+          ]),
+          20, 0.0045, 8, false
+        ),
+        impStdMat(0x1e293b, 0.55, 0.10)
+      );
+      const diagRingMat = new THREE.MeshBasicMaterial({
+        color: 0x10b981,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.0,
+      });
+      const diagRing = new THREE.Mesh(new THREE.RingGeometry(0.088, 0.104, 36), diagRingMat);
+      diagRing.position.set(0, 0.02, 0.045);
+      meterPivot.add(leadRed, leadBlack, diagRing);
       scene.add(meterPivot);
 
       _imp3d = {
         sw1, sw10, scene, cam1, cam10,
-        wheelAssembly, wheelSpin, floorRing, ringMat,
-        wrenchPivot, meterPivot,
+        wheelAssembly, wheelSpin, torqueRing, torqueRingMat,
+        wrenchPivot, meterPivot, diagRing, diagRingMat,
       };
     };
 
     window.renderScultaIntroAt = function (t) {
       if (!_imp3d) return;
-      const { sw1, scene, cam1, wheelAssembly, wheelSpin, ringMat, wrenchPivot, meterPivot } = _imp3d;
+      const {
+        sw1, scene, cam1, wheelAssembly, wheelSpin,
+        torqueRing, torqueRingMat, wrenchPivot, meterPivot, diagRing, diagRingMat,
+      } = _imp3d;
 
-      const uEntry = smooth(prog(t, 0.0, 0.90));
-      wheelAssembly.scale.setScalar(1.0);
-      wheelAssembly.position.set(1.06 - 0.64 * uEntry, -0.02, 0.0);
-      wheelAssembly.rotation.set(0.06, -0.44 - 0.08 * Math.sin(t * 1.3), 0.0);
-      wheelSpin.rotation.z = -(1.0 - uEntry) * 3.8 - t * 0.85;
-      ringMat.opacity = 0.28 + 0.16 * Math.sin(t * 5.0);
+      // 1. Wheel rolls in smoothly and locks at lug-bolt station (t = 0.0 -> 1.10s)
+      const uEntry = smooth(prog(t, 0.0, 1.08));
+      const wx = 1.02 - 0.56 * uEntry;
+      wheelAssembly.scale.setScalar(0.98);
+      wheelAssembly.position.set(wx, -0.01, 0.0);
+      wheelAssembly.rotation.set(0.08, -0.36 - 0.05 * Math.sin(t * 1.4), 0.0);
+      wheelSpin.rotation.z = -(1.0 - uEntry) * 4.2;
 
-      const pW = springPop(prog(t, 0.18, 0.72));
-      wrenchPivot.scale.setScalar(Math.max(0.001, pW * 0.94));
-      wrenchPivot.position.set(0.07, 0.09 + 0.014 * Math.sin(t * 2.6), 0.24);
-      wrenchPivot.rotation.set(0.18, 0.42 + t * 1.15, -0.26);
+      // 2. Momentsleutel engages top lug bolt & executes 38-deg clockwise 120 Nm torque-click arc (t = 0.95 -> 2.45s)!
+      const pW = springPop(prog(t, 0.45, 1.05));
+      const engageU = smooth(prog(t, 0.85, 1.32));
+      const strokeU = smooth(prog(t, 1.32, 2.08));
+      // Crisp mechanical click micro-recoil right at t = 2.08s
+      const clickAge = t - 2.08;
+      const clickRecoil = (clickAge >= 0 && clickAge < 0.24)
+        ? Math.sin((clickAge / 0.24) * Math.PI) * 0.065
+        : 0.0;
+      const arcRad = 0.34 - (0.663 * strokeU) + clickRecoil; // ~38 deg clockwise torque sweep
 
-      const pM = springPop(prog(t, 0.30, 0.86));
-      meterPivot.scale.setScalar(Math.max(0.001, pM));
-      meterPivot.position.set(0.75, -0.13 + 0.014 * Math.cos(t * 2.4), 0.26);
-      meterPivot.rotation.set(-0.08, -0.48 + 0.32 * Math.sin(t * 1.8), 0.08);
+      wrenchPivot.scale.setScalar(Math.max(0.001, pW * 0.95));
+      wrenchPivot.position.set(
+        wx - 0.02,
+        0.065 + 0.11 * (1.0 - engageU),
+        0.16 - 0.07 * engageU
+      );
+      wrenchPivot.rotation.set(0.10, -0.28, arcRad);
 
-      cam1.position.set(0.0, 0.05, 1.48);
+      if (t >= 2.02) {
+        const ringCyc = clamp01((t - 2.02) / 0.95);
+        torqueRing.scale.setScalar(0.85 + 0.85 * ringCyc);
+        torqueRingMat.opacity = (1.0 - ringCyc * 0.72) * 0.92;
+      } else {
+        torqueRingMat.opacity = 0.0;
+      }
+
+      // 3. Multimeter & OBD-II probe enters lower-right with active 14,12 V / OBD emerald pulse
+      const pM = springPop(prog(t, 0.72, 1.35));
+      meterPivot.scale.setScalar(Math.max(0.001, pM * 0.96));
+      meterPivot.position.set(0.76, -0.14 + 0.010 * Math.cos(t * 2.4), 0.25);
+      meterPivot.rotation.set(-0.08, -0.44 + 0.16 * Math.sin(t * 1.7), 0.06);
+      if (t >= 1.45) {
+        const dCyc = ((t - 1.45) * 1.25) % 1.0;
+        diagRing.scale.setScalar(0.85 + 0.55 * dCyc);
+        diagRingMat.opacity = (1.0 - dCyc) * 0.78;
+      } else {
+        diagRingMat.opacity = 0.0;
+      }
+
+      cam1.position.set(0.0, 0.05, 1.50);
       cam1.lookAt(0.02, 0.0, 0.0);
-      sw1.renderScene(scene, cam1, 0.85);
+      sw1.renderScene(scene, cam1, {
+        emrBoost: t >= 2.02 ? 1.20 : 0.88,
+        shadows: [
+          { x: wx, y: -0.34, z: 0.0, rx: 0.33, rz: 0.20, opacity: 0.52 },
+          { x: 0.76, y: -0.34, z: 0.22, rx: 0.15, rz: 0.10, opacity: 0.34 * clamp01((t - 0.75) * 2) },
+        ],
+      });
+
+      // Live 3D-to-2D projected HUD pin (#imp-3d-pin) locking onto 120 Nm torque click -> 14,12 V OBD
+      const pinEl = document.getElementById('imp-3d-pin');
+      if (pinEl) {
+        let pSpec = null;
+        if (t >= 1.28 && t < 2.75) {
+          pSpec = {
+            x: wx + 0.02, y: 0.09, z: 0.09,
+            text: t >= 2.04 ? '✓ 120 NM KLIK GEBORGD!' : 'MOMENTSLEUTEL → 120 NM',
+            color: t >= 2.04 ? '#10B981' : '#ED7C1A',
+          };
+        } else if (t >= 2.75 && t < 3.82) {
+          pSpec = {
+            x: 0.74, y: -0.06, z: 0.26,
+            text: '✓ 14,12 V DC · OBD-II P0171',
+            color: '#10B981',
+          };
+        }
+        if (pSpec) {
+          const pr = sw1.project(pSpec.x, pSpec.y, pSpec.z, cam1);
+          if (pr.visible && pr.x >= 910 && pr.x <= 1520 && pr.y >= 110 && pr.y <= 690) {
+            pinEl.style.display = 'flex';
+            pinEl.style.left = pr.x.toFixed(1) + 'px';
+            pinEl.style.top = pr.y.toFixed(1) + 'px';
+            const dot = document.getElementById('imp-pin-dot');
+            const lbl = document.getElementById('imp-pin-lbl');
+            if (dot) dot.style.background = pSpec.color;
+            if (lbl) {
+              lbl.textContent = pSpec.text;
+              lbl.style.borderColor = pSpec.color;
+            }
+          } else {
+            pinEl.style.display = 'none';
+          }
+        } else {
+          pinEl.style.display = 'none';
+        }
+      }
 
       const k1 = document.getElementById('sc1-k1');
       if (k1) {
@@ -772,26 +658,40 @@ function buildImpressieSculta3dScript() {
 
     window.renderScultaOutroAt = function (t) {
       if (!_imp3d) return;
-      const { sw10, scene, cam10, wheelAssembly, wheelSpin, ringMat, wrenchPivot, meterPivot } = _imp3d;
-      const dt = Math.max(0, t - 55.50);
+      const {
+        sw10, scene, cam10, wheelAssembly, wheelSpin,
+        torqueRing, torqueRingMat, wrenchPivot, meterPivot, diagRing, diagRingMat,
+      } = _imp3d;
+      const dt = Math.max(0, t - 55.80);
 
-      wheelAssembly.scale.setScalar(0.88);
-      wheelAssembly.position.set(0.0, 0.01, -0.05);
-      wheelAssembly.rotation.set(0.08, -0.38 + 0.18 * Math.sin(dt * 1.1), 0.0);
-      wheelSpin.rotation.z = -dt * 0.95;
-      ringMat.opacity = 0.34;
+      wheelAssembly.scale.setScalar(0.84);
+      wheelAssembly.position.set(0.02, 0.02, -0.05);
+      wheelAssembly.rotation.set(0.08, -0.34 + 0.16 * Math.sin(dt * 1.15), 0.0);
+      wheelSpin.rotation.z = -dt * 0.75;
 
-      wrenchPivot.scale.setScalar(0.88);
-      wrenchPivot.position.set(-0.26, 0.03 + 0.012 * Math.sin(dt * 2.4), 0.22);
-      wrenchPivot.rotation.set(0.16, dt * 1.25, -0.22);
+      // Coordinated 120 Nm torque arc & diagnostic pulse in Scene 10 summary pod
+      const stroke10 = smooth(prog(dt, 0.35, 1.45));
+      wrenchPivot.scale.setScalar(0.84);
+      wrenchPivot.position.set(-0.18, 0.07, 0.18);
+      wrenchPivot.rotation.set(0.12, -0.22, 0.28 - 0.58 * stroke10);
+      torqueRing.scale.setScalar(1.0 + 0.25 * Math.sin(dt * 5.0));
+      torqueRingMat.opacity = stroke10 > 0.85 ? 0.78 : 0.0;
 
-      meterPivot.scale.setScalar(0.92);
-      meterPivot.position.set(0.27, -0.08 + 0.012 * Math.cos(dt * 2.2), 0.24);
-      meterPivot.rotation.set(-0.08, -0.35 + 0.34 * Math.sin(dt * 1.6), 0.08);
+      meterPivot.scale.setScalar(0.88);
+      meterPivot.position.set(0.26, -0.08 + 0.010 * Math.cos(dt * 2.2), 0.22);
+      meterPivot.rotation.set(-0.08, -0.34 + 0.24 * Math.sin(dt * 1.5), 0.06);
+      const dCyc = (dt * 1.1) % 1.0;
+      diagRing.scale.setScalar(0.85 + 0.50 * dCyc);
+      diagRingMat.opacity = (1.0 - dCyc) * 0.72;
 
-      cam10.position.set(0.0, 0.04, 1.34);
+      cam10.position.set(0.0, 0.05, 1.42);
       cam10.lookAt(0.0, 0.0, 0.0);
-      sw10.renderScene(scene, cam10, 1.15);
+      sw10.renderScene(scene, cam10, {
+        emrBoost: 1.20,
+        shadows: [
+          { x: 0.02, y: -0.28, z: -0.04, rx: 0.28, rz: 0.17, opacity: 0.48 },
+        ],
+      });
 
       const u1 = smooth(prog(t, 55.85, 56.65));
       const u2 = smooth(prog(t, 55.98, 56.82));
@@ -830,7 +730,7 @@ function buildImpressieStageHtml(timeline, heroDataUri) {
 <html lang="nl">
 <head>
   <meta charset="UTF-8"/>
-  <title>BTVMW Oefenwerkplaats — Impressievideo (v8.0)</title>
+  <title>BTVMW Oefenwerkplaats — Impressievideo (v9.0 Unified Series Edition)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
@@ -858,6 +758,7 @@ function buildImpressieStageHtml(timeline, heroDataUri) {
     <div id="yt-slash-overlay">
       <div class="yt-slash-ribbon" id="yt-slash-ribbon"></div>
       <div class="yt-slash-trail" id="yt-slash-trail"></div>
+      <div class="yt-slash-accent" id="yt-slash-accent"></div>
       <div id="yt-stinger-pill">
         <span id="yt-stinger-tag">FASE 1</span>
         <span id="yt-stinger-title">7 PRAKTIJKTAKEN &amp; CASE</span>
@@ -887,6 +788,7 @@ function buildImpressieStageHtml(timeline, heroDataUri) {
     function smooth(v) { const x = clamp01(v); return x * x * (3 - 2 * x); }
     function prog(t, t0, t1) { return t1 <= t0 ? 1 : clamp01((t - t0) / (t1 - t0)); }
 
+    ${buildSubtitleHelperJs()}
     ${buildImpressieSculta3dScript()}
 
     const STINGER_META = {
@@ -926,6 +828,8 @@ function buildImpressieStageHtml(timeline, heroDataUri) {
         document.fonts.load('400 48px Anton'),
       ]);
       await document.fonts.ready;
+      const imgs = Array.from(document.querySelectorAll('img')).filter((im) => im.getAttribute('src'));
+      await Promise.all(imgs.map((im) => im.decode().catch(() => {})));
       await window.initImpressie3D();
       const checks = {
         inter400: document.fonts.check('400 18px Inter'),
@@ -1029,7 +933,7 @@ function buildImpressieStageHtml(timeline, heroDataUri) {
         }
       }
 
-      // YouTube Diagonal Speed-Slash Ribbon + Chapter Stinger Pill
+      // YouTube v2 Diagonal Speed-Slash Ribbon + Accent + Chapter Stinger Pill
       const slashOv = document.getElementById('yt-slash-overlay');
       if (slashOv) {
         if (transMajor && transIn && STINGER_META[transIn]) {
@@ -1039,12 +943,17 @@ function buildImpressieStageHtml(timeline, heroDataUri) {
           const xPx = (leadPct / 100) * 1824 - 115;
           const rib = document.getElementById('yt-slash-ribbon');
           const trl = document.getElementById('yt-slash-trail');
+          const acc = document.getElementById('yt-slash-accent');
           if (rib) {
             rib.style.left = xPx.toFixed(1) + 'px';
             rib.style.background = meta.grad;
           }
           if (trl) {
-            trl.style.left = (xPx + 108).toFixed(1) + 'px';
+            trl.style.left = (xPx + 114).toFixed(1) + 'px';
+          }
+          if (acc) {
+            acc.style.left = (xPx - 28).toFixed(1) + 'px';
+            acc.style.background = meta.color;
           }
           const pill = document.getElementById('yt-stinger-pill');
           const pTag = document.getElementById('yt-stinger-tag');
@@ -1056,7 +965,7 @@ function buildImpressieStageHtml(timeline, heroDataUri) {
           if (pTit) pTit.textContent = meta.title;
           if (pill) {
             const bell = Math.sin(Math.PI * transU);
-            const popS = 0.86 + 0.17 * Math.pow(bell, 0.55);
+            const popS = 0.86 + 0.18 * Math.pow(bell, 0.60);
             pill.style.opacity = Math.min(1, bell * 1.45).toFixed(3);
             pill.style.borderColor = meta.color;
             pill.style.transform = 'translate(-50%, -50%) scale(' + popS.toFixed(3) + ')';
@@ -1075,8 +984,9 @@ function buildImpressieStageHtml(timeline, heroDataUri) {
       const topLive = document.getElementById('top-live-bar');
       if (topLive && activeScene.livePill) topLive.innerHTML = activeScene.livePill;
 
-      // 4-Phase Working-Memory Progress Blocks
+      // 4-Phase Working-Memory Progress Blocks (Scene 10 marks all 4 phases complete!)
       const phases = TIMELINE.phases || [];
+      const allDoneSummary = activeScene.scene === 10 || t >= totalDur - 0.05;
       let activePhIdx = 0;
       for (let i = 0; i < phases.length; i++) {
         if (phases[i].id === activeScene.phaseId) { activePhIdx = i; break; }
@@ -1087,15 +997,17 @@ function buildImpressieStageHtml(timeline, heroDataUri) {
         const numEl = document.getElementById('ph-num-' + ph.id);
         const fillEl = document.getElementById('ph-fill-' + ph.id);
         if (!seg || !numEl || !fillEl) continue;
-        if (i < activePhIdx || t >= totalDur - 0.05) {
+        if (allDoneSummary || i < activePhIdx) {
           seg.className = 'chap-seg is-done';
           numEl.textContent = '✓';
           fillEl.style.width = '100%';
+          fillEl.style.background = '#10B981';
         } else if (i === activePhIdx) {
           seg.className = 'chap-seg is-active';
           numEl.textContent = ph.num;
           const pct = clamp01((t - ph.startSec) / Math.max(0.1, ph.endSec - ph.startSec)) * 100;
           fillEl.style.width = pct.toFixed(2) + '%';
+          fillEl.style.background = i >= 2 ? '#10B981' : '#ED7C1A';
         } else {
           seg.className = 'chap-seg';
           numEl.textContent = ph.num;
@@ -1105,26 +1017,25 @@ function buildImpressieStageHtml(timeline, heroDataUri) {
       document.getElementById('global-prog-fill').style.width = ((t / totalDur) * 100).toFixed(3) + '%';
 
       // 4-Bar Voice Equalizer driven by real 60fps speech RMS
-      const bars = (TIMELINE.waveEnv && TIMELINE.waveEnv[fi]) || [0, 0, 0, 0];
+      const waveArr = TIMELINE.waveBars60fps || TIMELINE.waveEnv || [];
+      const bars = waveArr[fi] || [0, 0, 0, 0];
       for (let b = 0; b < 4; b++) {
         const hPx = 7 + Math.round(clamp01(bars[b] || 0) * 28);
         const barEl = document.getElementById('sw-b' + b);
         if (barEl) barEl.style.height = hPx + 'px';
       }
 
-      // Progressive Subtitle & Step Chip Pop
-      let activeCue = TIMELINE.cues[0];
-      for (let i = 0; i < TIMELINE.cues.length; i++) {
-        const c = TIMELINE.cues[i];
-        if (t >= c.startSec - 0.14) activeCue = c;
-      }
+      // Scene-Scoped Progressive Subtitle & Step Chip Pop (zero pre-cut caption bleed!)
+      const activeCue = selectActiveCueForScene(TIMELINE.cues, activeScene.scene, t) || TIMELINE.cues[0];
       const stepChipEl = document.getElementById('sub-step-chip');
       if (stepChipEl) {
         stepChipEl.textContent = activeCue.stepTag;
+        const isGreenPhase = activeScene.scene >= 5 && activeScene.scene <= 9;
+        stepChipEl.style.background = isGreenPhase ? '#10B981' : '#ED7C1A';
         const dtCue = t - activeCue.startSec;
-        if (dtCue >= -0.05 && dtCue < 0.28) {
-          const pop = 1 + 0.09 * Math.sin(clamp01((dtCue + 0.05) / 0.33) * Math.PI);
-          stepChipEl.style.transform = 'scale(' + pop.toFixed(3) + ')';
+        if (dtCue >= 0 && dtCue < 0.28) {
+          const pop = 0.90 + 0.10 * springPop(dtCue / 0.28);
+          stepChipEl.style.transform = 'scale(' + pop.toFixed(4) + ')';
         } else {
           stepChipEl.style.transform = '';
         }
@@ -1132,12 +1043,15 @@ function buildImpressieStageHtml(timeline, heroDataUri) {
 
       const subEl = document.getElementById('sub-text');
       const chunks = activeCue.chunks || [];
+      const beforeSpeech = t < activeCue.startSec - 0.04;
       let html = '';
       for (let k = 0; k < chunks.length; k++) {
         const ch = chunks[k];
         let cls = 'cap-chunk is-next';
-        if (t >= ch.endSec && k < chunks.length - 1) cls = 'cap-chunk is-past';
-        else if (t >= ch.startSec - 0.05) cls = 'cap-chunk is-now';
+        if (!beforeSpeech) {
+          if (t >= ch.endSec && k < chunks.length - 1) cls = 'cap-chunk is-past';
+          else if (t >= ch.startSec || k === 0) cls = 'cap-chunk is-now';
+        }
         html += '<span class="' + cls + '">' + ch.text + '</span>';
       }
       if (subEl.innerHTML !== html) subEl.innerHTML = html;

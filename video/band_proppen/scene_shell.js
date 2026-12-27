@@ -166,38 +166,180 @@ function buildStudioCss() {
       box-shadow: 0 20px 48px rgba(0,0,0,0.55); position: relative;
     }
 
-    /* YouTube-Explainer 14-deg Diagonal Speed-Slash & Phase Stinger Overlay */
+    /* YouTube-Explainer v2 14-deg Diagonal Speed-Slash & Phase Stinger Overlay */
     #yt-slash-overlay {
       position: absolute; inset: 0; z-index: 60; pointer-events: none;
       display: none; overflow: hidden; border-radius: 24px;
     }
     .yt-slash-ribbon {
-      position: absolute; top: 0; width: 150px; height: 100%;
+      position: absolute; top: 0; width: 162px; height: 100%;
       transform: skewX(-14deg);
       background: linear-gradient(90deg, #ED1A3B 0%, #ED7C1A 48%, #FFFFFF 82%, rgba(255,255,255,0) 100%);
-      box-shadow: 0 0 42px rgba(237,124,26,0.65);
+      box-shadow: 0 0 46px rgba(237,124,26,0.72);
     }
     .yt-slash-trail {
-      position: absolute; top: 0; width: 44px; height: 100%;
+      position: absolute; top: 0; width: 46px; height: 100%;
       transform: skewX(-14deg);
-      background: rgba(255,255,255,0.88);
+      background: linear-gradient(180deg, rgba(255,255,255,0.94) 0%, rgba(253,186,116,0.88) 100%);
+      box-shadow: 0 0 24px rgba(255,255,255,0.55);
+    }
+    .yt-slash-accent {
+      position: absolute; top: 0; width: 18px; height: 100%;
+      transform: skewX(-14deg);
+      background: rgba(237,124,26,0.82);
     }
     #yt-stinger-pill {
       position: absolute; left: 50%; top: 50%;
       transform: translate(-50%, -50%) scale(0.9);
-      padding: 16px 36px; border-radius: 999px;
-      background: rgba(18,17,16,0.96);
+      padding: 16px 38px; border-radius: 999px;
+      background: linear-gradient(180deg, rgba(22,20,19,0.97) 0%, rgba(14,13,13,0.97) 100%);
       border: 2.5px solid #ED7C1A;
-      box-shadow: 0 22px 54px rgba(0,0,0,0.78), 0 0 34px rgba(237,124,26,0.45);
+      box-shadow: 0 24px 58px rgba(0,0,0,0.82), 0 0 38px rgba(237,124,26,0.48);
       display: flex; align-items: center; gap: 16px; white-space: nowrap;
     }
     #yt-stinger-tag {
-      padding: 6px 14px; border-radius: 999px; background: #ED7C1A; color: #FFFFFF;
+      padding: 6px 15px; border-radius: 999px; background: #ED7C1A; color: #FFFFFF;
       font-size: 14px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
     }
     #yt-stinger-title {
       font-family: 'Anton', 'Inter', sans-serif; font-size: 32px; letter-spacing: 0.02em;
       color: #FFFFFF; text-transform: uppercase;
+    }
+
+    /* Unified Series Mentor Tip & Truc Card (.wp-tip-card — shared by Video A v9.0 & Video B v5.0) */
+    .wp-tip-card {
+      border-radius: 16px; padding: 12px 16px;
+      background: linear-gradient(135deg, #231910 0%, #191614 100%);
+      border: 1.8px solid #F59E0B;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.34);
+      display: flex; flex-direction: column; gap: 5px;
+      color: #F8FAFC; overflow: hidden;
+    }
+    .wp-tip-card.is-emerald {
+      background: linear-gradient(135deg, #10241C 0%, #141817 100%);
+      border-color: #10B981;
+    }
+    .wp-tip-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .wp-tip-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 999px;
+      background: rgba(245,158,11,0.22); border: 1px solid #F59E0B;
+      color: #FDE68A; font-size: 11.5px; font-weight: 900;
+      letter-spacing: 0.07em; text-transform: uppercase; white-space: nowrap;
+    }
+    .wp-tip-card.is-emerald .wp-tip-pill {
+      background: rgba(16,185,129,0.22); border-color: #10B981; color: #A7F3D0;
+    }
+    .wp-tip-ref {
+      font-size: 11px; font-weight: 800; color: #94A3B8; letter-spacing: 0.04em; white-space: nowrap;
+    }
+    .wp-tip-title {
+      font-size: 15px; font-weight: 900; color: #FFFFFF; line-height: 1.24;
+    }
+    .wp-tip-body {
+      font-size: 13px; font-weight: 600; color: #E2E8F0; line-height: 1.34;
+    }
+    .wp-tip-body strong { color: #FDE68A; font-weight: 800; }
+    .wp-tip-card.is-emerald .wp-tip-body strong { color: #6EE7B7; }
+
+    /* Unified 2-Zone Split-Cinema Layout & Authentic Westpoort Light-Card Dock (src/core.css tokens) */
+    :root {
+      --wp-red: #ED7C1A;
+      --wp-logo-red: #ED1A3B;
+      --wp-dark: #1B1918;
+      --wp-bg: #F4F5F7;
+      --wp-ok: #12805C;
+      --wp-warn: #B45309;
+    }
+    .split-stage-wrap {
+      position: absolute; inset: 0; padding: 20px 24px;
+      display: flex; align-items: stretch; justify-content: space-between; gap: 24px;
+      pointer-events: none;
+    }
+    .stage-3d-left {
+      width: 1144px; height: 770px; border-radius: 20px; position: relative; overflow: hidden;
+      border: 1.5px solid rgba(255,255,255,0.14);
+      background: radial-gradient(circle at 52% 44%, rgba(38,34,30,0.45) 0%, rgba(16,15,15,0.72) 100%);
+      box-shadow: inset 0 0 36px rgba(0,0,0,0.45);
+      flex-shrink: 0;
+    }
+    .ex3-dock {
+      width: 608px; height: 770px; border-radius: 20px; padding: 14px 16px;
+      background: var(--wp-bg); color: var(--wp-dark);
+      border: 2px solid rgba(255,255,255,0.22);
+      box-shadow: 0 18px 42px rgba(0,0,0,0.55);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+      overflow: hidden; flex-shrink: 0;
+    }
+    .ex3-dock-hdr {
+      background: #1B1918; color: #FFFFFF; border-radius: 13px; padding: 9px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border-bottom: 3px solid var(--wp-red);
+    }
+    .ex3-dock-hdr.is-b { border-bottom-color: var(--wp-ok); }
+    .ex3-dock-kicker {
+      font-size: 11px; font-weight: 900; letter-spacing: 0.07em; color: #FDBA74; text-transform: uppercase;
+    }
+    .ex3-dock-hdr.is-b .ex3-dock-kicker { color: #6EE7B7; }
+    .ex3-dock-appname {
+      font-size: 14px; font-weight: 800; color: #FFFFFF; line-height: 1.2;
+    }
+    .ex3-score-row {
+      display: flex; align-items: center; gap: 7px; flex-shrink: 0;
+    }
+    .ex3-stat-chip {
+      padding: 4px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 800;
+      background: rgba(255,255,255,0.10); color: #F8FAFC; white-space: nowrap;
+    }
+    .ex3-stat-chip.ok { background: #ECFDF5; color: #065F46; border: 1px solid #34D399; }
+    .ex3-parts-bar {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .ex3-part-pill {
+      padding: 7px 11px; border-radius: 10px; font-size: 12px; font-weight: 800;
+      text-align: center; background: #E5E7EB; color: #4B5563; border: 1.5px solid #D1D5DB;
+      white-space: nowrap;
+    }
+    .ex3-part-pill.is-active {
+      background: #1B1918; color: #FFFFFF; border-color: #ED7C1A;
+      box-shadow: 0 4px 10px rgba(27,25,24,0.18);
+    }
+    .ex3-part-pill.is-done {
+      background: #ECFDF5; color: #065F46; border-color: #34D399;
+    }
+    .wp-light-card {
+      background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 14px;
+      padding: 11px 13px; box-shadow: 0 3px 10px rgba(15,23,42,0.06);
+      display: flex; flex-direction: column; gap: 7px; overflow: hidden;
+    }
+    .wp-card-lbl {
+      font-size: 11px; font-weight: 900; letter-spacing: 0.06em; color: #64748B;
+      text-transform: uppercase; display: flex; align-items: center; justify-content: space-between;
+    }
+    .wp-rep-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 999px; background: #1B1918; color: #FFFFFF;
+      font-size: 11px; font-weight: 800;
+    }
+    .wp-rep-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.28); display: inline-block;
+    }
+    .wp-rep-dot.on { background: #ED1A3B; }
+    .wp-tile-choice {
+      padding: 8px 11px; border-radius: 10px; border: 1.5px solid #CBD5E1;
+      background: #F8FAFC; font-size: 12.5px; font-weight: 700; color: #1E293B;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; line-height: 1.28;
+    }
+    .wp-tile-choice.is-good {
+      background: #ECFDF5; border-color: #12805C; color: #064E3B; font-weight: 800;
+    }
+    .wp-tile-choice.is-bad {
+      background: #FEF2F2; border-color: #FCA5A5; color: #991B1B;
+    }
+    .wp-tile-choice.is-act {
+      background: #FFF7ED; border-color: #ED7C1A; color: #9A3412; font-weight: 800;
     }
 
     /* Band 3: Lower-Third Voice Equalizer + Progressive Subtitle Bar y = 904..996 (h = 92px) */
@@ -288,10 +430,51 @@ function buildStudioCss() {
   `;
 }
 
+function buildTipCardHtml(opts = {}) {
+  const pill = opts.pill || '💡 TIP & TRUC';
+  const ref = opts.ref || '';
+  const title = opts.title || '';
+  const body = opts.body || '';
+  const cls = 'wp-tip-card' + (opts.emerald ? ' is-emerald' : '');
+  const idAttr = opts.id ? ` id="${opts.id}"` : '';
+  const styleAttr = opts.hide ? ' style="display:none"' : '';
+  return `<div class="${cls}"${idAttr}${styleAttr}>
+    <div class="wp-tip-top">
+      <span class="wp-tip-pill">${pill}</span>
+      ${ref ? `<span class="wp-tip-ref">${ref}</span>` : ''}
+    </div>
+    <div class="wp-tip-title">${title}</div>
+    <div class="wp-tip-body">${body}</div>
+  </div>`;
+}
+
+function buildSubtitleHelperJs() {
+  return `
+    function selectActiveCueForScene(cues, activeSceneNum, t) {
+      if (!cues || !cues.length) return null;
+      const scCues = cues.filter((c) => c.scene === activeSceneNum);
+      if (scCues.length) {
+        let pick = scCues[0];
+        for (let i = 0; i < scCues.length; i++) {
+          if (t >= scCues[i].startSec - 0.08) pick = scCues[i];
+        }
+        return pick;
+      }
+      let cur = cues[0];
+      for (let i = 0; i < cues.length; i++) {
+        if (t >= cues[i].startSec - 0.08) cur = cues[i];
+      }
+      return cur;
+    }
+  `;
+}
+
 module.exports = {
   WESTPOORT_MARK_PATH,
   westpoortLogoSvg,
   svgPill,
   buildSharedSvgDefs,
   buildStudioCss,
+  buildTipCardHtml,
+  buildSubtitleHelperJs,
 };

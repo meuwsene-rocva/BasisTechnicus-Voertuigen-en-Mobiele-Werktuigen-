@@ -131,7 +131,21 @@ const IFRAME_INIT_SCRIPT = () => {
         0% { transform: translateX(-115%); }
         100% { transform: translateX(115%); }
       }
-      #wp-overlay { padding: 0.5rem !important; align-items: center !important; }
+      #wp-overlay {
+        padding: 0.5rem !important; align-items: center !important;
+        background: rgba(18, 17, 16, 0.95) !important;
+        backdrop-filter: blur(10px) !important;
+        -webkit-backdrop-filter: blur(10px) !important;
+      }
+      #wp-overlay p.no-print {
+        background: rgba(15, 14, 14, 0.96) !important;
+        border: 1px solid rgba(255, 255, 255, 0.18) !important;
+        border-radius: 0.65rem !important;
+        padding: 0.42rem 0.9rem !important;
+        color: #F8FAFC !important;
+        font-weight: 600 !important;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45) !important;
+      }
       #wp-overlay > .card { padding: 1.05rem 1.35rem !important; }
       #wp-overlay .text-5xl { font-size: 2.35rem !important; margin-bottom: 0.15rem !important; }
       #wp-overlay .my-4 { margin-top: 0.55rem !important; margin-bottom: 0.55rem !important; }
@@ -147,6 +161,32 @@ const IFRAME_INIT_SCRIPT = () => {
       }
     `;
     document.head.appendChild(style);
+
+    // Prevent feedback() mobile auto-scroll (src/core.js:265) from scrolling desktop/Canvas single-exercise
+    // iframes down by ~45px and slicing <header class="wp-header"> horizontally at y = 0!
+    const isDesktopSingleExercise = () =>
+      document.body &&
+      document.body.getAttribute('data-single') != null &&
+      document.body.getAttribute('data-single') !== '' &&
+      window.innerWidth >= 1024;
+
+    const origScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () {
+      if (isDesktopSingleExercise()) {
+        window.scrollTo(0, 0);
+        return;
+      }
+      return origScrollIntoView.apply(this, arguments);
+    };
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (isDesktopSingleExercise() && window.scrollY !== 0 && !document.getElementById('wp-intro-start')) {
+          window.scrollTo(0, 0);
+        }
+      },
+      { passive: true }
+    );
 
     const cur = document.createElement('div');
     cur.id = 'wp-vid-cursor';
@@ -683,10 +723,10 @@ function buildMultiDeviceStageHtml(embedUrl, mobileUrl) {
   .right-col {
     height: 778px; background: linear-gradient(180deg, rgba(28,26,24,0.96) 0%, rgba(19,18,17,0.96) 100%);
     border: 1.5px solid rgba(255,255,255,0.13); border-radius: 20px;
-    padding: 26px 26px; display: flex; flex-direction: column; justify-content: space-between;
+    padding: 24px 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
     box-shadow: 0 22px 52px rgba(0,0,0,0.52);
   }
-  .rc-top { display: flex; flex-direction: column; gap: 12px; }
+  .rc-top { display: flex; flex-direction: column; gap: 10px; }
   .kicker {
     display: inline-block; align-self: flex-start;
     background: rgba(16,185,129,0.18); border: 1px solid rgba(16,185,129,0.58);
@@ -694,21 +734,37 @@ function buildMultiDeviceStageHtml(embedUrl, mobileUrl) {
     padding: 6px 14px; border-radius: 999px;
   }
   .heading {
-    font-family: 'Anton', 'Inter', sans-serif; font-size: 44px; line-height: 1.04;
+    font-family: 'Anton', 'Inter', sans-serif; font-size: 42px; line-height: 1.03;
     letter-spacing: 0.015em; text-transform: uppercase;
   }
   .heading span { color: #ED7C1A; }
-  .cards { display: flex; flex-direction: column; gap: 14px; }
+  .cards { display: flex; flex-direction: column; gap: 12px; }
   .vcard {
-    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
-    border-left: 5px solid #ED7C1A; border-radius: 14px; padding: 18px 20px;
-    opacity: 0; transform: translateX(24px);
-    transition: opacity 340ms ease, transform 380ms cubic-bezier(0.22,1,0.36,1);
+    background: rgba(255,255,255,0.055); border: 1px solid rgba(255,255,255,0.13);
+    border-left: 5px solid #ED7C1A; border-radius: 14px; padding: 15px 18px;
+    opacity: 0; transform: translateX(20px);
+    transition: opacity 280ms ease, transform 320ms cubic-bezier(0.22,1,0.36,1);
   }
   .vcard.v2 { border-left-color: #10B981; }
   .vcard.show { opacity: 1; transform: translateX(0); }
-  .vcard-title { font-size: 19.5px; font-weight: 800; color: #FFFFFF; margin-bottom: 5px; display: flex; align-items: center; gap: 10px; }
-  .vcard-sub { font-size: 14.5px; font-weight: 600; color: #CBD5E1; line-height: 1.35; }
+  .vcard-title { font-size: 18.5px; font-weight: 800; color: #FFFFFF; margin-bottom: 4px; display: flex; align-items: center; gap: 10px; }
+  .vcard-sub { font-size: 14px; font-weight: 600; color: #CBD5E1; line-height: 1.34; }
+  .wp-tip-card {
+    border-radius: 15px; padding: 13px 16px;
+    background: linear-gradient(135deg, #10241C 0%, #141817 100%);
+    border: 1.8px solid #10B981;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.34);
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .wp-tip-pill {
+    align-self: flex-start;
+    padding: 3px 10px; border-radius: 999px;
+    background: rgba(16,185,129,0.22); border: 1px solid #10B981;
+    color: #A7F3D0; font-size: 11px; font-weight: 900; letter-spacing: 0.07em; text-transform: uppercase;
+  }
+  .wp-tip-title { font-size: 15px; font-weight: 900; color: #FFFFFF; line-height: 1.24; }
+  .wp-tip-body { font-size: 13px; font-weight: 600; color: #E2E8F0; line-height: 1.34; }
+  .wp-tip-body strong { color: #6EE7B7; font-weight: 800; }
 </style></head><body>
   <div class="stage-grid"></div><div class="studio-aura"></div>
   <div class="layout">
@@ -735,7 +791,7 @@ function buildMultiDeviceStageHtml(embedUrl, mobileUrl) {
         <div class="heading">GEEN GEDOE.<br/><span>DIRECT OEFENEN.</span></div>
       </div>
       <div class="cards">
-        <div class="vcard" id="vc1">
+        <div class="vcard show" id="vc1">
           <div class="vcard-title"><span>🌐</span> Laptop, tablet &amp; mobiel</div>
           <div class="vcard-sub">100% browser-based — zonder installatie of inlogaccount.</div>
         </div>
@@ -747,6 +803,11 @@ function buildMultiDeviceStageHtml(embedUrl, mobileUrl) {
           <div class="vcard-title"><span>⚡</span> Alle 7 B1-K1 taken klaar</div>
           <div class="vcard-sub">Wielwissel · Banden · Proppen · Motor · Elektra · Rem · OBD.</div>
         </div>
+      </div>
+      <div class="wp-tip-card">
+        <span class="wp-tip-pill">💡 DOCENT- &amp; STUDENT-TIP</span>
+        <div class="wp-tip-title">Embed los per weektaak of open het hele menu!</div>
+        <div class="wp-tip-body">Voeg <strong>?embed=true</strong> toe in Canvas voor een strakke lesmodule zonder afleiding.</div>
       </div>
     </div>
   </div>
@@ -909,7 +970,9 @@ async function domTriggerClick(frame, selector) {
     const el = document.querySelector(s);
     if (!el) throw new Error('Missing element ' + s);
     const target = (el.querySelector && el.querySelector('.hit')) || el;
-    if (typeof target.focus === 'function') target.focus();
+    if (typeof target.focus === 'function') {
+      try { target.focus({ preventScroll: true }); } catch (_e) {}
+    }
     target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
   }, selector);
 }
@@ -1107,23 +1170,37 @@ async function main() {
           return frame;
         },
         action: async (page, frame, h) => {
-          await page.waitForTimeout(1150);
-          await frame.evaluate(() => window.__vidSmoothScroll(420, 620));
-          await page.waitForTimeout(420);
-          await frame.evaluate(() => window.__vidSmoothScroll(1050, 1450));
-          await h.spotlight(frame, 'button[data-open="6"]', { pad: 6, durationMs: 1450 });
-          await page.waitForTimeout(1480);
-          await frame.evaluate(() => window.__vidSmoothScroll(440, 560));
-          await frame.evaluate(() => window.__vidSetCursor(340, 390, true));
-          await h.glideClick(frame, 'button[data-open="0"]', { moveMs: 350, afterMs: 220 });
+          await page.waitForTimeout(1050);
+          // Compute exact card-row scroll positions so cards 1..6 and 4..7 land on clean card borders (zero mid-line text slicing at t=6.50s!)
+          const scrollStops = await frame.evaluate(() => {
+            const c0 = document.querySelector('button[data-open="0"]');
+            const c3 = document.querySelector('button[data-open="3"]');
+            const c6 = document.querySelector('button[data-open="6"]');
+            const r0 = c0 ? c0.getBoundingClientRect().top + window.scrollY : 420;
+            const r3Bot = c3 ? c3.getBoundingClientRect().bottom + window.scrollY : r0 + 520;
+            const r6Bot = c6 ? c6.getBoundingClientRect().bottom + window.scrollY : 1150;
+            // Stop 1 shows Rows 1 & 2 (cards 1..6) cleanly unclipped inside 660px viewport
+            const stop1 = Math.max(0, Math.min(r0 - 16, r3Bot - window.innerHeight + 16));
+            // Stop 2 shows Rows 2 & 3 (cards 4..7) cleanly unclipped with 18px bottom margin
+            const stop2 = Math.max(0, r6Bot - window.innerHeight + 18);
+            return { stop1: Math.round(stop1), stop2: Math.round(stop2), pickTop: Math.max(0, Math.round(r0 - 18)) };
+          });
+          await frame.evaluate((y) => window.__vidSmoothScroll(y, 580), scrollStops.stop1);
+          await page.waitForTimeout(1420); // Holds cleanly across t = 5.3s .. 6.75s (including t = 6.50s!)
+          await frame.evaluate((y) => window.__vidSmoothScroll(y, 920), scrollStops.stop2);
+          await h.spotlight(frame, 'button[data-open="6"]', { pad: 6, durationMs: 1150 });
+          await page.waitForTimeout(1180);
+          await frame.evaluate((y) => window.__vidSmoothScroll(y, 520), scrollStops.pickTop);
+          await frame.evaluate(() => window.__vidSetCursor(340, 320, true));
+          await h.glideClick(frame, 'button[data-open="0"]', { moveMs: 340, afterMs: 220 });
 
           // Center Opdracht 1 Mission Briefing + START button cleanly inside the 660px frame!
           await frame.waitForSelector('#wp-intro-start', { state: 'visible' });
           await frame.evaluate(() => {
-            const btn = document.getElementById('wp-intro-start');
-            if (btn) {
-              const r = btn.getBoundingClientRect();
-              const targetScroll = Math.max(0, window.scrollY + r.bottom - window.innerHeight + 34);
+            const sec = document.querySelector('.wp-intro');
+            if (sec) {
+              const r = sec.getBoundingClientRect();
+              const targetScroll = Math.max(0, window.scrollY + r.bottom - window.innerHeight + 18);
               window.scrollTo(0, targetScroll);
             }
           });
@@ -1529,14 +1606,17 @@ async function main() {
           return frame;
         },
         action: async (page, frame, h) => {
+          await frame.evaluate(() => window.scrollTo(0, 0));
           await page.waitForTimeout(420);
-          await h.glideClick(frame, '[data-act="obd-read"]', { moveMs: 340, afterMs: 180, sfx: 'obd_beep', useDomClick: false });
+          await h.glideClick(frame, '[data-act="obd-read"]', { moveMs: 340, afterMs: 180, sfx: 'obd_beep', useDomClick: true });
+          await frame.evaluate(() => window.scrollTo(0, 0));
           await h.camFocus('obd');
           await h.updateLoupe(buildEx7LoupeHtml(), true);
           await h.pill('p-obd', 'ok');
           await h.pill('p-wo', 'active');
           await page.waitForTimeout(1550);
-          await h.glideClick(frame, '[data-act="obd-q0-0"]', { moveMs: 360, afterMs: 1950, sfx: 'success', useDomClick: false });
+          await h.glideClick(frame, '[data-act="obd-q0-0"]', { moveMs: 360, afterMs: 1950, sfx: 'success', useDomClick: true });
+          await frame.evaluate(() => window.scrollTo(0, 0));
           await h.mood('ok');
           await h.pill('p-wo', 'ok');
         },
@@ -1680,24 +1760,37 @@ async function main() {
           await fastClick(embedFrame, 'm-vlak', 100, true);
           for (let i = 0; i < 8; i++) await fastClick(embedFrame, 'c-m1', 25, true);
           for (let i = 0; i < 4; i++) await fastClick(embedFrame, 'c-m01', 25, true);
-          await embedFrame.evaluate(() => window.__vidSetCursor(260, 820, true));
+          await embedFrame.evaluate(() => {
+            window.scrollTo(0, 0);
+            window.__vidSetCursor(260, 820, true);
+          });
 
           return { embedFrame, mobileFrame };
         },
         action: async (page, frames, h) => {
           const { embedFrame, mobileFrame } = frames;
-          await page.waitForTimeout(220);
+          await embedFrame.evaluate(() => window.scrollTo(0, 0));
+          await page.waitForTimeout(180);
           await h.deviceFocus('canvas');
-          await page.evaluate(() => document.getElementById('vc1').classList.add('show'));
+          await page.evaluate(() => {
+            document.getElementById('vc1').classList.add('show');
+            setTimeout(() => document.getElementById('vc2').classList.add('show'), 160);
+            setTimeout(() => document.getElementById('vc3').classList.add('show'), 320);
+          });
 
           await h.glideClick(embedFrame, '[data-act="c-m01"]', { moveMs: 240, afterMs: 140, sfx: 'click' });
+          await embedFrame.evaluate(() => window.scrollTo(0, 0));
           await h.glideClick(embedFrame, '[data-act="c-m01"]', { moveMs: 120, afterMs: 260, sfx: 'click' });
-          await page.evaluate(() => document.getElementById('vc2').classList.add('show'));
+          await embedFrame.evaluate(() => window.scrollTo(0, 0));
 
           await mobileFrame.evaluate(() => window.__vidSmoothScroll(260, 800));
           await h.glideClick(embedFrame, '[data-act="j-beide"]', { moveMs: 360, afterMs: 180, sfx: 'success' });
+          await embedFrame.evaluate(() => window.scrollTo(0, 0));
           await h.spotlight(embedFrame, '#wp-feedback', { pad: 5, durationMs: 2400, kind: 'ok' });
-          await page.evaluate(() => document.getElementById('vc3').classList.add('show'));
+          await page.evaluate(() => {
+            document.getElementById('vc2').classList.add('show');
+            document.getElementById('vc3').classList.add('show');
+          });
 
           await h.deviceFocus('phone');
           await mobileFrame.evaluate(() => window.__vidSetCursor(195, 680, true));

@@ -73,21 +73,34 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
   }
   for (const sc of timeline.scenes) {
     rawPoints.push({ label: `sc${sc.scene}_start`, t: sc.startSec, scene: sc.scene });
-    rawPoints.push({ label: `sc${sc.scene}_mid`, t: 0.5 * (sc.startSec + sc.endSec), scene: sc.scene });
+    rawPoints.push({
+      label: `sc${sc.scene}_mid`,
+      t: 0.5 * (sc.startSec + sc.endSec),
+      scene: sc.scene,
+      check3dCanvas: sc.scene === 1 || sc.scene === 10,
+    });
     rawPoints.push({ label: `sc${sc.scene}_end`, t: Math.max(sc.startSec, sc.endSec - 0.02), scene: sc.scene });
   }
   for (const c of timeline.cues) {
     rawPoints.push({ label: `${c.id}_on`, t: c.startSec + 0.05, scene: c.scene });
     rawPoints.push({ label: `${c.id}_end`, t: Math.max(c.startSec, c.endSec - 0.06), scene: c.scene });
+    if (Array.isArray(c.chunks)) {
+      for (const ch of c.chunks) {
+        rawPoints.push({ label: `${c.id}_ch${ch.index}`, t: 0.5 * (ch.startSec + ch.endSec), scene: c.scene });
+      }
+    }
   }
 
   rawPoints.sort((a, b) => a.t - b.t);
   const samplePoints = [];
   for (const pt of rawPoints) {
-    if (!samplePoints.length || Math.abs(pt.t - samplePoints[samplePoints.length - 1].t) >= 0.005) {
+    if (!samplePoints.length || Math.abs(pt.t - samplePoints[samplePoints.length - 1].t) >= 0.005 || pt.check3dCanvas) {
       const fi = Math.min(timeline.totalFrames - 1, Math.max(0, Math.round(pt.t * timeline.fps)));
       samplePoints.push({ ...pt, fi });
     }
+  }
+  if (samplePoints.length < 360) {
+    throw new Error(`Expected >= 360 audit timestamps, got ${samplePoints.length}`);
   }
 
   const failure = await page.evaluate(async (pts) => {
@@ -106,6 +119,11 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
       '.sc10-3d-pod',
       '.sc10-cta',
     ];
+
+    const c1 = document.getElementById('sc1-3d-canvas');
+    const ctx1 = c1 ? c1.getContext('2d') : null;
+    const c10 = document.getElementById('sc10-3d-canvas');
+    const ctx10 = c10 ? c10.getContext('2d') : null;
 
     for (const sp of pts) {
       await window.renderAtAsync(sp.t, sp.fi);
@@ -133,6 +151,26 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
       if (subBar.bottom > chapBar.top + 0.6) errs.push(`studio-sub overlaps chap-bar`);
       if (chapBar.bottom > globPr.top + 0.6) errs.push(`chap-bar overlaps global-prog`);
       if (globPr.bottom > 1080.6) errs.push(`global-prog exceeds 1080px`);
+
+      const chapSegs = Array.from(document.querySelectorAll('#chap-bar .chap-seg'));
+      for (let k = 0; k + 1 < chapSegs.length; k++) {
+        const s1 = chapSegs[k].getBoundingClientRect();
+        const s2 = chapSegs[k + 1].getBoundingClientRect();
+        if (s1.right > s2.left + 0.6) errs.push(`chap-seg overlap between ${k} and ${k + 1}`);
+      }
+
+      // Active progressive caption underline clearance (>= 2.0px)
+      const subTextEl = document.getElementById('sub-text');
+      if (subTextEl) {
+        const subRect = subTextEl.getBoundingClientRect();
+        for (const chunk of subTextEl.querySelectorAll('.cap-chunk')) {
+          const cr = chunk.getBoundingClientRect();
+          if (cr.width === 0 || cr.height === 0) continue;
+          if (chunk.classList.contains('is-now') && subRect.bottom - cr.bottom < 2.0) {
+            errs.push(`Active caption underline clearance < 2.0px: ${(subRect.bottom - cr.bottom).toFixed(2)}px`);
+          }
+        }
+      }
 
       const visPanes = [];
       for (let s = 1; s <= 10; s++) {
@@ -168,6 +206,21 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
         }
       }
 
+      if (sp.check3dCanvas) {
+        const cv = sp.scene === 1 ? c1 : c10;
+        const cx = sp.scene === 1 ? ctx1 : ctx10;
+        if (cv && cx) {
+          const data = cx.getImageData(0, 0, cv.width, cv.height).data;
+          let lit = 0;
+          for (let p = 3; p < data.length; p += 16) {
+            if (data[p] > 20) lit++;
+          }
+          if (lit < 2500) {
+            errs.push(`3D canvas in Scene ${sp.scene} has insufficient lit pixels (${lit} < 2500)`);
+          }
+        }
+      }
+
       if (errs.length > 0) {
         return { point: sp, errs };
       }
@@ -180,17 +233,24 @@ async function runDomSafeZoneAudit(page, timeline, previewDir) {
       `[audit] FAILED at t=${failure.point.t.toFixed(3)}s (${failure.point.label}):\n  - ${failure.errs.join('\n  - ')}`
     );
   }
-  console.log(`[audit] PASS: ${samplePoints.length} keyframes verified across all 10 scenes (0 overflows, 0 overlaps, 0 URLs)`);
+  console.log(`[audit] PASS: ${samplePoints.length} keyframes verified across all 10 scenes (0 overflows, 0 overlaps, active Sc1/Sc10 3D, >=2px underline clearance, 0 URLs)`);
 
   if (previewDir) {
     fs.mkdirSync(previewDir, { recursive: true });
     const snaps = [
-      { name: '01_sculta3d_intro.png', t: 1.45 },
-      { name: '02_slash_fase1.png', t: 4.00 },
-      { name: '03_ex1_mistake.png', t: 21.10 },
-      { name: '04_slash_fase3.png', t: 24.50 },
-      { name: '05_ex7_cert.png', t: 47.60 },
-      { name: '06_sculta3d_outro.png', t: 57.50 },
+      { name: '01_sc1_3d_roll_in_1.45s.png', t: 1.45 },
+      { name: '02_sc1_3d_120nm_click_2.18s.png', t: 2.18 },
+      { name: '03_slash_fase1_4.00s.png', t: 4.00 },
+      { name: '04_sc2_home_cards_6.50s.png', t: 6.50 },
+      { name: '05_sc2_briefing_11.50s.png', t: 11.50 },
+      { name: '06_sc3_ex1_assteun_16.80s.png', t: 16.80 },
+      { name: '07_sc4_ex1_mistake_21.10s.png', t: 21.10 },
+      { name: '08_sc5_ex3_doorsnede_27.50s.png', t: 27.50 },
+      { name: '09_sc6_trio_1412V_35.80s.png', t: 35.80 },
+      { name: '10_sc7_ex7_obd_39.50s.png', t: 39.50 },
+      { name: '11_sc8_ex7_cert_47.60s.png', t: 47.60 },
+      { name: '12_sc9_multidev_52.50s.png', t: 52.50 },
+      { name: '13_sc10_3d_outro_57.50s.png', t: 57.50 },
     ];
     for (const sn of snaps) {
       const fi = Math.min(timeline.totalFrames - 1, Math.round(sn.t * timeline.fps));

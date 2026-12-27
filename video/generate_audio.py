@@ -17,11 +17,16 @@ import argparse
 import asyncio
 import json
 import math
+import os
+import re
 import subprocess
+import sys
 import tempfile
+import unicodedata
 import wave
 from pathlib import Path
-from xml.sax.saxutils import escape as xml_escape
+
+sys.dont_write_bytecode = True
 
 import edge_tts
 import edge_tts.communicate as edge_comm
@@ -146,34 +151,31 @@ DEFAULT_VO_CUES = [
         "scene": 1,
         "phaseId": "F1",
         "stepTag": "INTRO · WESTPOORT",
-        "time": 0.22,
-        "rate": "+3%",
-        "pitch": "+2Hz",
+        "time": 0.24,
+        "rate": "+2%",
+        "pitch": "+1Hz",
         "gain": 1.06,
-        "focus_pct": 0.42,
-        "focus_semi": 1.85,
-        "declination_semi": -1.0,
         "text": "Welkom in de Oefenwerkplaats van MBO College Westpoort!",
-        "spoken": "Welkom in de oefenwerkplaats van MBO Colleezje Westpoort!",
+        "spoken": "Welkom in de oefenwerkplaats van em-bee-oo Colleezje Westpoort!",
         "displayChunks": ["Welkom in de Oefenwerkplaats", "van MBO College Westpoort!"],
-        "chunkRatios": [0.48],
+        "chunkTriggers": [("van", 1)],
+        "accentWords": ["oefenwerkplaats", "Westpoort"],
     },
     {
         "id": "s02_menu",
         "scene": 2,
         "phaseId": "F1",
         "stepTag": "7 PRAKTIJKTAKEN",
-        "time": 4.22,
+        "time": 4.46,
         "rate": "+2%",
         "pitch": "+1Hz",
         "gain": 1.02,
-        "focus_pct": 0.12,
-        "focus_semi": 1.5,
-        "declination_semi": -1.0,
+        "breath": True,
         "text": "Zeven echte werkplaatstaken — van je eerste wielwissel tot het praktijkexamen.",
         "spoken": "Zeven echte werkplaatstaken: van je eerste wielwissel, tot het praktijkexamen.",
         "displayChunks": ["Zeven echte werkplaatstaken —", "van je eerste wielwissel tot het praktijkexamen."],
-        "chunkRatios": [0.39],
+        "chunkTriggers": [("van", 1)],
+        "accentWords": ["Zeven echte", "praktijkexamen"],
     },
     {
         "id": "s03_case",
@@ -181,166 +183,213 @@ DEFAULT_VO_CUES = [
         "phaseId": "F1",
         "stepTag": "PRAKTIJKCASE",
         "time": 9.75,
-        "rate": "+3%",
-        "pitch": "+2Hz",
-        "gain": 1.06,
+        "rate": "+2%",
+        "pitch": "+1Hz",
+        "gain": 1.04,
         "breath": True,
-        "focus_pct": 0.54,
-        "focus_semi": 1.5,
-        "declination_semi": -1.1,
         "text": "Geen droge theorie — meteen een echte praktijkklus.",
         "spoken": "Geen droge theorie: meteen een echte praktijkklus.",
         "displayChunks": ["Geen droge theorie —", "meteen een echte praktijkklus."],
-        "chunkRatios": [0.43],
+        "chunkTriggers": [("meteen", 1)],
+        "accentWords": ["echte praktijkklus"],
     },
     {
         "id": "s04_lift",
         "scene": 3,
         "phaseId": "F2",
         "stepTag": "TAAK 1 · KRIK & STEUN",
-        "time": 13.92,
+        "time": 14.12,
         "rate": "+1%",
         "pitch": "+1Hz",
         "gain": 1.03,
+        "breath": True,
         "text": "Je kiest zélf je gereedschap en voert elke stap veilig uit.",
         "spoken": "Je kiest zelf je gereedschap, en voert elke stap veilig uit.",
-        "focus_pct": 0.21,
-        "focus_semi": 1.8,
-        "declination_semi": -1.0,
         "displayChunks": ["Je kiest zélf je gereedschap", "en voert elke stap veilig uit."],
-        "chunkRatios": [0.46],
+        "chunkTriggers": [("en", 1)],
+        "accentWords": ["zelf", "veilig uit"],
     },
     {
         "id": "s05_err",
         "scene": 4,
         "phaseId": "F2",
         "stepTag": "DIRECTE FEEDBACK",
-        "time": 18.50,
+        "time": 18.52,
         "rate": "+2%",
-        "pitch": "+2Hz",
-        "gain": 1.06,
+        "pitch": "+1Hz",
+        "gain": 1.05,
         "breath": True,
         "text": "En maak je onderweg een foutje? Geen probleem — je ziet meteen waarom, en lost het zélf op.",
         "question_part": "En maak je onderweg een foutje?",
         "answer_part": "Geen probleem: je ziet meteen waarom, en lost het zelf op.",
-        "question_pause_ms": 320,
-        "question_lift_semi": 3.1,
-        "answer_focus_pct": 0.84,
-        "answer_focus_semi": 1.7,
-        "declination_semi": -1.1,
+        "question_pause_ms": 280,
         "displayChunks": ["En maak je onderweg een foutje?", "Geen probleem — je ziet meteen waarom,", "en lost het zélf op."],
-        "answerSplitRatio": 0.58,
+        "answerChunkTriggers": [("en", 1)],
+        "accentWords": ["foutje", "meteen waarom", "zelf op"],
     },
     {
         "id": "s06_ex3",
         "scene": 5,
         "phaseId": "F3",
         "stepTag": "TAAK 3 · 3× DOORSNEDE",
-        "time": 24.78,
-        "rate": "-1%",
+        "time": 24.98,
+        "rate": "+0%",
         "pitch": "+0Hz",
         "gain": 1.03,
         "breath": True,
         "text": "Lastige klussen, zoals een band proppen, zie je rustig dríé keer achter elkaar in doorsnede.",
         "spoken": "Lastige klussen, zoals een band proppen, zie je rustig drie keer achter elkaar in doorsnede.",
-        "focus_pct": 0.61,
-        "focus_semi": 1.8,
-        "declination_semi": -1.2,
         "displayChunks": ["Lastige klussen, zoals een band proppen,", "zie je rustig dríé keer achter elkaar in doorsnede."],
-        "chunkRatios": [0.43],
+        "chunkTriggers": [("zie", 1)],
+        "accentWords": ["band proppen", "drie keer", "doorsnede"],
     },
     {
         "id": "s07_broad",
         "scene": 6,
         "phaseId": "F3",
         "stepTag": "BAND · MOTOR · ELEKTRA",
-        "time": 30.52,
+        "time": 30.56,
         "rate": "+2%",
-        "pitch": "+2Hz",
-        "gain": 1.05,
-        "stairstep_list": True,
-        "declination_semi": -1.4,
+        "pitch": "+1Hz",
+        "gain": 1.04,
         "text": "Bandenprofiel meten, olie bijvullen of doormeten met de multimeter — het zit er allemaal in.",
         "spoken": "Bandenprofiel meten, olie bijvullen, of doormeten met de multimeter: het zit er allemaal in.",
         "displayChunks": ["Bandenprofiel meten,", "olie bijvullen", "of doormeten met de multimeter —", "het zit er allemaal in."],
+        "chunkTriggers": [("olie", 1), ("of", 1), ("het", 1)],
+        "listWords": ["Bandenprofiel meten", "olie bijvullen", "multimeter"],
+        "accentWords": ["allemaal in"],
     },
     {
         "id": "s08_exam",
         "scene": 7,
         "phaseId": "F4",
         "stepTag": "TAAK 7 · OBD-II",
-        "time": 37.20,
+        "time": 37.42,
         "rate": "+2%",
         "pitch": "+1Hz",
         "gain": 1.03,
         "breath": True,
-        "focus_pct": 0.78,
-        "focus_semi": 1.5,
-        "declination_semi": -1.0,
         "text": "In het praktijkexamen loop je de hele auto na en lees je zelf de OBD-foutcode uit.",
-        "spoken": "In het praktijkexamen loop je de hele auto na, en lees je zelf de OBD-foutcode uit.",
+        "spoken": "In het praktijkexamen loop je de hele auto na, en lees je zelf de oo-bee-dee-foutcode uit.",
         "displayChunks": ["In het praktijkexamen loop je de hele auto na", "en lees je zelf de OBD-foutcode uit."],
-        "chunkRatios": [0.48],
+        "chunkTriggers": [("en", 1)],
+        "accentWords": ["praktijkexamen", "foutcode uit"],
     },
     {
         "id": "s09_cert",
         "scene": 8,
         "phaseId": "F4",
         "stepTag": "SCORE & CERTIFICAAT",
-        "time": 42.85,
+        "time": 42.88,
         "rate": "+1%",
-        "pitch": "+2Hz",
+        "pitch": "+1Hz",
         "gain": 1.06,
         "breath": True,
         "text": "En ben je geslaagd? Mooi — je ziet direct je score, én je PDF-certificaat rolt er zo uit.",
         "question_part": "En ben je geslaagd?",
-        "answer_part": "Mooi: je ziet direct je score, en je PDF-certificaat rolt er zo uit.",
+        "answer_part": "Mooi: je ziet direct je score, en je pee-dee-ef-certificaat rolt er zo uit.",
         "question_pause_ms": 250,
-        "question_lift_semi": 2.9,
-        "answer_focus_pct": 0.62,
-        "answer_focus_semi": 1.6,
-        "declination_semi": -1.15,
         "displayChunks": ["En ben je geslaagd?", "Mooi — je ziet direct je score,", "én je PDF-certificaat rolt er zo uit."],
-        "answerSplitRatio": 0.44,
+        "answerChunkTriggers": [("en", 1)],
+        "accentWords": ["geslaagd", "direct je score", "certificaat"],
     },
     {
         "id": "s10_canvas",
         "scene": 9,
         "phaseId": "F4",
         "stepTag": "CANVAS & MOBIEL",
-        "time": 49.90,
-        "rate": "+4%",
-        "pitch": "+2Hz",
+        "time": 49.92,
+        "rate": "+2%",
+        "pitch": "+1Hz",
         "gain": 1.04,
-        "focus_pct": 0.88,
-        "focus_semi": 1.5,
-        "declination_semi": -1.2,
         "text": "Geen installatie en geen inlog — het werkt op elk scherm, ook rechtstreeks in Canvas.",
-        "spoken": "Geen installatie en geen inlog: het werkt op elk scherm, ook rechtstreeks in Canvas.",
+        "spoken": "Geen installatie en geen inlog: het werkt op elk scherm, ook rechtstreeks in Kanvas.",
         "displayChunks": ["Geen installatie en geen inlog —", "het werkt op elk scherm, ook rechtstreeks in Canvas."],
-        "chunkRatios": [0.38],
+        "chunkTriggers": [("het", 1)],
+        "accentWords": ["geen inlog", "elk scherm", "Kanvas"],
     },
     {
         "id": "s11_outro",
         "scene": 10,
         "phaseId": "F4",
         "stepTag": "KLAAR VOOR DE PRAKTIJK",
-        "time": 55.98,
-        "rate": "-2%",
-        "pitch": "-1Hz",
-        "gain": 1.09,
+        "time": 56.16,
+        "rate": "+0%",
+        "pitch": "+0Hz",
+        "gain": 1.08,
         "breath": True,
+        "ritardando": True,
         "text": "De Oefenwerkplaats — veilig oefenen, klaar voor het échte werk.",
         "spoken": "De oefenwerkplaats: veilig oefenen, klaar voor het echte werk.",
-        "focus_pct": 0.79,
-        "focus_semi": 1.8,
-        "declination_semi": -1.5,
-        "ritardando": True,
         "displayChunks": ["De Oefenwerkplaats —", "veilig oefenen, klaar voor het échte werk."],
-        "chunkRatios": [0.34],
+        "chunkTriggers": [("veilig", 1)],
+        "accentWords": ["oefenwerkplaats", "echte werk"],
     },
 ]
 
+
+def _mkssml_nl(tc, escaped_text: str | bytes) -> str:
+    if isinstance(escaped_text, bytes):
+        escaped_text = escaped_text.decode("utf-8")
+    return (
+        "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='nl-NL'>"
+        f"<voice name='{tc.voice}'>"
+        f"<prosody pitch='{tc.pitch}' rate='{tc.rate}' volume='{tc.volume}'>"
+        f"{escaped_text}"
+        "</prosody></voice></speak>"
+    )
+
+
+edge_comm.mkssml = _mkssml_nl
+
+
+def _norm_tok(s: str) -> str:
+    nfkd = unicodedata.normalize("NFKD", s.lower())
+    no_acc = "".join(ch for ch in nfkd if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", "", no_acc)
+
+
+def _split_norm_tokens(phrase: str) -> list[str]:
+    raw_parts = re.split(r"[\s\-]+", phrase.strip())
+    return [t for t in (_norm_tok(p) for p in raw_parts) if t]
+
+
+def find_phrase_window(words: list[dict], phrase: str, trim_lead_sec: float, seg_dur: float) -> tuple[float, float] | None:
+    target = _split_norm_tokens(phrase)
+    if not target or not words or seg_dur <= 0.05:
+        return None
+    flat_words: list[tuple[str, float, float]] = []
+    for w in words:
+        sub_toks = _split_norm_tokens(w["text"])
+        s0 = max(0.0, w["offsetSec"] - trim_lead_sec)
+        s1 = max(s0 + 0.03, w["offsetSec"] + w["durSec"] - trim_lead_sec)
+        if not sub_toks:
+            continue
+        dt = (s1 - s0) / len(sub_toks)
+        for k, st in enumerate(sub_toks):
+            flat_words.append((st, s0 + k * dt, s0 + (k + 1) * dt))
+
+    m = len(target)
+    for i in range(len(flat_words) - m + 1):
+        if [flat_words[i + j][0] for j in range(m)] == target:
+            t0 = flat_words[i][1]
+            t1 = flat_words[i + m - 1][2]
+            center_pct = float(np.clip(0.5 * (t0 + t1) / seg_dur, 0.08, 0.92))
+            width_sec = float(np.clip((t1 - t0) + 0.14, 0.28, 0.64))
+            return center_pct, width_sec
+    return None
+
+
+def find_word_onset(words: list[dict], target_word: str, occurrence: int, trim_lead_sec: float) -> float | None:
+    tgt = _norm_tok(target_word)
+    seen = 0
+    for w in words:
+        sub_toks = _split_norm_tokens(w["text"])
+        if tgt in sub_toks:
+            seen += 1
+            if seen == occurrence:
+                return max(0.04, w["offsetSec"] - trim_lead_sec)
+    return None
 
 
 def midi_to_hz(m: float) -> float:
@@ -364,8 +413,9 @@ def fft_filter(
     n = len(x)
     if n == 0:
         return x
-    freqs = np.fft.rfftfreq(n, d=1.0 / sr)
-    spec = np.fft.rfft(x)
+    n_fft = 1 << (n - 1).bit_length() if n > 2048 else n
+    freqs = np.fft.rfftfreq(n_fft, d=1.0 / sr)
+    spec = np.fft.rfft(x, n=n_fft)
     gain = np.ones_like(freqs)
     if high_cut is not None:
         ratio = freqs / max(high_cut, 20.0)
@@ -390,57 +440,54 @@ def fft_filter(
         linear_a = 10.0 ** (air_db / 20.0) - 1.0
         shelf = 1.0 / (1.0 + (air_hz / np.maximum(freqs, 1.0)) ** 4)
         gain *= 1.0 + linear_a * shelf
-    return np.fft.irfft(spec * gain, n=n)
+    return np.fft.irfft(spec * gain, n=n_fft)[:n]
 
 
-def soft_deesser(x: np.ndarray, sr: int = SR) -> np.ndarray:
-    """Dynamic de-esser taming harsh synthetic 5.5–9 kHz sibilance while keeping air natural."""
+def soft_deesser(x: np.ndarray, thresh: float = 0.033, sr: int = SR) -> np.ndarray:
     n = len(x)
-    if n == 0:
-        return x
+    win = max(1, int(0.008 * sr))
+    if n < win:
+        return x.copy()
     freqs = np.fft.rfftfreq(n, d=1.0 / sr)
     spec = np.fft.rfft(x)
     sib_mask = np.exp(-0.5 * ((freqs - 7000.0) / 1600.0) ** 2)
     sib = np.fft.irfft(spec * sib_mask, n=n)
-    win = max(1, int(0.008 * sr))
     env = np.sqrt(np.convolve(sib ** 2, np.ones(win) / win, mode="same") + 1e-12)
-    thresh = 0.032
     red = np.where(env > thresh, (thresh / np.maximum(env, 1e-6)) ** 0.55, 1.0)
     return x - sib * (1.0 - red)
 
 
 def _wsola_pitch_curve(segment: np.ndarray, semi_curve: np.ndarray, sr: int = SR) -> np.ndarray:
-    """Artifact-free phase-aligned WSOLA time-preserving pitch contour shaper."""
+    """Single-pass WSOLA pitch micro-shaper with 1-sample correlation step and formant-safe clamp."""
     n_seg = len(segment)
-    if n_seg < 400:
-        return segment
-    ratio = 2.0 ** (semi_curve / 12.0)
+    if n_seg < 400 or float(np.max(np.abs(semi_curve))) < 1e-4:
+        return segment.copy()
+    clamped = np.clip(semi_curve, -0.85, 1.25)
+    ratio = 2.0 ** (clamped / 12.0)
     win_len = int(0.028 * sr)
     hop = win_len // 4
     win = np.hanning(win_len)
     y = np.zeros(n_seg + win_len, dtype=np.float64)
     norm = np.zeros(n_seg + win_len, dtype=np.float64)
     padded = np.pad(segment, (0, win_len * 2))
+    ov = win_len - hop
+    ov_idx = np.arange(ov, dtype=np.float64)[None, :]
+    win_idx = np.arange(win_len, dtype=np.float64)
 
     for pos in range(0, n_seg - hop, hop):
         r = float(ratio[min(pos + win_len // 2, n_seg - 1)])
         best_s = 0
-        if pos > 0:
-            ov = win_len - hop
+        if pos > 0 and abs(r - 1.0) > 1e-5:
             ref = y[pos : pos + ov]
             if float(np.max(np.abs(ref))) > 1e-4:
-                max_shift = min(int(0.0045 * sr), pos)
-                best_c = -1e18
-                for sh in range(-max_shift, max_shift + 1, 4):
-                    idx_s = np.clip((pos + sh) + np.arange(ov, dtype=np.float64) * r, 0, len(padded) - 2)
-                    ii = idx_s.astype(np.int64)
-                    fr = idx_s - ii
-                    g_try = padded[ii] * (1.0 - fr) + padded[ii + 1] * fr
-                    c = float(np.dot(ref, g_try))
-                    if c > best_c:
-                        best_c = c
-                        best_s = sh
-        idx = np.clip((pos + best_s) + np.arange(win_len, dtype=np.float64) * r, 0, len(padded) - 2)
+                max_shift = min(int(0.0042 * sr), pos)
+                shifts = np.arange(-max_shift, max_shift + 1, 1, dtype=np.int64)
+                idx_s = np.clip((pos + shifts[:, None]) + ov_idx * r, 0, len(padded) - 2)
+                ii = idx_s.astype(np.int64)
+                fr = idx_s - ii
+                g_try = padded[ii] * (1.0 - fr) + padded[ii + 1] * fr
+                best_s = int(shifts[int(np.argmax(g_try @ ref))])
+        idx = np.clip((pos + best_s) + win_idx * r, 0, len(padded) - 2)
         idx_i = idx.astype(np.int64)
         frac = idx - idx_i
         grain = (padded[idx_i] * (1.0 - frac) + padded[idx_i + 1] * frac) * win
@@ -456,86 +503,60 @@ def _wsola_pitch_curve(segment: np.ndarray, semi_curve: np.ndarray, sr: int = SR
     return y_out
 
 
-def apply_question_lift(x: np.ndarray, tail_sec: float = 0.40, max_semitones: float = 3.0, sr: int = SR) -> np.ndarray:
-    """Upward pitch contour on the final syllable(s) of a Dutch yes/no question."""
-    n = len(x)
-    n_tail = min(int(tail_sec * sr), int(n * 0.48))
-    if n_tail < 400:
-        return x
-    head = x[:-n_tail]
-    tail = x[-n_tail:]
-    u = np.linspace(0.0, 1.0, n_tail)
-    semi_curve = max_semitones * (np.sin(0.5 * math.pi * np.minimum(1.0, u / 0.84)) ** 1.65)
-    # Note: for question lift we preserve the lifted end rather than crossfading back down at -xf
-    ratio = 2.0 ** (semi_curve / 12.0)
-    win_len = int(0.028 * sr)
-    hop = win_len // 4
-    win = np.hanning(win_len)
-    y = np.zeros(n_tail + win_len, dtype=np.float64)
-    norm = np.zeros(n_tail + win_len, dtype=np.float64)
-    padded = np.pad(tail, (0, win_len * 2))
-    for pos in range(0, n_tail - hop, hop):
-        r = float(ratio[min(pos + win_len // 2, n_tail - 1)])
-        best_s = 0
-        if pos > 0:
-            ov = win_len - hop
-            ref = y[pos : pos + ov]
-            if float(np.max(np.abs(ref))) > 1e-4:
-                max_shift = min(int(0.0045 * sr), pos)
-                best_c = -1e18
-                for sh in range(-max_shift, max_shift + 1, 4):
-                    idx_s = np.clip((pos + sh) + np.arange(ov, dtype=np.float64) * r, 0, len(padded) - 2)
-                    ii = idx_s.astype(np.int64)
-                    fr = idx_s - ii
-                    g_try = padded[ii] * (1.0 - fr) + padded[ii + 1] * fr
-                    c = float(np.dot(ref, g_try))
-                    if c > best_c:
-                        best_c = c
-                        best_s = sh
-        idx = np.clip((pos + best_s) + np.arange(win_len, dtype=np.float64) * r, 0, len(padded) - 2)
-        idx_i = idx.astype(np.int64)
-        frac = idx - idx_i
-        grain = (padded[idx_i] * (1.0 - frac) + padded[idx_i + 1] * frac) * win
-        y[pos : pos + win_len] += grain
-        norm[pos : pos + win_len] += win ** 2
-    y_out = y[:n_tail] / np.maximum(norm[:n_tail], 1e-4)
-    xf = min(int(0.022 * sr), len(head), len(y_out))
-    if xf > 0:
-        a = np.linspace(0.0, 1.0, xf)
-        y_out[:xf] = tail[:xf] * (1.0 - a) + y_out[:xf] * a
-    return np.concatenate([head, y_out])
-
-
-def apply_focus_accent(
+def compose_prosody_curve(
     x: np.ndarray,
-    center_pct: float,
-    width_sec: float = 0.34,
-    peak_semitones: float = 1.8,
+    focus_windows: list[tuple[float, float, float]] | None = None,
+    list_windows: list[tuple[float, float, float]] | None = None,
+    tail_lift_st: float = 0.0,
+    tail_sec: float = 0.40,
     sr: int = SR,
 ) -> np.ndarray:
-    """Applies a subtle human prominence pitch-and-intensity bell on a key contrast word."""
+    """Single-pass formant-safe WSOLA curve clamped strictly to [-0.85, +1.25] semitones."""
     n = len(x)
-    half_w = int(0.5 * width_sec * sr)
-    center = int(np.clip(center_pct, 0.08, 0.92) * n)
-    i0 = max(0, center - half_w)
-    i1 = min(n, center + half_w)
-    if i1 - i0 < 500:
-        return x
-    seg = x[i0:i1]
-    u = np.linspace(0.0, 1.0, len(seg))
-    bell = np.sin(math.pi * u) ** 2
-    pitched = _wsola_pitch_curve(seg, peak_semitones * bell, sr=sr)
-    boosted = pitched * (1.0 + 0.065 * bell)
-    out = x.copy()
-    out[i0:i1] = boosted
-    return out
+    if n < 500:
+        return x.copy()
+    semi_curve = np.zeros(n, dtype=np.float64)
+    amp_curve = np.ones(n, dtype=np.float64)
+
+    for c_pct, w_sec, pk_st in (focus_windows or []):
+        half_w = int(0.5 * w_sec * sr)
+        center = int(np.clip(c_pct, 0.08, 0.92) * n)
+        i0 = max(0, center - half_w)
+        i1 = min(n, center + half_w)
+        if i1 - i0 >= 400:
+            u = np.linspace(0.0, 1.0, i1 - i0)
+            bell = np.sin(math.pi * u) ** 2
+            semi_curve[i0:i1] += pk_st * bell
+            amp_curve[i0:i1] += 0.055 * bell
+
+    for c_pct, w_sec, pk_st in (list_windows or []):
+        half_w = int(0.5 * w_sec * sr)
+        center = int(np.clip(c_pct, 0.08, 0.90) * n)
+        i0 = max(0, center - half_w)
+        i1 = min(n, center + half_w)
+        if i1 - i0 >= 400:
+            u = np.linspace(0.0, 1.0, i1 - i0)
+            arc = np.sin(math.pi * (u ** 0.85)) ** 1.6
+            semi_curve[i0:i1] = np.maximum(semi_curve[i0:i1], pk_st * arc)
+
+    if abs(tail_lift_st) > 0.02:
+        n_tail = min(int(tail_sec * sr), int(n * 0.42))
+        if n_tail >= 400:
+            u = np.linspace(0.0, 1.0, n_tail)
+            shape = np.sin(0.5 * math.pi * np.minimum(1.0, u / 0.86)) ** 1.6
+            semi_curve[-n_tail:] += tail_lift_st * shape
+
+    semi_curve = np.clip(semi_curve, -0.85, 1.25)
+    assert float(np.max(np.abs(semi_curve))) <= 1.250001
+    shaped = _wsola_pitch_curve(x, semi_curve, sr=sr)
+    return shaped * amp_curve
 
 
-def apply_tail_ritardando(x: np.ndarray, tail_sec: float = 1.25, stretch: float = 1.09, sr: int = SR) -> np.ndarray:
-    """Pitch-invariant WSOLA gentle slowdown on the final closing words ('...klaar voor het échte werk.')."""
+def apply_tail_ritardando(x: np.ndarray, tail_sec: float = 1.20, stretch: float = 1.055, sr: int = SR) -> np.ndarray:
+    """Gentle 1-sample-correlated phrase-final ritardando."""
     n = len(x)
-    n_tail = min(int(tail_sec * sr), int(n * 0.45))
-    if n_tail < 600:
+    n_tail = min(int(tail_sec * sr), int(n * 0.44))
+    if n_tail < 600 or stretch <= 1.005:
         return x
     head = x[:-n_tail]
     tail = x[-n_tail:]
@@ -546,27 +567,21 @@ def apply_tail_ritardando(x: np.ndarray, tail_sec: float = 1.25, stretch: float 
     y = np.zeros(out_len + win_len, dtype=np.float64)
     norm = np.zeros(out_len + win_len, dtype=np.float64)
     padded = np.pad(tail, (0, win_len * 2))
+    ov = win_len - hop_out
 
     for out_pos in range(0, out_len - hop_out, hop_out):
-        prog = out_pos / max(1, out_len)
-        # Progressive slowdown: 1.0x at start of tail -> stretch at end
-        local_map = prog ** 1.06
-        in_pos = int(round(local_map * (n_tail - win_len)))
-        in_pos = max(0, min(in_pos, n_tail - 1))
+        prog_u = out_pos / max(1, out_len)
+        local_map = prog_u ** 1.04
+        in_pos = max(0, min(int(round(local_map * (n_tail - win_len))), n_tail - 1))
         best_s = 0
         if out_pos > 0:
-            ov = win_len - hop_out
             ref = y[out_pos : out_pos + ov]
             if float(np.max(np.abs(ref))) > 1e-4:
-                max_shift = min(int(0.005 * sr), in_pos)
-                best_c = -1e18
-                for sh in range(-max_shift, max_shift + 1, 4):
-                    g_try = padded[in_pos + sh : in_pos + sh + ov]
-                    if len(g_try) == ov:
-                        c = float(np.dot(ref, g_try))
-                        if c > best_c:
-                            best_c = c
-                            best_s = sh
+                max_shift = min(int(0.0045 * sr), in_pos)
+                shifts = np.arange(-max_shift, max_shift + 1, 1, dtype=np.int64)
+                idx_s = (in_pos + shifts[:, None]) + np.arange(ov, dtype=np.int64)[None, :]
+                g_try = padded[np.clip(idx_s, 0, len(padded) - 1)]
+                best_s = int(shifts[int(np.argmax(g_try @ ref))])
         st = max(0, in_pos + best_s)
         grain = padded[st : st + win_len] * win
         y[out_pos : out_pos + win_len] += grain
@@ -580,127 +595,12 @@ def apply_tail_ritardando(x: np.ndarray, tail_sec: float = 1.25, stretch: float 
     return np.concatenate([head, y_out])
 
 
-def apply_final_declination(
-    x: np.ndarray,
-    tail_sec: float = 0.44,
-    drop_semitones: float = -1.2,
-    sr: int = SR,
-) -> np.ndarray:
-    """Gentle natural Dutch declarative sentence-final pitch settle onto the chest fundamental."""
-    n = len(x)
-    n_tail = min(int(tail_sec * sr), int(n * 0.36))
-    if n_tail < 500 or abs(drop_semitones) < 0.05:
-        return x
-    head = x[:-n_tail]
-    tail = x[-n_tail:]
-    u = np.linspace(0.0, 1.0, n_tail)
-    semi_curve = drop_semitones * (np.sin(0.5 * math.pi * np.minimum(1.0, u / 0.88)) ** 1.55)
-    ratio = 2.0 ** (semi_curve / 12.0)
-    win_len = int(0.028 * sr)
-    hop = win_len // 4
-    win = np.hanning(win_len)
-    y = np.zeros(n_tail + win_len, dtype=np.float64)
-    norm = np.zeros(n_tail + win_len, dtype=np.float64)
-    padded = np.pad(tail, (0, win_len * 2))
-    for pos in range(0, n_tail - hop, hop):
-        r = float(ratio[min(pos + win_len // 2, n_tail - 1)])
-        best_s = 0
-        if pos > 0:
-            ov = win_len - hop
-            ref = y[pos : pos + ov]
-            if float(np.max(np.abs(ref))) > 1e-4:
-                max_shift = min(int(0.0045 * sr), pos)
-                best_c = -1e18
-                for sh in range(-max_shift, max_shift + 1, 4):
-                    idx_s = np.clip((pos + sh) + np.arange(ov, dtype=np.float64) * r, 0, len(padded) - 2)
-                    ii = idx_s.astype(np.int64)
-                    fr = idx_s - ii
-                    g_try = padded[ii] * (1.0 - fr) + padded[ii + 1] * fr
-                    c = float(np.dot(ref, g_try))
-                    if c > best_c:
-                        best_c = c
-                        best_s = sh
-        idx = np.clip((pos + best_s) + np.arange(win_len, dtype=np.float64) * r, 0, len(padded) - 2)
-        idx_i = idx.astype(np.int64)
-        frac = idx - idx_i
-        grain = (padded[idx_i] * (1.0 - frac) + padded[idx_i + 1] * frac) * win
-        y[pos : pos + win_len] += grain
-        norm[pos : pos + win_len] += win ** 2
-    y_out = y[:n_tail] / np.maximum(norm[:n_tail], 1e-4)
-    xf = min(int(0.022 * sr), len(head), len(y_out))
-    if xf > 0:
-        a = np.linspace(0.0, 1.0, xf)
-        y_out[:xf] = tail[:xf] * (1.0 - a) + y_out[:xf] * a
-    return np.concatenate([head, y_out])
-
-
-def apply_list_stairstep_arc(x: np.ndarray, sr: int = SR) -> tuple[np.ndarray, list[int]]:
-    """
-    Shapes a seamless 3-item Dutch enumeration contour (↗ +1.75 st -> ↗ +2.15 st -> ↗ +2.65 st)
-    across one coarticulated utterance by locating the 3 prosodic comma/colon valleys automatically,
-    plus a brief 65 ms rhetorical suspension before the resolving payoff clause.
-    Returns (shaped_audio, [valley1_ms, valley2_ms, valley3_ms]).
-    """
-    n = len(x)
-    if n < sr * 2:
-        return x, []
-    win = max(1, int(0.032 * sr))
-    env = np.sqrt(np.convolve(x ** 2, np.ones(win) / win, mode="same") + 1e-12)
-
-    windows = [(0.19, 0.34), (0.37, 0.54), (0.64, 0.83)]
-    lifts = [1.75, 2.15, 2.65]
-    valleys: list[int] = []
-    semi_curve = np.zeros(n, dtype=np.float64)
-
-    for (w0, w1), peak_st in zip(windows, lifts):
-        i0 = int(w0 * n)
-        i1 = int(w1 * n)
-        v_idx = i0 + int(np.argmin(env[i0:i1]))
-        valleys.append(v_idx)
-        rise_len = int(0.29 * sr)
-        rel_len = int(0.055 * sr)
-        r0 = max(0, v_idx - rise_len)
-        if v_idx > r0 + 200:
-            u = np.linspace(0.0, 1.0, v_idx - r0)
-            semi_curve[r0:v_idx] = np.maximum(
-                semi_curve[r0:v_idx],
-                peak_st * (np.sin(0.5 * math.pi * u) ** 1.6),
-            )
-        r1 = min(n, v_idx + rel_len)
-        if r1 > v_idx + 20:
-            d = np.linspace(1.0, 0.0, r1 - v_idx)
-            semi_curve[v_idx:r1] = np.maximum(semi_curve[v_idx:r1], peak_st * (d ** 1.5))
-
-    shaped = _wsola_pitch_curve(x, semi_curve, sr=sr)
-    # Add a subtle 65 ms rhetorical suspension pause at valley 3 (before "het zit er allemaal in.")
-    v3 = valleys[2]
-    extra_pause = int(0.065 * sr)
-    xf = min(int(0.010 * sr), v3, len(shaped) - v3)
-    head = shaped[:v3].copy()
-    tail = shaped[v3:].copy()
-    if xf > 0:
-        head[-xf:] *= np.linspace(1.0, 0.0, xf)
-        tail[:xf] *= np.linspace(0.0, 1.0, xf)
-    out = np.concatenate([head, np.zeros(extra_pause, dtype=np.float64), tail])
-    valley_ms = [
-        int(round(valleys[0] * 1000.0 / sr)),
-        int(round(valleys[1] * 1000.0 / sr)),
-        int(round((valleys[2] + extra_pause) * 1000.0 / sr)),
-    ]
-    return out, valley_ms
-
-
 def synth_intake_breath(
     rng: np.random.Generator,
     dur_sec: float = 0.142,
-    peak: float = 0.0145,
+    peak: float = 0.0150,
     sr: int = SR,
 ) -> np.ndarray:
-    """
-    Synthesizes a warm, barely-conscious human studio intake breath (~ -28 dB below speech peak)
-    using open-mouth vocal-tract formants (F1 ~540 Hz, F2 ~1480 Hz, palatal air ~2550 Hz)
-    so major chapter transitions never start from sterile digital zero-silence.
-    """
     n = int(round(dur_sec * sr))
     white = rng.standard_normal(n)
     freqs = np.fft.rfftfreq(n, d=1.0 / sr)
@@ -721,15 +621,14 @@ def synth_intake_breath(
 
 
 def add_studio_booth_ambience(vo_dry: np.ndarray, sr: int = SR) -> tuple[np.ndarray, np.ndarray]:
-    """Adds subtle, warm damped early reflections (-23 dB) so the voice sits in a real studio booth."""
     damped = fft_filter(vo_dry, low_cut=140.0, high_cut=3600.0, sr=sr)
     refl_l = np.zeros_like(vo_dry)
     refl_r = np.zeros_like(vo_dry)
     taps = [
-        (11.5, 0.046, 0.030),
-        (20.5, 0.028, 0.044),
-        (32.0, 0.022, 0.017),
-        (46.0, 0.013, 0.020),
+        (11.5, 0.042, 0.028),
+        (20.5, 0.025, 0.040),
+        (32.0, 0.019, 0.015),
+        (46.0, 0.011, 0.017),
     ]
     for delay_ms, gl, gr in taps:
         off = int(round(sr * delay_ms / 1000.0))
@@ -1034,32 +933,60 @@ def synth_phase_stinger(rng: np.random.Generator, vel: float = 0.088, emerald: b
     return out_l, out_r
 
 
-# -------------------- Expressive Voice-Over Synthesis & Ducking --------------------
-
-def _make_dutch_ssml(voice: str, spoken_text: str, rate: str, pitch: str) -> str:
-    escaped = xml_escape(spoken_text)
-    return (
-        "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='nl-NL'>"
-        f"<voice name='{voice}'>"
-        f"<prosody pitch='{pitch}' rate='{rate}' volume='+0%'>"
-        f"{escaped}"
-        "</prosody>"
-        "</voice>"
-        "</speak>"
+def synth_torque_click(rng: np.random.Generator, vel: float = 0.145) -> tuple[np.ndarray, np.ndarray]:
+    """Crisp mechanical 120 Nm ratchet-pawl torque-wrench click synced to Scene 1 3D stroke."""
+    dur = 0.16
+    n = int(dur * SR)
+    t = np.arange(n, dtype=np.float64) / SR
+    p1 = (
+        np.sin(2.0 * math.pi * 1780.0 * t) * np.exp(-t * 165.0)
+        + 0.65 * np.sin(2.0 * math.pi * 3240.0 * t) * np.exp(-t * 240.0)
     )
+    t2 = np.maximum(0.0, t - 0.019)
+    p2 = 0.72 * (
+        np.sin(2.0 * math.pi * 1420.0 * t2) * np.exp(-t2 * 140.0)
+        + 0.55 * np.sin(2.0 * math.pi * 2680.0 * t2) * np.exp(-t2 * 210.0)
+    ) * (t >= 0.019)
+    metal = fft_filter(rng.standard_normal(n), low_cut=1100.0, high_cut=5600.0)
+    metal = metal / max(float(np.max(np.abs(metal))), 1e-6) * np.exp(-t * 120.0) * 0.30
+    sig = (p1 + p2 + metal) * vel
+    return sig * 0.88, sig * 1.12
 
 
-async def _tts_save_nl(spoken_text: str, out_mp3: Path, voice: str, rate: str, pitch: str) -> None:
-    orig_mkssml = edge_comm.mkssml
-    xml_payload = _make_dutch_ssml(voice, spoken_text, rate, pitch)
-    edge_comm.mkssml = lambda tc, et, x=xml_payload: x
-    try:
-        await edge_tts.Communicate("x", voice).save(str(out_mp3))
-    finally:
-        edge_comm.mkssml = orig_mkssml
+# -------------------- WordBoundary Voice-Over Synthesis & Ducking --------------------
+
+async def synth_cue_nl(spoken_text: str, out_mp3: Path, voice: str, rate: str, pitch: str = "+0Hz") -> list[dict]:
+    last_err: Exception | None = None
+    for attempt in range(3):
+        try:
+            async def _run_once() -> tuple[bytes, list[dict]]:
+                comm = edge_tts.Communicate(spoken_text, voice, rate=rate, pitch=pitch, boundary="WordBoundary")
+                words: list[dict] = []
+                audio_buf = bytearray()
+                async for chunk in comm.stream():
+                    if chunk["type"] == "audio":
+                        audio_buf.extend(chunk["data"])
+                    elif chunk["type"] == "WordBoundary":
+                        words.append({
+                            "text": chunk["text"],
+                            "offsetSec": chunk["offset"] / 1e7,
+                            "durSec": chunk["duration"] / 1e7,
+                        })
+                if not audio_buf:
+                    raise RuntimeError("Empty audio buffer from edge_tts")
+                return bytes(audio_buf), words
+
+            data, words = await asyncio.wait_for(_run_once(), timeout=22.0)
+            out_mp3.write_bytes(data)
+            return words
+        except Exception as exc:
+            last_err = exc
+            if attempt < 2:
+                await asyncio.sleep(0.8 * (attempt + 1))
+    raise RuntimeError(f"edge_tts failed after 3 attempts for '{spoken_text[:40]}...': {last_err}")
 
 
-def _decode_and_trim_mp3(mp3_path: Path) -> np.ndarray:
+def _decode_and_trim_mp3(mp3_path: Path) -> tuple[np.ndarray, float]:
     wav_path = mp3_path.with_suffix(".wav")
     subprocess.run(
         ["ffmpeg", "-y", "-i", str(mp3_path), "-ar", str(SR), "-ac", "1", str(wav_path), "-loglevel", "error"],
@@ -1067,16 +994,18 @@ def _decode_and_trim_mp3(mp3_path: Path) -> np.ndarray:
     )
     with wave.open(str(wav_path), "rb") as wf:
         raw = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float64) / 32768.0
+    trim_lead_sec = 0.0
     nz = np.where(np.abs(raw) > 0.006)[0]
     if len(nz) > 0:
-        i0 = max(0, nz[0] - int(0.025 * SR))
-        i1 = min(len(raw), nz[-1] + int(0.055 * SR))
+        i0 = max(0, int(nz[0]) - int(0.024 * SR))
+        i1 = min(len(raw), int(nz[-1]) + int(0.050 * SR))
+        trim_lead_sec = i0 / SR
         raw = raw[i0:i1]
-    fade = min(int(0.015 * SR), len(raw) // 4)
+    fade = min(int(0.014 * SR), len(raw) // 4)
     if fade > 0:
         raw[:fade] *= np.linspace(0.0, 1.0, fade)
         raw[-fade:] *= np.linspace(1.0, 0.0, fade)
-    return raw
+    return raw, trim_lead_sec
 
 
 def apply_multiband_vocal_pocket_ducking(
@@ -1088,7 +1017,8 @@ def apply_multiband_vocal_pocket_ducking(
     n = len(music_l)
     if n == 0:
         return music_l, music_r
-    freqs = np.fft.rfftfreq(n, d=1.0 / sr)
+    n_fft = 1 << (n - 1).bit_length()
+    freqs = np.fft.rfftfreq(n_fft, d=1.0 / sr)
     w_lo = 1.0 / (1.0 + (freqs / 260.0) ** 4)
     w_hi = 1.0 / (1.0 + (3600.0 / np.maximum(freqs, 1.0)) ** 4)
     w_mid = np.clip(1.0 - w_lo - w_hi, 0.0, 1.0)
@@ -1097,34 +1027,92 @@ def apply_multiband_vocal_pocket_ducking(
     w_mid /= w_sum
     w_hi /= w_sum
 
-    g_lo = 1.0 - 0.35 * smooth_speech
-    g_mid = 1.0 - 0.81 * smooth_speech
-    g_hi = 1.0 - 0.58 * smooth_speech
+    g_lo = 1.0 - 0.36 * smooth_speech
+    g_mid = 1.0 - 0.85 * smooth_speech
+    g_hi = 1.0 - 0.60 * smooth_speech
 
     out_channels = []
     for ch in (music_l, music_r):
-        spec = np.fft.rfft(ch)
-        b_lo = np.fft.irfft(spec * w_lo, n=n)
-        b_mid = np.fft.irfft(spec * w_mid, n=n)
-        b_hi = np.fft.irfft(spec * w_hi, n=n)
+        spec = np.fft.rfft(ch, n=n_fft)
+        b_lo = np.fft.irfft(spec * w_lo, n=n_fft)[:n]
+        b_mid = np.fft.irfft(spec * w_mid, n=n_fft)[:n]
+        b_hi = np.fft.irfft(spec * w_hi, n=n_fft)[:n]
         out_channels.append(b_lo * g_lo + b_mid * g_mid + b_hi * g_hi)
     return out_channels[0], out_channels[1]
 
 
+def apply_speech_aware_foley_ducking(
+    sfx_l: np.ndarray,
+    sfx_r: np.ndarray,
+    smooth_speech: np.ndarray,
+    sr: int = SR,
+) -> tuple[np.ndarray, np.ndarray]:
+    n = len(sfx_l)
+    if n == 0:
+        return sfx_l, sfx_r
+    n_fft = 1 << (n - 1).bit_length()
+    freqs = np.fft.rfftfreq(n_fft, d=1.0 / sr)
+    w_lo = 1.0 / (1.0 + (freqs / 1000.0) ** 4)
+    w_hi = 1.0 / (1.0 + (6500.0 / np.maximum(freqs, 1.0)) ** 4)
+    w_mid = np.clip(1.0 - w_lo - w_hi, 0.0, 1.0)
+    w_sum = np.maximum(w_lo + w_mid + w_hi, 1e-12)
+    w_lo /= w_sum
+    w_mid /= w_sum
+    w_hi /= w_sum
+
+    speech_gate = np.clip((smooth_speech - 0.15) / 0.65, 0.0, 1.0)
+    g_lo = 1.0 - 0.10 * speech_gate
+    g_mid = 1.0 - 0.42 * speech_gate
+    g_hi = 1.0 - 0.26 * speech_gate
+
+    out = []
+    for ch in (sfx_l, sfx_r):
+        spec = np.fft.rfft(ch, n=n_fft)
+        b_lo = np.fft.irfft(spec * w_lo, n=n_fft)[:n]
+        b_mid = np.fft.irfft(spec * w_mid, n=n_fft)[:n]
+        b_hi = np.fft.irfft(spec * w_hi, n=n_fft)[:n]
+        out.append(b_lo * g_lo + b_mid * g_mid + b_hi * g_hi)
+    return out[0], out[1]
+
+
+def soft_knee_tame_sfx(sig: np.ndarray, knee: float = 0.135, ceiling: float = 0.215) -> np.ndarray:
+    ax = np.abs(sig)
+    over = np.maximum(0.0, ax - knee)
+    span = max(1e-4, ceiling - knee)
+    compressed = np.where(ax > knee, knee + span * np.tanh(over / span), ax)
+    return np.sign(sig) * compressed
+
+
+def _fast_boxcar_same(x: np.ndarray, w: int) -> np.ndarray:
+    n = len(x)
+    if n == 0 or w <= 1:
+        return x.copy()
+    pad_l = w // 2
+    pad_r = w - 1 - pad_l
+    xp = np.pad(x, (pad_l, pad_r), mode="constant")
+    cs = np.concatenate([[0.0], np.cumsum(xp, dtype=np.float64)])
+    return (cs[w : w + n] - cs[:n]) / float(w)
+
+
 def _build_speech_pocket_envelope(vo_dry: np.ndarray, sr: int = SR) -> np.ndarray:
     n = len(vo_dry)
+    if n == 0:
+        return vo_dry.copy()
     rms_win = max(1, int(0.030 * sr))
-    env = np.sqrt(np.convolve(vo_dry ** 2, np.ones(rms_win) / rms_win, mode="same") + 1e-12)
+    env = np.sqrt(np.maximum(0.0, _fast_boxcar_same(vo_dry ** 2, rms_win)) + 1e-12)
     active = (env > 0.016).astype(np.float64)
-    bridge_win = max(1, int(0.19 * sr))
-    bridged = (np.convolve(active, np.ones(bridge_win), mode="same") > 0.5).astype(np.float64)
-    lead = int(0.055 * sr)
+    bridge_win = max(1, int(0.15 * sr))
+    bridged = ((_fast_boxcar_same(active, bridge_win) * bridge_win) > 0.5).astype(np.float64)
+    lead = int(0.045 * sr)
     if lead > 0 and lead < n:
         bridged = np.concatenate([bridged[lead:], np.zeros(lead, dtype=np.float64)])
-    smooth_win = max(3, int(0.24 * sr))
+    smooth_win = max(3, int(0.20 * sr))
     kernel = np.hanning(smooth_win)
     kernel /= np.sum(kernel)
-    return np.clip(np.convolve(bridged, kernel, mode="same"), 0.0, 1.0)
+    n_fft = 1 << (n + smooth_win - 1).bit_length()
+    conv_full = np.fft.irfft(np.fft.rfft(bridged, n=n_fft) * np.fft.rfft(kernel, n=n_fft), n=n_fft)
+    off = smooth_win // 2
+    return np.clip(conv_full[off : off + n], 0.0, 1.0)
 
 
 def compute_wave_bars_60fps(
@@ -1189,107 +1177,164 @@ def render_vo_track(
     duration: float,
     voice: str,
     default_rate: str,
+    work_parent: Path,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, list[dict]]:
+    if str(work_parent.resolve()).startswith("/tmp"):
+        raise ValueError(f"Disk hygiene violation: scratch parent must not be under /tmp ({work_parent})")
+    work_parent.mkdir(parents=True, exist_ok=True)
+
+    for c in vo_cues:
+        assert " ".join(c["displayChunks"]) == c["text"], f"Cue {c['id']} displayChunks mismatch text"
+        for field in ("text", "spoken", "question_part", "answer_part"):
+            val = (c.get(field) or "").lower()
+            assert "github" not in val and "http" not in val and ".io" not in val, f"Forbidden URL in {c['id']}.{field}"
+
     n_samples = int(round(duration * SR))
     vo_dry = np.zeros(n_samples, dtype=np.float64)
     breath_rng = np.random.default_rng(20261280)
     cues_meta: list[dict] = []
 
-    with tempfile.TemporaryDirectory(prefix="btvmw_vo80_") as td:
+    with tempfile.TemporaryDirectory(prefix="btvmw_vo90_", dir=str(work_parent)) as td:
         td_path = Path(td)
 
-        async def synth_all():
+        async def synth_all() -> dict[str, list[dict]]:
+            sem = asyncio.Semaphore(5)
+            word_map: dict[str, list[dict]] = {}
+
+            async def _job(key: str, text: str, mp3_file: Path, rate_val: str, pitch_val: str) -> None:
+                async with sem:
+                    word_map[key] = await synth_cue_nl(text, mp3_file, voice=voice, rate=rate_val, pitch=pitch_val)
+
+            tasks = []
             for idx, cue in enumerate(vo_cues):
+                cid = cue["id"]
                 cue_rate = cue.get("rate", default_rate)
-                cue_pitch = cue.get("pitch", "+0Hz")
+                cue_pitch = cue.get("pitch", "+1Hz")
                 if cue.get("question_part") and cue.get("answer_part"):
-                    await _tts_save_nl(cue["question_part"], td_path / f"vo_{idx:02d}_q.mp3", voice, "+0%", cue_pitch)
-                    await _tts_save_nl(cue["answer_part"], td_path / f"vo_{idx:02d}_a.mp3", voice, cue_rate, "+0Hz")
+                    tasks.append(_job(f"{cid}_q", cue["question_part"], td_path / f"vo_{idx:02d}_q.mp3", "+1%", cue_pitch))
+                    tasks.append(_job(f"{cid}_a", cue["answer_part"], td_path / f"vo_{idx:02d}_a.mp3", cue_rate, "+0Hz"))
                 else:
                     spoken = cue.get("spoken") or cue["text"]
-                    await _tts_save_nl(spoken, td_path / f"vo_{idx:02d}.mp3", voice, cue_rate, cue_pitch)
+                    tasks.append(_job(cid, spoken, td_path / f"vo_{idx:02d}.mp3", cue_rate, cue_pitch))
+            await asyncio.gather(*tasks)
+            return word_map
 
-        asyncio.run(synth_all())
+        word_map = asyncio.run(synth_all())
 
+        matched_accents = 0
+        total_accents = 0
         cursor_end = 0.0
+
         for idx, cue in enumerate(vo_cues):
+            cid = cue["id"]
             prev_end = cursor_end
             rel_splits: list[float] = []
             rel_pause: tuple[float, float] | None = None
 
             if cue.get("question_part") and cue.get("answer_part"):
-                q_raw = _decode_and_trim_mp3(td_path / f"vo_{idx:02d}_q.mp3")
-                q_raw = apply_question_lift(
-                    q_raw,
-                    tail_sec=0.40,
-                    max_semitones=float(cue.get("question_lift_semi", 3.0)),
-                )
-                a_raw = _decode_and_trim_mp3(td_path / f"vo_{idx:02d}_a.mp3")
-                if cue.get("answer_focus_pct") is not None:
-                    a_raw = apply_focus_accent(
-                        a_raw,
-                        center_pct=float(cue["answer_focus_pct"]),
-                        peak_semitones=float(cue.get("answer_focus_semi", 1.7)),
-                    )
-                if cue.get("declination_semi") is not None:
-                    a_raw = apply_final_declination(
-                        a_raw,
-                        tail_sec=0.42,
-                        drop_semitones=float(cue["declination_semi"]),
-                    )
+                q_raw, q_trim = _decode_and_trim_mp3(td_path / f"vo_{idx:02d}_q.mp3")
+                a_raw, a_trim = _decode_and_trim_mp3(td_path / f"vo_{idx:02d}_a.mp3")
+                q_words = word_map[f"{cid}_q"]
+                a_words = word_map[f"{cid}_a"]
+
+                q_foci: list[tuple[float, float, float]] = []
+                a_foci: list[tuple[float, float, float]] = []
+                for phrase in cue.get("accentWords", []):
+                    total_accents += 1
+                    qw = find_phrase_window(q_words, phrase, q_trim, len(q_raw) / SR)
+                    aw = find_phrase_window(a_words, phrase, a_trim, len(a_raw) / SR)
+                    if qw is not None:
+                        q_foci.append((qw[0], qw[1], 1.00))
+                        matched_accents += 1
+                    elif aw is not None:
+                        a_foci.append((aw[0], aw[1], 1.08))
+                        matched_accents += 1
+
+                # Single-pass formant-safe WSOLA per clause!
+                q_raw = compose_prosody_curve(q_raw, focus_windows=q_foci, tail_lift_st=0.68, tail_sec=0.36)
+                a_raw = compose_prosody_curve(a_raw, focus_windows=a_foci, tail_lift_st=-0.62, tail_sec=0.40)
+
                 pause_sec = float(cue.get("question_pause_ms", 260)) / 1000.0
                 pause_samples = int(round(SR * pause_sec))
                 q_dur = len(q_raw) / SR
                 a_dur = len(a_raw) / SR
                 rel_pause = (q_dur, q_dur + pause_sec)
                 rel_splits.append(q_dur + pause_sec)
-                if len(cue.get("displayChunks", [])) == 3:
-                    ans_split = float(cue.get("answerSplitRatio", 0.50))
-                    rel_splits.append(q_dur + pause_sec + ans_split * a_dur)
+                for trig_word, occ in cue.get("answerChunkTriggers", []):
+                    ans_on = find_word_onset(a_words, trig_word, occ, a_trim)
+                    if ans_on is not None:
+                        rel_splits.append(q_dur + pause_sec + ans_on)
+                    else:
+                        rel_splits.append(q_dur + pause_sec + 0.50 * a_dur)
                 raw = np.concatenate([q_raw, np.zeros(pause_samples, dtype=np.float64), a_raw])
             else:
-                raw = _decode_and_trim_mp3(td_path / f"vo_{idx:02d}.mp3")
-                valley_ms: list[int] = []
-                if cue.get("stairstep_list"):
-                    raw, valley_ms = apply_list_stairstep_arc(raw)
-                    print(f"[audio/list] {cue.get('id', idx)} stair-step valleys at {valley_ms} ms")
-                    if len(valley_ms) == 3:
-                        rel_splits = [v / 1000.0 for v in valley_ms]
-                if cue.get("focus_pct") is not None:
-                    raw = apply_focus_accent(
-                        raw,
-                        center_pct=float(cue["focus_pct"]),
-                        peak_semitones=float(cue.get("focus_semi", 1.8)),
-                    )
-                if cue.get("declination_semi") is not None:
-                    raw = apply_final_declination(
-                        raw,
-                        tail_sec=0.44,
-                        drop_semitones=float(cue["declination_semi"]),
-                    )
-                if cue.get("ritardando"):
-                    raw = apply_tail_ritardando(raw, tail_sec=1.20, stretch=1.06)
+                raw, trim_lead = _decode_and_trim_mp3(td_path / f"vo_{idx:02d}.mp3")
+                words = word_map[cid]
+                seg_dur_now = len(raw) / SR
 
+                foci: list[tuple[float, float, float]] = []
+                for phrase in cue.get("accentWords", []):
+                    total_accents += 1
+                    fw = find_phrase_window(words, phrase, trim_lead, seg_dur_now)
+                    if fw is not None:
+                        foci.append((fw[0], fw[1], 1.08))
+                        matched_accents += 1
+
+                list_wins: list[tuple[float, float, float]] = []
+                for l_idx, l_phrase in enumerate(cue.get("listWords", [])):
+                    lw = find_phrase_window(words, l_phrase, trim_lead, seg_dur_now)
+                    if lw is not None:
+                        list_wins.append((lw[0], lw[1], 0.78 + 0.20 * l_idx))
+
+                drop_st = -0.75 if cue.get("ritardando") else -0.62
+                tail_d = 0.48 if cue.get("ritardando") else 0.40
+                raw = compose_prosody_curve(
+                    raw,
+                    focus_windows=foci,
+                    list_windows=list_wins,
+                    tail_lift_st=drop_st,
+                    tail_sec=tail_d,
+                )
+
+                pre_rit_dur = len(raw) / SR
+                if cue.get("ritardando"):
+                    raw = apply_tail_ritardando(raw, tail_sec=1.20, stretch=1.055)
+                rit_scale = (len(raw) / SR) / max(pre_rit_dur, 1e-4)
+
+                for trig_word, occ in cue.get("chunkTriggers", []):
+                    onset = find_word_onset(words, trig_word, occ, trim_lead)
+                    if onset is not None:
+                        if cue.get("ritardando") and onset > pre_rit_dur - 1.20:
+                            onset *= rit_scale
+                        rel_splits.append(onset)
+                    else:
+                        rel_splits.append(0.5 * (len(raw) / SR))
+
+            # Unified Condenser Voice Chain (identical across Video A v9.0 & Video B v5.0)
             raw = fft_filter(
                 raw,
                 low_cut=75.0,
-                high_cut=12800.0,
+                high_cut=13200.0,
                 body_hz=165.0,
-                body_db=1.75,
+                body_db=1.70,
                 cut_hz=355.0,
-                cut_db=-1.45,
-                presence_hz=3050.0,
+                cut_db=-1.55,
+                presence_hz=3100.0,
                 presence_db=1.35,
-                air_hz=9200.0,
-                air_db=0.85,
+                air_hz=9400.0,
+                air_db=0.90,
             )
-            raw = soft_deesser(raw)
+            raw = soft_deesser(raw, thresh=0.033)
 
             rms = float(np.sqrt(np.mean(raw ** 2))) if len(raw) else 1.0
             cue_gain = float(cue.get("gain", 1.0))
             if rms > 1e-4:
-                target_rms = 0.172 * ((rms / 0.172) ** 0.34)
-                raw = raw * (target_rms / rms) * cue_gain
+                target_rms = 0.162 * ((rms / 0.162) ** 0.56) * cue_gain
+                raw = raw * (target_rms / rms)
+                raw = soft_knee_tame_sfx(raw, knee=target_rms * 2.15, ceiling=target_rms * 2.75)
+            peak = float(np.max(np.abs(raw))) if len(raw) else 0.0
+            if peak > 0.90:
+                raw = raw * (0.90 / peak)
 
             start_s = max(float(cue["time"]), cursor_end + 0.24)
             seg_dur = len(raw) / SR
@@ -1297,16 +1342,18 @@ def render_vo_track(
                 start_s = max(cursor_end + 0.12, duration - 0.12 - seg_dur)
             cursor_end = start_s + seg_dur
 
+            breath_win: list[float] | None = None
             if cue.get("breath") and (start_s - prev_end) >= 0.24:
-                breath_dur = float(breath_rng.uniform(0.132, 0.152))
-                breath_gap = 0.042
+                breath_dur = float(breath_rng.uniform(0.136, 0.146))
+                breath_gap = 0.045
                 b_start_s = start_s - breath_dur - breath_gap
                 if b_start_s >= prev_end + 0.04 and b_start_s >= 0.0:
-                    breath_sig = synth_intake_breath(breath_rng, dur_sec=breath_dur, peak=0.0145)
+                    breath_sig = synth_intake_breath(breath_rng, dur_sec=breath_dur, peak=0.0150)
                     bs0 = int(round(b_start_s * SR))
                     bn = min(len(breath_sig), n_samples - bs0)
                     if bn > 0:
                         vo_dry[bs0 : bs0 + bn] += breath_sig[:bn]
+                    breath_win = [round(b_start_s, 3), round(b_start_s + breath_dur, 3)]
 
             s0 = int(round(start_s * SR))
             n = min(len(raw), n_samples - s0)
@@ -1314,32 +1361,44 @@ def render_vo_track(
                 vo_dry[s0 : s0 + n] += raw[:n]
 
             d_chunks = cue.get("displayChunks") or [cue["text"]]
-            if not rel_splits and len(d_chunks) > 1:
-                ratios = cue.get("chunkRatios") or [k / len(d_chunks) for k in range(1, len(d_chunks))]
-                rel_splits = [float(r) * seg_dur for r in ratios]
-
-            bounds = [0.0] + [max(0.04, min(seg_dur - 0.04, s)) for s in rel_splits] + [seg_dur]
+            splits = sorted(rel_splits)
             chunks_out = []
             for c_idx, c_txt in enumerate(d_chunks):
+                ch_s = start_s if c_idx == 0 else (start_s + splits[min(c_idx - 1, len(splits) - 1)])
+                if c_idx + 1 < len(d_chunks):
+                    if c_idx == 0 and rel_pause is not None:
+                        ch_e = start_s + rel_pause[0]
+                    else:
+                        ch_e = start_s + splits[min(c_idx, len(splits) - 1)]
+                else:
+                    ch_e = cursor_end
+                ch_s = max(start_s, min(ch_s, cursor_end - 0.04))
+                ch_e = max(ch_s + 0.04, min(ch_e, cursor_end))
                 chunks_out.append({
                     "index": c_idx,
                     "text": c_txt,
-                    "startSec": round(start_s + bounds[c_idx], 3),
-                    "endSec": round(start_s + bounds[min(c_idx + 1, len(bounds) - 1)], 3),
+                    "startSec": round(ch_s, 3),
+                    "endSec": round(ch_e, 3),
                 })
 
             cues_meta.append({
-                "id": cue["id"],
+                "id": cid,
                 "scene": cue.get("scene", 1),
                 "phaseId": cue.get("phaseId", "F1"),
                 "stepTag": cue.get("stepTag", "BTVMW"),
+                "breathSec": breath_win,
                 "text": cue["text"],
                 "startSec": round(start_s, 3),
                 "endSec": round(cursor_end, 3),
                 "pauseWinSec": [round(start_s + rel_pause[0], 3), round(start_s + rel_pause[1], 3)] if rel_pause else None,
                 "chunks": chunks_out,
             })
-            print(f"[audio/vo] {cue.get('id', idx):11s} {start_s:5.2f}s -> {cursor_end:5.2f}s ({seg_dur:4.2f}s)")
+            print(f"[audio/vo] {cid:11s} {start_s:5.2f}s -> {cursor_end:5.2f}s ({seg_dur:4.2f}s)")
+
+        print(f"[audio/vo] WordBoundary focus-accent alignment: {matched_accents}/{total_accents} phrases matched")
+        assert matched_accents == total_accents, (
+            f"Expected 100% WordBoundary phrase match, got {matched_accents}/{total_accents}"
+        )
 
     smooth_speech = _build_speech_pocket_envelope(vo_dry)
     vo_l, vo_r = add_studio_booth_ambience(vo_dry)
@@ -1357,6 +1416,8 @@ def generate_audio(
     rate: str = DEFAULT_RATE,
     no_vo: bool = False,
 ) -> None:
+    out_wav_path = Path(out_path).resolve()
+    out_wav_path.parent.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(20261227)
     n_samples = int(round(duration * SR))
     music_l = np.zeros(n_samples, dtype=np.float64)
@@ -1394,10 +1455,10 @@ def generate_audio(
         bar_dur = min(bar, max(0.4, finale_start - bar_t))
 
         pad_freqs = [midi_to_hz(m) for m in chord_notes[:4]]
-        pad_l, pad_r = synth_warm_pad(pad_freqs, bar_dur * 1.03, vel=0.056)
+        pad_l, pad_r = synth_warm_pad(pad_freqs, bar_dur * 1.03, vel=0.052)
         add_stereo(music_l, music_r, pad_l, pad_r, bar_t)
 
-        chord_vel = 0.084 if is_soft_intro else (0.098 if is_trio_energy else 0.088)
+        chord_vel = 0.078 if is_soft_intro else (0.092 if is_trio_energy else 0.084)
         for idx, m in enumerate(chord_notes):
             pan = -0.35 + 0.175 * idx
             sl, sr_ = synth_rhodes_note(midi_to_hz(m), bar_dur * 0.96, vel=chord_vel, pan=pan)
@@ -1405,34 +1466,34 @@ def generate_audio(
 
         if bar_t + 2.6 * beat < finale_start:
             for idx, m in enumerate(chord_notes[1:]):
-                sl, sr_ = synth_rhodes_note(midi_to_hz(m), beat * 1.35, vel=0.048, pan=0.25 - 0.15 * idx)
+                sl, sr_ = synth_rhodes_note(midi_to_hz(m), beat * 1.35, vel=0.044, pan=0.25 - 0.15 * idx)
                 add_stereo(music_l, music_r, sl, sr_, bar_t + 2.5 * beat + idx * 0.01)
 
-        bass_vel = 0.185 if is_soft_intro else 0.225
+        bass_vel = 0.180 if is_soft_intro else 0.210
         bl, br = synth_bass_note(midi_to_hz(root_midi - 12), min(beat * 1.9, bar_dur), vel=bass_vel)
         add_stereo(music_l, music_r, bl, br, bar_t)
         if bar_t + 2.6 * beat < finale_start:
             bl2, br2 = synth_bass_note(midi_to_hz(root_midi - 12), beat * 1.25, vel=bass_vel * 0.8)
             add_stereo(music_l, music_r, bl2, br2, bar_t + 2.5 * beat)
 
-        perc_scale = 0.72 if is_soft_intro else (1.12 if is_trio_energy else 0.96)
+        perc_scale = 0.72 if is_soft_intro else (1.08 if is_trio_energy else 0.92)
         for kb in (0.0, 2.0):
             if bar_t + kb * beat < finale_start - 0.12:
-                kl, kr = synth_kick(vel=0.21 * perc_scale)
+                kl, kr = synth_kick(vel=0.195 * perc_scale)
                 add_stereo(music_l, music_r, kl, kr, bar_t + kb * beat)
         if not is_soft_intro:
             for rb in (1.0, 3.0):
                 if bar_t + rb * beat < finale_start - 0.12:
-                    rl, rr = synth_rim(rng, vel=0.058 * perc_scale)
+                    rl, rr = synth_rim(rng, vel=0.052 * perc_scale)
                     add_stereo(music_l, music_r, rl, rr, bar_t + rb * beat)
         for eighth in range(8):
             if bar_t + eighth * 0.5 * beat < finale_start - 0.10:
-                vel = (0.032 if eighth % 2 == 0 else 0.019) * perc_scale
+                vel = (0.028 if eighth % 2 == 0 else 0.016) * perc_scale
                 sh_l, sh_r = synth_shaker(rng, vel=vel, pan=0.22 if eighth % 2 == 0 else -0.18)
                 add_stereo(music_l, music_r, sh_l, sh_r, bar_t + eighth * 0.5 * beat)
 
         if 2 <= b <= 24:
-            mel_vel = 0.074 if is_trio_energy else 0.058
+            mel_vel = 0.068 if is_trio_energy else 0.054
             for step_b, note_m in melody_patterns[b % 4]:
                 t_note = bar_t + step_b * beat
                 if t_note < finale_start - 0.2:
@@ -1443,20 +1504,20 @@ def generate_audio(
     # Act 3 Finale Resolution (55.88s -> 59.95s): Rolled Tonic Cmaj9 Sustained Studio Cadence
     fin_dur = max(1.5, duration - finale_start - 0.04)
     fin_pad_notes = [midi_to_hz(m) for m in (60, 64, 67, 71, 74)]
-    fpad_l, fpad_r = synth_warm_pad(fin_pad_notes, fin_dur, vel=0.075, release_s=1.45)
+    fpad_l, fpad_r = synth_warm_pad(fin_pad_notes, fin_dur, vel=0.070, release_s=1.40)
     add_stereo(music_l, music_r, fpad_l, fpad_r, finale_start)
 
-    fbass_l, fbass_r = synth_bass_note(midi_to_hz(36), fin_dur * 0.95, vel=0.23, decay_rate=0.72)
+    fbass_l, fbass_r = synth_bass_note(midi_to_hz(36), fin_dur * 0.95, vel=0.21, decay_rate=0.72)
     add_stereo(music_l, music_r, fbass_l, fbass_r, finale_start)
 
     fin_rhodes = [60, 64, 67, 71, 74, 79]
     for idx, m in enumerate(fin_rhodes):
         pan = -0.45 + 0.18 * idx
-        rl, rr = synth_rhodes_note(midi_to_hz(m), fin_dur - idx * 0.03, vel=0.092, pan=pan, decay_rate=0.68)
+        rl, rr = synth_rhodes_note(midi_to_hz(m), fin_dur - idx * 0.03, vel=0.086, pan=pan, decay_rate=0.68)
         add_stereo(music_l, music_r, rl, rr, finale_start + idx * 0.034)
 
     for idx, m in enumerate((83, 86)):
-        bl_s, br_s = synth_pluck(midi_to_hz(m), 1.4, vel=0.052, pan=-0.2 + 0.4 * idx)
+        bl_s, br_s = synth_pluck(midi_to_hz(m), 1.4, vel=0.048, pan=-0.2 + 0.4 * idx)
         add_stereo(music_l, music_r, bl_s, br_s, finale_start + 0.24 + idx * 0.09)
 
     music_l = fft_filter(music_l, high_cut=4600.0)
@@ -1465,24 +1526,29 @@ def generate_audio(
     vo_l = np.zeros(n_samples, dtype=np.float64)
     vo_r = np.zeros(n_samples, dtype=np.float64)
     vo_dry = np.zeros(n_samples, dtype=np.float64)
+    smooth_speech = np.zeros(n_samples, dtype=np.float64)
     cues_meta: list[dict] = []
     if not no_vo:
         vo_cues = DEFAULT_VO_CUES
-        vo_l, vo_r, vo_dry, smooth_speech, cues_meta = render_vo_track(vo_cues, duration, voice, rate)
+        vo_l, vo_r, vo_dry, smooth_speech, cues_meta = render_vo_track(
+            vo_cues, duration, voice, rate, work_parent=out_wav_path.parent
+        )
         music_l, music_r = apply_multiband_vocal_pocket_ducking(music_l, music_r, smooth_speech)
 
-    # 1. YouTube Cold-Open Intro Slam (t = 0.04s)
-    isl, isr = synth_intro_slam(rng, vel=0.145)
+    # 1. YouTube Cold-Open Intro Slam (t = 0.04s) + 120 Nm 3D Torque-Wrench Click (t = 2.08s)
+    isl, isr = synth_intro_slam(rng, vel=0.130)
     add_stereo(sfx_l, sfx_r, isl, isr, 0.04)
+    tcl, tcr = synth_torque_click(rng, vel=0.145)
+    add_stereo(sfx_l, sfx_r, tcl, tcr, 2.08)
 
     # 2. YouTube 14-deg Diagonal Speed-Slash Phase Stingers (major cuts: 4.00s, 13.65s, 24.50s, 36.95s, 55.80s)
     for t_slash, is_emr in [(4.00, False), (13.65, False), (24.50, True), (36.95, True), (55.80, False)]:
-        psl, psr = synth_phase_stinger(rng, vel=0.088, emerald=is_emr)
+        psl, psr = synth_phase_stinger(rng, vel=0.084, emerald=is_emr)
         add_stereo(sfx_l, sfx_r, psl, psr, max(0.0, t_slash - 0.18))
 
     # 3. Internal Dolly / Whip-Pan Stereo Doppler Whooshes (18.30s, 30.35s, 42.65s, 49.65s)
     for t_whip in (18.30, 30.35, 42.65, 49.65):
-        wl, wr = synth_whoosh(rng, vel=0.062)
+        wl, wr = synth_whoosh(rng, vel=0.060)
         add_stereo(sfx_l, sfx_r, wl, wr, max(0.0, t_whip - 0.15))
 
     # 4. Live UI & Workshop Foley SFX from capture manifest
@@ -1491,56 +1557,93 @@ def generate_audio(
             t_ev = float(ev["time"])
             kind = ev["type"]
             if kind == "click":
-                sl, sr_ = synth_ui_click(vel=0.10)
+                sl, sr_ = synth_ui_click(vel=0.095)
                 add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
             elif kind == "type":
-                sl, sr_ = synth_key_tick(rng, vel=0.065)
+                sl, sr_ = synth_key_tick(rng, vel=0.062)
                 add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
             elif kind == "jack":
-                sl, sr_ = synth_hydraulic_jack(rng, vel=0.14)
+                sl, sr_ = synth_hydraulic_jack(rng, vel=0.135)
                 add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
             elif kind == "air_hiss":
-                sl, sr_ = synth_air_hiss(rng, vel=0.09)
+                sl, sr_ = synth_air_hiss(rng, vel=0.088)
                 add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
             elif kind == "obd_beep":
-                sl, sr_ = synth_obd_beep(vel=0.105)
+                sl, sr_ = synth_obd_beep(vel=0.100)
                 add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
             elif kind == "shimmer":
-                sl, sr_ = synth_shimmer(vel=0.10)
+                sl, sr_ = synth_shimmer(vel=0.095)
                 add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
             elif kind == "engine":
-                sl, sr_ = synth_engine_start(rng, vel=0.12)
+                sl, sr_ = synth_engine_start(rng, vel=0.115)
                 add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
             elif kind == "error":
-                sl, sr_ = synth_ui_error(vel=0.21)
+                sl, sr_ = synth_ui_error(vel=0.19)
                 add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
             elif kind == "success":
-                sl, sr_ = synth_ui_success(vel=0.14)
+                sl, sr_ = synth_ui_success(vel=0.13)
                 add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
             elif kind == "fanfare":
-                sl, sr_ = synth_fanfare(vel=0.12)
+                sl, sr_ = synth_fanfare(vel=0.11)
                 add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
             elif kind == "whoosh":
-                sl, sr_ = synth_whoosh(rng, vel=0.062)
+                sl, sr_ = synth_whoosh(rng, vel=0.060)
                 add_stereo(sfx_l, sfx_r, sl, sr_, t_ev)
-        print(f"[audio/sfx] Placed {len(manifest['events'])} exact event-synced UI & foley SFX + 10 YouTube stingers")
+        print(f"[audio/sfx] Placed {len(manifest['events'])} exact event-synced UI & foley SFX + 11 YouTube/3D stingers")
+
+    # Speech-aware high-band foley ducking + SFX-only soft-knee transient taming
+    sfx_l, sfx_r = apply_speech_aware_foley_ducking(sfx_l, sfx_r, smooth_speech)
+    sfx_l = soft_knee_tame_sfx(sfx_l, knee=0.125, ceiling=0.195)
+    sfx_r = soft_knee_tame_sfx(sfx_r, knee=0.125, ceiling=0.195)
 
     t_all = np.arange(n_samples, dtype=np.float64) / SR
     music_env = np.minimum(1.0, t_all / 0.22) * np.minimum(1.0, np.maximum(0.0, (duration - t_all) / 0.95))
     music_l *= music_env
     music_r *= music_env
 
-    mix_l = music_l * 0.62 + sfx_l * 0.88 + vo_l * 1.18
-    mix_r = music_r * 0.62 + sfx_r * 0.88 + vo_r * 1.18
+    # Natural pedagogical dynamic contour across 4 chapters so EBU R128 LRA sits in 4.0-5.8 LU
+    vo_dyn = np.ones(n_samples, dtype=np.float64)
+    cue_dyn_map = {
+        "s01_open": 1.15,
+        "s02_menu": 0.94, "s03_case": 0.80,
+        "s04_lift": 0.86, "s05_err": 1.08,
+        "s06_ex3": 0.78, "s07_broad": 0.96,
+        "s08_exam": 0.84, "s09_cert": 1.10, "s10_canvas": 0.76,
+        "s11_outro": 1.16,
+    }
+    for cm in cues_meta:
+        i0 = max(0, int(round(cm["startSec"] * SR)))
+        i1 = min(n_samples, int(round(cm["endSec"] * SR)))
+        cg = cue_dyn_map.get(cm["id"], 0.95)
+        vo_dyn[i0:i1] = cg
+        rf = min(int(0.035 * SR), (i1 - i0) // 4)
+        if rf > 4:
+            vo_dyn[i0 : i0 + rf] = np.linspace(1.0, cg, rf)
+            vo_dyn[i1 - rf : i1] = np.linspace(cg, 1.0, rf)
 
-    master_tail = np.minimum(1.0, t_all / 0.12) * np.minimum(1.0, np.maximum(0.0, (duration - t_all) / 0.20))
+    mus_dyn = 0.56 + 0.14 * np.cos(2.0 * math.pi * t_all / 22.0)
+
+    # Pure linear bus sum (ZERO whole-bus tanh/soft-clipping on voice!)
+    mix_l = vo_l * vo_dyn + music_l * mus_dyn + sfx_l * 0.80
+    mix_r = vo_r * vo_dyn + music_r * mus_dyn + sfx_r * 0.80
+
+    master_tail = np.minimum(1.0, t_all / 0.12) * np.minimum(1.0, np.maximum(0.0, (duration - t_all) / 0.24))
     mix_l *= master_tail
     mix_r *= master_tail
 
-    mix_l = np.tanh(mix_l * 1.07)
-    mix_r = np.tanh(mix_r * 1.07)
+    # Gentle outlier peak trim ONLY above 99.90th percentile for guaranteed 100% linear Pass-2 loudnorm
+    abs_mix = np.maximum(np.abs(mix_l), np.abs(mix_r))
+    p999 = max(float(np.percentile(abs_mix, 99.90)), 1e-4)
+    rare_knee = p999 * 0.94
+    rare_ceil = p999 * 1.04
+    for arr in (mix_l, mix_r):
+        ax = np.abs(arr)
+        over = np.maximum(0.0, ax - rare_knee)
+        sp = max(1e-5, rare_ceil - rare_knee)
+        arr[:] = np.sign(arr) * np.where(ax > rare_knee, rare_knee + sp * np.tanh(over / sp), ax)
+
     peak = max(float(np.max(np.abs(mix_l))), float(np.max(np.abs(mix_r))), 1e-6)
-    target_peak = 10.0 ** (-2.0 / 20.0)
+    target_peak = 10.0 ** (-4.0 / 20.0)
     mix_l = mix_l / peak * target_peak
     mix_r = mix_r / peak * target_peak
 
@@ -1548,7 +1651,7 @@ def generate_audio(
     interleaved[0::2] = np.clip(mix_l * 32767.0, -32768, 32767).astype(np.int16)
     interleaved[1::2] = np.clip(mix_r * 32767.0, -32768, 32767).astype(np.int16)
 
-    with wave.open(out_path, "wb") as wf:
+    with wave.open(str(out_wav_path), "wb") as wf:
         wf.setnchannels(2)
         wf.setsampwidth(2)
         wf.setframerate(SR)
@@ -1564,22 +1667,25 @@ def generate_audio(
                 if s["scene"] in fc_by_sc:
                     s["frameCount"] = fc_by_sc[s["scene"]]
         tl_obj = {
+            "version": "9.0",
             "fps": FPS,
             "totalFrames": total_frames,
             "totalDurationSec": round(duration, 3),
             "phases": PHASES_SPEC,
             "scenes": scenes_out,
             "cues": cues_meta,
+            "waveBars60fps": wave_bars,
             "waveEnv": wave_bars,
         }
-        Path(timeline_out).write_text(json.dumps(tl_obj, indent=2), encoding="utf-8")
+        Path(timeline_out).write_text(json.dumps(tl_obj, indent=2, ensure_ascii=False), encoding="utf-8")
         print(f"[audio] Exported 60fps timeline -> {timeline_out} ({total_frames} frames, {len(cues_meta)} cues)")
 
-    print(f"[audio] Mastered {out_path} ({duration:.2f}s, {SR}Hz stereo, voice={'off' if no_vo else voice})")
+    print(f"[audio] Mastered {out_wav_path} ({duration:.2f}s, {SR}Hz stereo, voice={'off' if no_vo else voice})")
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Generate BTVMW 60s Studio Audio Master & Timeline v8.0")
+    os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
+    ap = argparse.ArgumentParser(description="Generate BTVMW 60s Studio Audio Master & Timeline v9.0")
     ap.add_argument("--out", required=True, help="Output WAV file path")
     ap.add_argument("--manifest", default=None, help="Path to capture manifest.json")
     ap.add_argument("--timeline-out", default=None, help="Path to output audio_timeline.json")

@@ -27,14 +27,14 @@ sys.dont_write_bytecode = True
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BAND_DIR = Path(__file__).resolve().parent
 DEFAULT_OUT_MP4 = REPO_ROOT / "media" / "instructie-band-proppen.mp4"
-DEFAULT_SCRATCH = Path("/home/antigravity/.gemini/jetski/scratch/bp_v4_build")
+DEFAULT_SCRATCH = Path("/home/antigravity/.gemini/jetski/scratch/teamwork_tmp/bp_v5_build")
 
 
 def measure_loudnorm_pass1(wav_path: Path, fade_out_st: float) -> dict:
     af_chain = (
         f"afade=t=in:st=0:d=0.16,"
         f"afade=t=out:st={fade_out_st:.4f}:d=0.35,"
-        f"loudnorm=I=-15:TP=-1.7:LRA=7:print_format=json"
+        f"loudnorm=I=-15:TP=-1.8:LRA=7:print_format=json"
     )
     proc = subprocess.run(
         ["ffmpeg", "-hide_banner", "-i", str(wav_path), "-af", af_chain, "-f", "null", "-"],
@@ -75,7 +75,7 @@ def verify_mastered_mp4(mp4_path: Path, expected_frames: int) -> None:
     assert vs["r_frame_rate"] == "60/1" and vs["avg_frame_rate"] == "60/1", (
         f"Non-constant frame rate: r={vs['r_frame_rate']} avg={vs['avg_frame_rate']}"
     )
-    assert 105.0 <= dur <= 120.0, f"Duration out of bounds [105.0, 120.0]: {dur}"
+    assert 112.0 <= dur <= 120.0, f"Duration out of bounds [112.0, 120.0]: {dur}"
     assert abs(nb - expected_frames) <= 1, f"Frame count mismatch: {nb} vs expected {expected_frames}"
     assert aus["codec_name"] == "aac" and int(aus["sample_rate"]) == 44100 and int(aus["channels"]) == 2
 
@@ -137,7 +137,7 @@ def build_video(
         timeline = json.loads(timeline_path.read_text(encoding="utf-8"))
         total_dur = float(timeline["totalDurationSec"])
         total_frames = int(timeline["totalFrames"])
-        assert 105.0 <= total_dur <= 119.5, f"Timeline duration {total_dur}s outside [105.0, 119.5]s"
+        assert 112.0 <= total_dur <= 119.0, f"Timeline duration {total_dur}s outside [112.0, 119.0]s (< 120.0s)"
 
         # Stage 2 & 3: 4-Tab Deterministic 60fps Frame Capture
         if reuse_shards and shards_txt.exists():
@@ -166,22 +166,22 @@ def build_video(
         af_pass2 = (
             f"afade=t=in:st=0:d=0.16,"
             f"afade=t=out:st={fade_out_st:.4f}:d=0.35,"
-            f"loudnorm=I=-15:TP=-1.7:LRA=7:"
+            f"loudnorm=I=-15:TP=-1.8:LRA=7:"
             f"measured_I={ln['input_i']}:"
             f"measured_TP={ln['input_tp']}:"
             f"measured_LRA={ln['input_lra']}:"
             f"measured_thresh={ln['input_thresh']}:"
             f"offset={ln['target_offset']}:"
-            f"linear=true,"
-            f"alimiter=limit=-1.55dB:level=false"
+            f"linear=true:print_format=json,"
+            f"alimiter=limit=-1.75dB:level=false"
         )
         vf_chain = "fps=60,setsar=1,noise=c0s=2:c0f=t,format=yuv420p"
 
         out_mp4.parent.mkdir(parents=True, exist_ok=True)
         staged_mp4 = tmp_dir / f"instructie-band-proppen.staged.{os.getpid()}.mp4"
-        subprocess.run(
+        p2_proc = subprocess.run(
             [
-                "ffmpeg", "-y", "-hide_banner", "-loglevel", "warning",
+                "ffmpeg", "-y", "-hide_banner", "-nostats", "-loglevel", "info",
                 "-f", "concat", "-safe", "0", "-i", str(shards_txt),
                 "-i", str(wav_path),
                 "-vf", vf_chain,
@@ -198,7 +198,21 @@ def build_video(
             ],
             cwd=str(REPO_ROOT),
             env=env,
+            capture_output=True,
+            text=True,
             check=True,
+        )
+        p2_combined = (p2_proc.stdout or "") + "\n" + (p2_proc.stderr or "")
+        p2_matches = re.findall(r"\{\s*\"input_i\"[\s\S]*?\}", p2_combined)
+        assert p2_matches, f"Failed to parse Pass-2 loudnorm JSON:\n{p2_combined[-1200:]}"
+        p2_stats = json.loads(p2_matches[-1])
+        print(
+            f"[master/loudnorm-p2] normalization_type={p2_stats.get('normalization_type')}, "
+            f"output_i={p2_stats.get('output_i')} LUFS, output_tp={p2_stats.get('output_tp')} dBTP, "
+            f"output_lra={p2_stats.get('output_lra')}"
+        )
+        assert p2_stats.get("normalization_type") == "linear", (
+            f"Pass-2 loudnorm fell back to {p2_stats.get('normalization_type')}! Full stats: {p2_stats}"
         )
 
         shutil.move(str(staged_mp4), str(out_mp4))
